@@ -1,0 +1,61 @@
+{
+    "version": 1,
+    "modules": [
+        {
+            "id": "mod:298a80f647c2ab01d0306cbe",
+            "name": "jetta",
+            "category": "vehicles",
+            "height": 3,
+            "yaw": 0
+        },
+        {
+            "id": "mod:3490ffc0f68c62bd83ea36df",
+            "name": "f150",
+            "category": "vehicles",
+            "height": 3,
+            "yaw": 0
+        },
+        {
+            "id": "mod:5feedec3b0350d925a1e6d73",
+            "name": "arco principal",
+            "category": "buildings",
+            "height": 3,
+            "yaw": 0
+        },
+        {
+            "id": "mod:62594018c6b01307f6b704c2",
+            "name": "lavander",
+            "category": "plants",
+            "height": 3,
+            "yaw": 0
+        },
+        {
+            "id": "mod:1492d39644c48abd1ffa42bd",
+            "name": "washingtonia",
+            "category": "plants",
+            "height": 3,
+            "yaw": 0
+        },
+        {
+            "id": "mod:14a919c076d2b03e0121a37d",
+            "name": "PORTAL DOS CIRCULOS",
+            "category": "buildings",
+            "height": 3,
+            "yaw": 0
+        },
+        {
+            "id": "mod:8483d2dc73446687032030a2",
+            "name": "jettacar",
+            "category": "vehicles",
+            "height": 3,
+            "yaw": 0
+        },
+        {
+            "id": "mod:b5e70eb5c9e5fcc532003dc5",
+            "name": "washingtoniatall",
+            "category": "plants",
+            "height": 3,
+            "yaw": 0
+        }
+    ]
+}

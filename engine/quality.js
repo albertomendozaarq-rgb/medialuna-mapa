@@ -35,7 +35,7 @@ export const PROFILES = {
     pixel: { moving: 0.85, idle: 1.1 }, dynamicFloor: 0.6,
     shadowMap: 1024, shadowType: T.PCFShadowMap,
     // Teléfonos: sólo el sector cercano y se descarga lo que queda fuera.
-    streamBias: 0, streamMax: 1, unloadMargin: 0,
+    streamBias: 0, streamMax: 1, unloadMargin: 0, maxLoaded: 350,
     budget: { drawCalls: 300, triangles: 6e5 },
   },
 };
@@ -105,6 +105,7 @@ export class QualityController {
     this.streaming.radiusBias = p.streamBias;
     this.streaming.radiusMax = p.streamMax;
     this.streaming.unloadMargin = p.unloadMargin ?? 1;
+    this.streaming.maxLoaded = p.maxLoaded ?? null; // tope de elementos cargados (los más cercanos primero)
     this.streaming.last = '';
     const shadow = this.sun.shadow;
     if (shadow.mapSize.x !== p.shadowMap) {

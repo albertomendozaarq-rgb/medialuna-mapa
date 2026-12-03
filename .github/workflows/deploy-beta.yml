@@ -58,4 +58,5 @@ jobs:
             data/project-state.json
             data/project-state.backup.json
             data/masks/**
+            data/world/**
             media_luna_etapa1_territorio_7.html

@@ -2,7 +2,7 @@
  "format": "medialuna-world",
  "formatVersion": "1.0.0",
  "spec": "world/SPEC.md",
- "generatedAt": "2026-12-03T16:42:28.503Z",
+ "generatedAt": "2026-12-03T17:12:18.301Z",
  "source": {
   "app": "Media Luna (Three.js r170)",
   "stateVersion": 4,
@@ -90,7 +90,7 @@
  "files": {
   "catalog.json": {
    "bytes": 36448,
-   "sha256": "35748939c76a3cea6c036728748cddc3bb8a74c1a79b6ee2b205a38af0ebb336"
+   "sha256": "5746f27afcafb4ae7fc05071627da116d71b2b177da835aa46a7933b6a39d95a"
   },
   "environment.json": {
    "bytes": 297,
@@ -173,16 +173,16 @@
    "sha256": "11a4cb6dafd4d84fec9fe38ae6b69ddb54c63a7ef38d253b71ff76422eadea9b"
   },
   "procedural/dolar.glb": {
-   "bytes": 1701756,
-   "sha256": "5a348e2fd4592c265b0e1260e6ee36d8791bc4aa252fc47eed2824d7e6eae63b"
+   "bytes": 2871420,
+   "sha256": "b3451782fe08c12dff7090a23d48853599771a177399b6011f236925e4140f99"
   },
   "procedural/estanque.glb": {
    "bytes": 78580,
    "sha256": "f998967e329a0252ef109473762cde3245fc477ebb650904bfbf476a3c08ded6"
   },
   "procedural/eucalipto.glb": {
-   "bytes": 2312468,
-   "sha256": "f5b87000db991b608824ca8c04f7a0884ad348fbababdaffa0c4e0617a490200"
+   "bytes": 4003208,
+   "sha256": "9793c5e28b9772aceb40a654cb0474148dc15aeb06c78aee75c17c2f959c2181"
   },
   "procedural/farol.glb": {
    "bytes": 3964,
@@ -205,8 +205,8 @@
    "sha256": "993e61ad6a5e2f16b45e501b94cbbac8af82876dfbad7c6d25099b5e97940ce7"
   },
   "procedural/jacaranda.glb": {
-   "bytes": 2291004,
-   "sha256": "17f3f942a24fe3f9c2762b172daf8925646aa7df4f51adcfa2c902143fe4b2d2"
+   "bytes": 4076840,
+   "sha256": "60d1bfe20171d1f7b45823af2204eace92e6c5ed715160b1b730493a9f58a008"
   },
   "procedural/jarraFlores.glb": {
    "bytes": 37500,
@@ -237,8 +237,8 @@
    "sha256": "a99e676f7f4fc0f5bbb7f5592b6880a2a5e10d975029b635fa04f834855e19b1"
   },
   "procedural/majagua.glb": {
-   "bytes": 1784636,
-   "sha256": "78e1841fdf2d2ad15bda09d95781e4b73a665bbe5f4d1f65aeab755e3862fbbe"
+   "bytes": 3130052,
+   "sha256": "7c1683a5ddb91193d66c85217865d4cda5014352ef710a7d30a4fc96997f7ca3"
   },
   "procedural/nopal.glb": {
    "bytes": 10912,
@@ -313,8 +313,8 @@
    "sha256": "8741e2b06b39b2ce4b53047f09f7f4fde6c2b1a7f4b5d3ad6b53459849469b89"
   },
   "procedural/vid.glb": {
-   "bytes": 517132,
-   "sha256": "4fe1e7a41f7acd930b0785d239c8e1cce40ce41f267b5e5eed48c7a828b3afa1"
+   "bytes": 925980,
+   "sha256": "ee855005aa34aae66d2c8c3f4b521430c5f8a700d15b2ba627066281996600fd"
   },
   "procedural/washingtonia.glb": {
    "bytes": 99152,

@@ -34,8 +34,8 @@
     }
    ],
    "file": "procedural/eucalipto.glb",
-   "bytes": 2312468,
-   "sha256": "f5b87000db991b608824ca8c04f7a0884ad348fbababdaffa0c4e0617a490200",
+   "bytes": 4003208,
+   "sha256": "9793c5e28b9772aceb40a654cb0474148dc15aeb06c78aee75c17c2f959c2181",
    "triangles": 284016,
    "meshes": 12,
    "animated": false
@@ -154,8 +154,8 @@
     }
    ],
    "file": "procedural/majagua.glb",
-   "bytes": 1784636,
-   "sha256": "78e1841fdf2d2ad15bda09d95781e4b73a665bbe5f4d1f65aeab755e3862fbbe",
+   "bytes": 3130052,
+   "sha256": "7c1683a5ddb91193d66c85217865d4cda5014352ef710a7d30a4fc96997f7ca3",
    "triangles": 217416,
    "meshes": 12,
    "animated": false
@@ -194,8 +194,8 @@
     }
    ],
    "file": "procedural/vid.glb",
-   "bytes": 517132,
-   "sha256": "4fe1e7a41f7acd930b0785d239c8e1cce40ce41f267b5e5eed48c7a828b3afa1",
+   "bytes": 925980,
+   "sha256": "ee855005aa34aae66d2c8c3f4b521430c5f8a700d15b2ba627066281996600fd",
    "triangles": 65508,
    "meshes": 18,
    "animated": false
@@ -554,10 +554,10 @@
     }
    ],
    "file": "procedural/jacaranda.glb",
-   "bytes": 2291004,
-   "sha256": "17f3f942a24fe3f9c2762b172daf8925646aa7df4f51adcfa2c902143fe4b2d2",
+   "bytes": 4076840,
+   "sha256": "60d1bfe20171d1f7b45823af2204eace92e6c5ed715160b1b730493a9f58a008",
    "triangles": 289416,
-   "meshes": 18,
+   "meshes": 12,
    "animated": false
   },
   "cactus": {
@@ -1182,8 +1182,8 @@
     }
    ],
    "file": "procedural/dolar.glb",
-   "bytes": 1701756,
-   "sha256": "5a348e2fd4592c265b0e1260e6ee36d8791bc4aa252fc47eed2824d7e6eae63b",
+   "bytes": 2871420,
+   "sha256": "b3451782fe08c12dff7090a23d48853599771a177399b6011f236925e4140f99",
    "triangles": 204096,
    "meshes": 12,
    "animated": false

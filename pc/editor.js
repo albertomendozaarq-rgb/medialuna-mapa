@@ -1,0 +1,490 @@
+// Media Luna · Editor PlayCanvas (Fase 6 de la migración)
+// ------------------------------------------------------------------------
+// Construido con piezas de los repositorios oficiales de PlayCanvas que
+// funcionan sin la nube de PlayCanvas (todas MIT, vendorizadas en pc/vendor):
+//   · playcanvas (engine): render, gizmos de traslación/rotación/escala,
+//     controles de cámara, lotes estáticos e instancing
+//   · @playcanvas/pcui: paneles, inspector, botones, campos
+//   · @playcanvas/observer: historial de deshacer/rehacer (History)
+// Guarda en el servidor como BORRADOR (api/world.php) y publica cuando tú
+// decides; el visualizador del cliente sólo muestra lo publicado.
+import * as pc from 'playcanvas';
+import { Panel, Button, Label, LabelGroup, VectorInput, NumericInput, TextInput, BooleanInput, Container, SelectInput } from '@playcanvas/pcui';
+import { History } from '@playcanvas/observer';
+import './vendor/pcui-styles.mjs';
+import { MeshoptDecoder } from '../meshopt_decoder.module.js';
+import { CameraControls } from './vendor/camera-controls.mjs';
+import { createWorld, loadObjects, eulerToQuat, quatToEuler } from './world-scene.js?v=20261203-3';
+
+const WORLD = '../world/medialuna/';
+const API = '../api/world.php';
+const $ = s => document.querySelector(s);
+const params = new URLSearchParams(location.search);
+
+// ======================================================================= motor
+const canvas = $('#app');
+const device = await pc.createGraphicsDevice(canvas, { deviceTypes: [pc.DEVICETYPE_WEBGL2], antialias: true });
+device.maxPixelRatio = Math.min(devicePixelRatio, 1.5);
+const options = new pc.AppOptions();
+options.graphicsDevice = device;
+options.mouse = new pc.Mouse(canvas);
+options.touch = new pc.TouchDevice(canvas);
+options.keyboard = new pc.Keyboard(window);
+options.componentSystems = [pc.RenderComponentSystem, pc.CameraComponentSystem, pc.LightComponentSystem, pc.ScriptComponentSystem];
+options.resourceHandlers = [pc.TextureHandler, pc.ContainerHandler, pc.ScriptHandler];
+options.batchManager = pc.BatchManager;
+const app = new pc.AppBase(canvas);
+app.init(options);
+app.setCanvasFillMode(pc.FILLMODE_NONE);
+app.setCanvasResolution(pc.RESOLUTION_AUTO);
+const fit = () => { const r = $('#view').getBoundingClientRect(); app.resizeCanvas(r.width, r.height); dirty(); };
+new ResizeObserver(fit).observe($('#view'));
+pc.meshoptInitialize({ decoder: MeshoptDecoder });
+app.start();
+
+// Render bajo demanda: el editor sólo dibuja cuando algo cambia.
+app.autoRender = false;
+let needs = 3;
+const dirty = (n = 2) => { needs = Math.max(needs, n); };
+app.on('update', () => { if (needs > 0) { app.renderNextFrame = true; needs--; } });
+
+app.scene.ambientLight = new pc.Color(0.42, 0.44, 0.42);
+app.scene.fog.type = pc.FOG_LINEAR;
+app.scene.fog.color = new pc.Color(0.80, 0.85, 0.84);
+app.scene.fog.start = 700; app.scene.fog.end = 2400;
+const sun = new pc.Entity('sol');
+sun.addComponent('light', { type: 'directional', color: new pc.Color(1, 0.95, 0.86), intensity: 1.6, castShadows: false, shadowDistance: 420, shadowResolution: 2048, numCascades: 2 });
+sun.setEulerAngles(48, 32, 0);
+app.root.addChild(sun);
+const camera = new pc.Entity('camara');
+camera.addComponent('camera', { clearColor: new pc.Color(0.80, 0.85, 0.84), farClip: 4000, nearClip: 0.5, fov: 42 });
+app.root.addChild(camera);
+
+// ======================================================================= datos
+const loaded = await loadObjects(WORLD, 'draft', '../api/');
+let objects = loaded.objects.map(o => structuredClone(o));
+$('#loading').textContent = `Cargando ${objects.length} elementos…`;
+const W = await createWorld(app, { worldBase: WORLD, objects, modbase: params.get('modbase') });
+const { catalog, heightAt, records } = W;
+let nextLegacyId = Math.max(0, ...objects.map(o => o.legacyId || 0)) + 1;
+
+// ======================================================================= cámara
+const home = { target: new pc.Vec3(-16, 59, 171), position: new pc.Vec3(-16, 118, 292) };
+camera.setPosition(home.position);
+camera.lookAt(home.target);
+camera.addComponent('script');
+const controls = camera.script.create(CameraControls, {
+  properties: { enableFly: false, groundPan: true, zoomRange: new pc.Vec2(2.5, 1600), pitchRange: new pc.Vec2(-88, -4), rotateSpeed: 0.25, zoomSpeed: 0.0015 },
+});
+controls.leftButton = 'pan'; controls.middleButton = 'pan'; controls.rightButton = 'orbit';
+app.once('update', () => controls.reset(home.target, home.position));
+const lastCam = new pc.Mat4();
+app.on('update', () => {
+  const p = camera.getPosition(), floor = heightAt(p.x, p.z) + 1.7;
+  if (p.y < floor) camera.setPosition(p.x, floor, p.z);
+  const m = camera.getWorldTransform().data, l = lastCam.data;
+  for (let i = 0; i < 16; i++) if (Math.abs(m[i] - l[i]) > 1e-4) { lastCam.set(m); dirty(); break; }
+});
+
+// ======================================================================= gizmos
+const gizmoLayer = pc.Gizmo.createLayer(app);
+const gizmos = {
+  move: new pc.TranslateGizmo(camera.camera, gizmoLayer),
+  rotate: new pc.RotateGizmo(camera.camera, gizmoLayer),
+  scale: new pc.ScaleGizmo(camera.camera, gizmoLayer),
+};
+let gizmoBusy = false;
+for (const g of Object.values(gizmos)) {
+  g.size = 1.2;
+  g.on('render:update', () => dirty());
+  // 'pointer:down' se emite en cualquier clic del lienzo; sólo un arrastre
+  // sobre el gizmo empieza una transformación.
+  g.on('transform:start', () => { gizmoBusy = true; controls.enabled = false; beginTransform(); });
+  g.on('transform:move', () => { dirty(); refreshInspector(); });
+  g.on('transform:end', () => { endTransform(); controls.enabled = true; setTimeout(() => { gizmoBusy = false; }, 50); });
+}
+if (gizmos.scale.uniform !== undefined) gizmos.scale.uniform = true;
+let tool = 'select';
+
+// ======================================================================= selección
+const selection = new Map(); // id -> pivot (entidad levantada)
+const selHolder = new pc.Entity('seleccion');
+app.root.addChild(selHolder);
+
+function setSelection(ids) {
+  // Devolver al lote lo que deja de estar seleccionado.
+  const keep = new Set(ids);
+  const leaving = [...selection.keys()].filter(id => !keep.has(id));
+  for (const id of leaving) { selection.get(id).destroy(); selection.delete(id); }
+  W.drop(leaving.filter(id => !records.get(id)?.type.startsWith('mod:')));
+  const entering = ids.filter(id => !selection.has(id) && records.has(id));
+  W.lift(entering);
+  for (const id of entering) {
+    const o = records.get(id);
+    const e = o.type.startsWith('mod:') ? null : W.standaloneEntity(o);
+    if (e) selHolder.addChild(e);
+    selection.set(id, e || moduleEntityOf(id));
+  }
+  attachGizmo();
+  refreshInspector();
+  dirty();
+}
+function moduleEntityOf(id) { return W.holder.findByName(id); }
+function attachGizmo() {
+  for (const g of Object.values(gizmos)) g.detach();
+  const nodes = [...selection.values()].filter(Boolean);
+  if (nodes.length && gizmos[tool]) gizmos[tool].attach(nodes);
+}
+function setTool(t) {
+  tool = t;
+  for (const [k, b] of Object.entries(toolButtons)) b.class[k === t ? 'add' : 'remove']('active');
+  attachGizmo();
+  $('#mode').textContent = placing ? `Colocar: ${nameOf(placing)} · clic en el terreno (Esc para terminar)` :
+    { select: 'Seleccionar · clic en un elemento (Mayús suma a la selección)', move: 'Mover · arrastra las flechas o planos', rotate: 'Rotar · arrastra los anillos', scale: 'Escalar · arrastra los cubos' }[t];
+  dirty();
+}
+
+// Puntero: un clic sin arrastre selecciona (o coloca, en modo colocar).
+let down = null, lastClick = null;
+// El rayo se calcula al PRESIONAR: los controles de cámara pueden moverla
+// antes de soltar y el objeto ya no estaría bajo el puntero.
+function rayAt(e) {
+  const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const from = camera.camera.screenToWorld(x, y, camera.camera.nearClip), to = camera.camera.screenToWorld(x, y, camera.camera.farClip);
+  return { from, dir: to.clone().sub(from).normalize() };
+}
+canvas.addEventListener('pointerdown', e => { if (e.button === 0) down = { x: e.clientX, y: e.clientY, t: performance.now(), ray: rayAt(e) }; }, true);
+canvas.addEventListener('pointerup', e => {
+  if (e.button !== 0 || !down) return;
+  const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+  const { from, dir } = down.ray;
+  down = null;
+  lastClick = { moved, gizmoBusy, placing };
+  if (moved > 5 || gizmoBusy) return;
+  if (placing) { const hit = rayTerrain(from, dir); if (hit) placeAt(hit); return; }
+  const id = pickObject(from, dir);
+  lastClick.picked = id; lastClick.from = [from.x, from.y, from.z]; lastClick.dir = [dir.x, dir.y, dir.z];
+  if (!id) { if (!e.shiftKey) setSelection([]); return; }
+  if (e.shiftKey) setSelection(selection.has(id) ? [...selection.keys()].filter(k => k !== id) : [...selection.keys(), id]);
+  else setSelection([id]);
+});
+function pickObject(from, dir) {
+  let best = null, bestT = Infinity;
+  const oc = new pc.Vec3();
+  for (const o of records.values()) {
+    if (hiddenLayers.has(o.layer)) continue;
+    const { center, radius } = W.pickSphere(o);
+    oc.sub2(center, from);
+    const t = oc.dot(dir);
+    if (t < 0) continue;
+    const d2 = oc.lengthSq() - t * t;
+    if (d2 > radius * radius) continue;
+    // El más cercano a la cámara; empate → el de centro más próximo al rayo.
+    const score = t + Math.sqrt(d2) * 0.5;
+    if (score < bestT) { bestT = score; best = o.id; }
+  }
+  return best;
+}
+function rayTerrain(from, dir) {
+  let t = 0, prev = from.clone();
+  for (let i = 0; i < 2000; i++) {
+    t += 1.5;
+    const p = from.clone().add(dir.clone().mulScalar(t));
+    if (p.y <= heightAt(p.x, p.z)) {
+      // Afinar entre el paso anterior y éste.
+      let a = prev, b = p;
+      for (let k = 0; k < 12; k++) { const m = a.clone().lerp(a, b, 0.5); if (m.y <= heightAt(m.x, m.z)) b = m; else a = m; }
+      return new pc.Vec3(b.x, heightAt(b.x, b.z), b.z);
+    }
+    prev = p;
+  }
+  return null;
+}
+
+// ======================================================================= edición + historial
+const history = new History();
+history.on('add', updateStatus); history.on('undo', updateStatus); history.on('redo', updateStatus);
+let unsaved = false;
+const snapshot = ids => ids.map(id => structuredClone(records.get(id)));
+function applyRecord(o) {
+  const cur = records.get(o.id);
+  Object.assign(cur, structuredClone(o));
+  const ent = selection.get(o.id);
+  if (ent) { ent.setLocalPosition(...cur.position); ent.setLocalRotation(new pc.Quat(...cur.rotation.quaternion)); ent.setLocalScale(...cur.scale); }
+  W.updateRecord(cur);
+}
+function commit(name, before, after) {
+  unsaved = true;
+  history.add({ name, undo: () => { before.forEach(applyRecord); after0(); }, redo: () => { after.forEach(applyRecord); after0(); } });
+  after0();
+}
+function after0() { refreshInspector(); attachGizmo(); dirty(3); unsaved = true; updateStatus(); }
+
+let transformBefore = null;
+function beginTransform() { transformBefore = snapshot([...selection.keys()]); }
+function endTransform() {
+  const ids = [...selection.keys()];
+  for (const id of ids) {
+    const e = selection.get(id), o = records.get(id);
+    if (!e) continue;
+    const p = e.getLocalPosition(), q = e.getLocalRotation(), s = e.getLocalScale();
+    o.position = [+p.x.toFixed(4), +p.y.toFixed(4), +p.z.toFixed(4)];
+    o.rotation = { quaternion: [q.x, q.y, q.z, q.w].map(v => +v.toFixed(7)), euler: quatToEuler([q.x, q.y, q.z, q.w]).map(v => +v.toFixed(4)) };
+    o.scale = [s.x, s.y, s.z].map(v => +v.toFixed(4));
+    W.updateRecord(o);
+  }
+  commit('transformar', transformBefore, snapshot(ids));
+}
+
+function setField(mutator, name) {
+  const ids = [...selection.keys()];
+  if (!ids.length) return;
+  const before = snapshot(ids);
+  for (const id of ids) { mutator(records.get(id)); applyRecord(records.get(id)); }
+  commit(name, before, snapshot(ids));
+}
+
+function snapToTerrain() {
+  setField(o => { o.position[1] = +heightAt(o.position[0], o.position[2]).toFixed(4); }, 'apoyar en terreno');
+}
+function deleteSelected() {
+  const ids = [...selection.keys()];
+  if (!ids.length) return;
+  const removed = snapshot(ids);
+  setSelection([]);
+  const doRemove = () => { for (const o of removed) W.removeRecord(o.id); after0(); };
+  const doAdd = () => { for (const o of removed) W.addRecord(structuredClone(o)); after0(); };
+  doRemove();
+  history.add({ name: 'eliminar', undo: doAdd, redo: doRemove });
+}
+function duplicateSelected() {
+  const ids = [...selection.keys()];
+  if (!ids.length) return;
+  const copies = snapshot(ids).map(o => {
+    const legacyId = nextLegacyId++;
+    const c = { ...o, id: `obj-${String(legacyId).padStart(6, '0')}`, legacyId, position: [o.position[0] + 2, o.position[1], o.position[2] + 2] };
+    c.position[1] = +heightAt(c.position[0], c.position[2]).toFixed(4);
+    return c;
+  });
+  const doAdd = () => { for (const c of copies) W.addRecord(structuredClone(c)); after0(); };
+  const doRemove = () => { setSelection([]); for (const c of copies) W.removeRecord(c.id); after0(); };
+  doAdd();
+  history.add({ name: 'duplicar', undo: doRemove, redo: doAdd });
+  setSelection(copies.map(c => c.id));
+}
+
+// Colocar elementos nuevos desde el catálogo.
+let placing = null;
+const nameOf = type => (catalog.procedural[type] || catalog.modules[type])?.name || type;
+function startPlacing(type) { placing = type; setSelection([]); setTool('select'); }
+function placeAt(hit) {
+  const entry = catalog.procedural[placing], legacyId = nextLegacyId++;
+  const yaw = Math.random() * Math.PI * 2;
+  const o = {
+    id: `obj-${String(legacyId).padStart(6, '0')}`, legacyId, type: placing,
+    layer: layerOfType(placing), category: (entry || catalog.modules[placing])?.category || 'otros',
+    position: [hit.x, hit.y, hit.z].map(v => +v.toFixed(4)), rotation: { euler: [0, +yaw.toFixed(4), 0], quaternion: eulerToQuat([0, yaw, 0]).map(v => +v.toFixed(7)) },
+    scale: [1, 1, 1], title: '', label: '', annotation: null, light: null,
+    ...(entry ? { procedural: { seed: Math.floor(Math.random() * 99999), variant: Math.floor(Math.random() * entry.variants.length) } } : {}),
+  };
+  const doAdd = () => { W.addRecord(structuredClone(o)); after0(); };
+  const doRemove = () => { setSelection([...selection.keys()].filter(k => k !== o.id)); W.removeRecord(o.id); after0(); };
+  doAdd();
+  history.add({ name: 'colocar', undo: doRemove, redo: doAdd });
+}
+function layerOfType(type) {
+  for (const o of records.values()) if (o.type === type) return o.layer;
+  const cat = (catalog.procedural[type] || catalog.modules[type])?.category;
+  return { vegetation: 'vegetacion', plants: 'vegetacion', animals: 'fauna', vehicles: 'vehiculos', buildings: 'edificios' }[cat] || cat || 'otros';
+}
+
+// ======================================================================= interfaz (pcui)
+const toolbar = new Container({ flex: true, flexDirection: 'row', class: 'tb' });
+$('#toolbar').append(Object.assign(document.createElement('span'), { className: 'brand', textContent: 'MEDIA LUNA · EDITOR' }));
+const toolButtons = {};
+const addButton = (text, onClick, title, key) => {
+  const b = new Button({ text, size: 'small' });
+  b.dom.title = title + (key ? ` (${key})` : '');
+  b.on('click', onClick);
+  $('#toolbar').append(b.dom);
+  return b;
+};
+const sep = () => $('#toolbar').append(Object.assign(document.createElement('span'), { className: 'sep' }));
+toolButtons.select = addButton('Seleccionar', () => setTool('select'), 'Seleccionar', 'Q');
+toolButtons.move = addButton('Mover', () => setTool('move'), 'Mover', 'W');
+toolButtons.rotate = addButton('Rotar', () => setTool('rotate'), 'Rotar', 'E');
+toolButtons.scale = addButton('Escalar', () => setTool('scale'), 'Escalar', 'R');
+sep();
+addButton('Deshacer', () => history.undo(), 'Deshacer', '⌘Z');
+addButton('Rehacer', () => history.redo(), 'Rehacer', '⌘⇧Z');
+sep();
+addButton('Duplicar', duplicateSelected, 'Duplicar la selección', '⌘D');
+addButton('Apoyar en terreno', snapToTerrain, 'Pone la selección sobre el suelo', 'T');
+addButton('Eliminar', deleteSelected, 'Eliminar la selección', 'Supr');
+addButton('Vista general', () => controls.reset(home.target, home.position), 'Volver a la vista general', 'H');
+$('#toolbar').append(Object.assign(document.createElement('span'), { className: 'spacer' }));
+addButton('Guardar borrador', () => save(), 'Guarda en el servidor sin mostrarlo al cliente', '⌘S');
+addButton('Publicar', () => publish(), 'Hace visible el borrador en el visualizador del cliente');
+addButton('Ver como cliente', () => window.open('./', '_blank'), 'Abre el visualizador con lo publicado');
+void toolbar;
+
+// Panel izquierdo: catálogo y capas.
+const left = $('#left');
+const catPanel = new Panel({ headerText: 'Catálogo · clic y luego clic en el terreno', collapsible: true });
+left.append(catPanel.dom);
+const filter = new TextInput({ placeholder: 'Buscar…' });
+catPanel.append(filter);
+const catList = new Container();
+catPanel.append(catList);
+const CAT_ES = { vegetation: 'vegetación', plants: 'vegetación', buildings: 'edificios', playground: 'juegos', lighting: 'iluminación', decorations: 'decoración', ranch: 'rancho', animals: 'animales', life: 'personas', people: 'personas', vehicles: 'vehículos', water: 'agua', markers: 'señalización', services: 'servicios' };
+function renderCatalog() {
+  catList.clear();
+  const q = (filter.value || '').toLowerCase();
+  const entries = [
+    ...Object.entries(catalog.procedural).map(([t, e]) => [t, e.name, CAT_ES[e.category] || e.category]),
+    ...Object.entries(catalog.modules).filter(([, e]) => !e.missing && !e.hidden).map(([t, e]) => [t, e.name || t, (CAT_ES[e.category] || e.category || '') + ' · GLB']),
+  ].filter(([t, n]) => !q || n.toLowerCase().includes(q) || t.toLowerCase().includes(q)).sort((a, b) => a[1].localeCompare(b[1], 'es'));
+  for (const [t, n, c] of entries) {
+    const b = new Button({ text: `${n} · ${c || ''}`, size: 'small', class: 'catalog-item' });
+    b.on('click', () => startPlacing(t));
+    catList.append(b);
+  }
+}
+filter.on('change', renderCatalog);
+renderCatalog();
+
+const hiddenLayers = new Set();
+const layerPanel = new Panel({ headerText: 'Capas', collapsible: true });
+left.append(layerPanel.dom);
+const layerCounts = () => { const c = {}; for (const o of records.values()) c[o.layer] = (c[o.layer] || 0) + 1; return c; };
+for (const [layer, n] of Object.entries(layerCounts()).sort((a, b) => b[1] - a[1])) {
+  const input = new BooleanInput({ value: true });
+  input.on('change', v => { if (v) hiddenLayers.delete(layer); else hiddenLayers.add(layer); W.setLayerVisible(layer, v); dirty(); });
+  layerPanel.append(new LabelGroup({ text: `${layer} (${n})`, field: input }));
+}
+
+const qPanel = new Panel({ headerText: 'Calidad de trabajo', collapsible: true, collapsed: true });
+left.append(qPanel.dom);
+const shadows = new BooleanInput({ value: false });
+shadows.on('change', v => { sun.light.castShadows = v; dirty(); });
+qPanel.append(new LabelGroup({ text: 'Sombras', field: shadows }));
+const res = new SelectInput({ options: [0.75, 1, 1.5, 2].map(v => ({ v, t: `${v}×` })), value: 1.5 });
+res.on('change', v => { device.maxPixelRatio = +v; fit(); });
+qPanel.append(new LabelGroup({ text: 'Resolución', field: res }));
+
+// Panel derecho: inspector.
+const inspector = new Panel({ headerText: 'Inspector' });
+$('#right').append(inspector.dom);
+const fType = new Label({ text: '—' }), fId = new Label({ text: '—' });
+const fPos = new VectorInput({ dimensions: 3, precision: 2 });
+const fRot = new NumericInput({ precision: 1, step: 5 });
+const fScale = new NumericInput({ precision: 2, step: 0.05, min: 0.05 });
+const fTitle = new TextInput(), fLabel = new TextInput();
+for (const [t, f] of [['Tipo', fType], ['ID', fId], ['Posición (m)', fPos], ['Giro Y (°)', fRot], ['Escala', fScale], ['Título', fTitle], ['Etiqueta', fLabel]])
+  inspector.append(new LabelGroup({ text: t, field: f }));
+const help = new Label({ text: 'Selecciona un elemento con clic. Mayús+clic suma a la selección. Botón derecho gira la vista, arrastre desplaza, rueda acerca.' });
+help.style.whiteSpace = 'normal';
+inspector.append(help);
+let syncing = false;
+function refreshInspector() {
+  syncing = true;
+  const ids = [...selection.keys()], o = records.get(ids[0]);
+  const e = selection.get(ids[0]);
+  const on = !!o;
+  for (const f of [fPos, fRot, fScale, fTitle, fLabel]) f.enabled = on;
+  if (!o) { fType.text = '—'; fId.text = 'sin selección'; syncing = false; return; }
+  fType.text = nameOf(o.type) + (ids.length > 1 ? ` (+${ids.length - 1})` : '');
+  fId.text = o.id;
+  const p = e ? e.getLocalPosition() : new pc.Vec3(...o.position);
+  fPos.value = [p.x, p.y, p.z];
+  const eul = e ? e.getLocalEulerAngles() : new pc.Vec3(0, o.rotation.euler[1] * 180 / Math.PI, 0);
+  fRot.value = +eul.y.toFixed(1);
+  fScale.value = e ? e.getLocalScale().x : o.scale[0];
+  fTitle.value = o.title || ''; fLabel.value = o.label || '';
+  syncing = false;
+}
+fPos.on('change', v => { if (!syncing && selection.size === 1) setField(o => { o.position = v.map(n => +n.toFixed(4)); }, 'posición'); });
+fRot.on('change', v => {
+  if (syncing) return;
+  setField(o => { const eu = [o.rotation.euler[0], v * Math.PI / 180, o.rotation.euler[2]]; o.rotation = { euler: eu.map(n => +n.toFixed(4)), quaternion: eulerToQuat(eu).map(n => +n.toFixed(7)) }; }, 'giro');
+});
+fScale.on('change', v => { if (!syncing) setField(o => { o.scale = [v, v, v]; }, 'escala'); });
+fTitle.on('change', v => { if (!syncing) setField(o => { o.title = v; }, 'título'); });
+fLabel.on('change', v => { if (!syncing) setField(o => { o.label = v; }, 'etiqueta'); });
+
+// Teclado.
+window.addEventListener('keydown', e => {
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? history.redo() : history.undo(); }
+  else if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
+  else if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelected(); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') deleteSelected();
+  else if (e.key === 'Escape') { placing = null; setSelection([]); setTool('select'); }
+  else if (!mod && e.key === 'q') setTool('select');
+  else if (!mod && e.key === 'w') setTool('move');
+  else if (!mod && e.key === 'e') setTool('rotate');
+  else if (!mod && e.key === 'r') setTool('scale');
+  else if (!mod && e.key === 't') snapToTerrain();
+  else if (!mod && e.key === 'h') controls.reset(home.target, home.position);
+});
+window.addEventListener('beforeunload', e => { if (unsaved) { e.preventDefault(); e.returnValue = ''; } });
+
+// ======================================================================= servidor
+let token = sessionStorage.getItem('ml-admin-token') || '';
+let lastSaved = loaded.meta?.savedAt || null, lastPublished = loaded.meta?.publishedAt || null;
+function askToken() {
+  return new Promise(resolve => {
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:20';
+    box.innerHTML = `<form style="background:#262c26;color:#e8ecdf;padding:18px;border-radius:10px;min-width:280px;font:14px system-ui">
+      <div style="font:600 15px Georgia,serif;margin-bottom:8px">Clave de diseño</div>
+      <input type="password" autocomplete="current-password" style="width:100%;padding:8px;box-sizing:border-box" aria-label="Clave">
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button type="button">Cancelar</button><button type="submit">Entrar</button></div></form>`;
+    document.body.append(box);
+    const input = box.querySelector('input');
+    input.focus();
+    box.querySelector('button[type=button]').onclick = () => { box.remove(); resolve(null); };
+    box.querySelector('form').onsubmit = ev => { ev.preventDefault(); box.remove(); resolve(input.value); };
+  });
+}
+async function post(action, extra = {}) {
+  if (!token) { token = await askToken(); if (!token) return null; }
+  const body = new FormData();
+  body.append('action', action);
+  for (const [k, v] of Object.entries(extra)) body.append(k, v);
+  const r = await fetch(API, { method: 'POST', headers: { 'X-Admin-Token': token }, body });
+  const d = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
+  if (r.status === 401) { token = ''; sessionStorage.removeItem('ml-admin-token'); flash('Clave incorrecta', true); return null; }
+  if (!d.ok) { flash(d.error || 'Error del servidor', true); return null; }
+  sessionStorage.setItem('ml-admin-token', token);
+  return d;
+}
+async function save() {
+  const data = { format: 'medialuna-world-objects', formatVersion: '1.0.0', objects: [...records.values()] };
+  const d = await post('save', { payload: new Blob([JSON.stringify(data)], { type: 'application/json' }) });
+  if (d) { unsaved = false; lastSaved = d.savedAt; flash(`Borrador guardado · ${d.objects} elementos`); }
+  updateStatus();
+}
+async function publish() {
+  if (unsaved) await save();
+  if (unsaved) return;
+  const d = await post('publish');
+  if (d) { lastPublished = d.publishedAt; flash('Publicado: el cliente ya ve esta versión'); }
+  updateStatus();
+}
+let flashMsg = '', flashWarn = false;
+function flash(m, warn = false) { flashMsg = m; flashWarn = warn; updateStatus(); setTimeout(() => { if (flashMsg === m) { flashMsg = ''; updateStatus(); } }, 5000); }
+const fmt = t => t ? new Date(t).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+function updateStatus() {
+  $('#status').innerHTML = `<span>${records.size} elementos · ${selection.size} seleccionados</span>
+  <span class="${unsaved ? 'warn' : ''}">${unsaved ? 'Cambios sin guardar' : 'Sin cambios pendientes'}</span>
+  <span>Borrador: ${fmt(lastSaved)}</span><span>Publicado: ${fmt(lastPublished)}</span><span>Fuente: ${loaded.source}</span>
+  ${flashMsg ? `<span class="${flashWarn ? 'warn' : ''}">${flashMsg}</span>` : ''}`;
+}
+
+$('#loading').hidden = true;
+setTool('select');
+updateStatus();
+fit();
+globalThis.__mleditor = { get lastClick() { return lastClick; }, pickObject, app, W, records, selection, setSelection, history, save, publish, setTool, controls, camera, gizmos, startPlacing, placeAt, duplicateSelected, deleteSelected };

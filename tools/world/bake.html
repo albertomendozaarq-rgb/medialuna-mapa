@@ -27,6 +27,51 @@ function toBase64(buffer) {
   return btoa(s);
 }
 
+
+// Las hojas y frutos usan InstancedMesh con un color por instancia
+// (instanceColor). glTF no transporta ese color, así que se hornean en una
+// malla normal con colores por vértice: mismo aspecto en cualquier motor y,
+// además, la especie completa se dibuja como una sola pieza.
+function bakeInstances(root) {
+  const list = [];
+  root.traverse(o => { if (o.isInstancedMesh) list.push(o); });
+  for (const im of list) {
+    const src = im.geometry, n = im.count, per = src.attributes.position.count;
+    const idx = src.index ? src.index.array : null, perIdx = idx ? idx.length : 0;
+    const pos = new Float32Array(n * per * 3), nor = new Float32Array(n * per * 3), col = new Float32Array(n * per * 3);
+    const uv = src.attributes.uv ? new Float32Array(n * per * 2) : null;
+    const index = idx ? new Uint32Array(n * perIdx) : null;
+    const m = new T.Matrix4(), nm = new T.Matrix3(), c = new T.Color(1, 1, 1), v = new T.Vector3();
+    for (let i = 0; i < n; i++) {
+      im.getMatrixAt(i, m);
+      nm.getNormalMatrix(m);
+      if (im.instanceColor) im.getColorAt(i, c); else c.setRGB(1, 1, 1);
+      for (let k = 0; k < per; k++) {
+        const o = (i * per + k) * 3;
+        v.fromBufferAttribute(src.attributes.position, k).applyMatrix4(m); pos[o] = v.x; pos[o + 1] = v.y; pos[o + 2] = v.z;
+        v.fromBufferAttribute(src.attributes.normal, k).applyMatrix3(nm).normalize(); nor[o] = v.x; nor[o + 1] = v.y; nor[o + 2] = v.z;
+        col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b;
+        if (uv) { uv[(i * per + k) * 2] = src.attributes.uv.getX(k); uv[(i * per + k) * 2 + 1] = src.attributes.uv.getY(k); }
+      }
+      if (index) for (let k = 0; k < perIdx; k++) index[i * perIdx + k] = idx[k] + i * per;
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new T.BufferAttribute(nor, 3));
+    g.setAttribute('color', new T.BufferAttribute(col, 3));
+    if (uv) g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+    if (index) g.setIndex(new T.BufferAttribute(index, 1));
+    const mat = im.material.clone();
+    mat.vertexColors = true;
+    const mesh = new T.Mesh(g, mat);
+    mesh.name = im.name || 'hojas';
+    mesh.castShadow = im.castShadow; mesh.receiveShadow = im.receiveShadow;
+    mesh.position.copy(im.position); mesh.quaternion.copy(im.quaternion); mesh.scale.copy(im.scale);
+    im.parent.add(mesh);
+    im.removeFromParent();
+  }
+}
+
 // Metadatos del catálogo tal como los define el código del mapa.
 globalThis.catalogMeta = () => ({
   species: Object.fromEntries(Object.entries(SPECIES).map(([k, v]) => [k, { name: v.name, note: v.note, height: v.height, category: v.category || 'vegetation' }])),
@@ -44,6 +89,7 @@ globalThis.bakeType = async (type, seeds) => {
   const animated = [];
   seeds.forEach((seed, n) => {
     const root = isPlant ? createPlant(type, seed) : createUtility(type, seed);
+    bakeInstances(root);
     mergeStatic(root);
     root.name = `variant-${n}`;
     root.userData = { seed };

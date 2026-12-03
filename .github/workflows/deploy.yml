@@ -42,5 +42,6 @@ jobs:
             data/project-state.json
             data/project-state.backup.json
             data/masks/**
+            data/world/**
             beta/**
             STAGING

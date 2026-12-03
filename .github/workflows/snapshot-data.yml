@@ -47,6 +47,12 @@ jobs:
           json.dump({"missingModules": missing}, open("snap/principal/descarga.json", "w"), indent=1)
           PY
           curl -fsS "$BASE/beta/api/save.php" -o snap/beta/project-state.json || true
+          # Editor PlayCanvas: borrador y publicado (si ya existen)
+          mkdir -p snap/principal/world snap/beta/world
+          for d in draft published; do
+            curl -fsS "$BASE/api/world.php?doc=$d" -o snap/principal/world/$d.json || rm -f snap/principal/world/$d.json
+            curl -fsS "$BASE/beta/api/world.php?doc=$d" -o snap/beta/world/$d.json || rm -f snap/beta/world/$d.json
+          done
           cd snap && find . -type f -exec sha256sum {} \; | sort -k2 > MANIFEST.sha256 && cat MANIFEST.sha256 | wc -l
 
       - name: Guardar como artefacto (90 días)

@@ -1,0 +1,259 @@
+// Media Luna · escena PlayCanvas a partir de Media Luna World Data
+// ------------------------------------------------------------------------
+// Compartido por el visualizador (pc/index.html) y el editor (pc/editor.html).
+//
+//  · Terreno desde la topografía INEGI + color del suelo horneado.
+//  · Especies procedurales: un LOTE por (tipo, variante). Cada lote dibuja
+//    todos sus ejemplares con instancing (una llamada por pieza).
+//  · Modelos GLB publicados: una entidad por ejemplar, en un lote estático.
+//  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
+//    (el editor «levanta» los objetos seleccionados para moverlos).
+import * as pc from 'playcanvas';
+
+export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';
+
+// Objetos: publicado / borrador del servidor; si no hay, la exportación
+// inicial del repositorio.
+export async function loadObjects(worldBase, doc = 'published', apiBase = '../api/') {
+  try {
+    const r = await fetch(`${apiBase}world.php?doc=${doc}`, { cache: 'no-store' });
+    if (r.ok) {
+      const d = await r.json();
+      if (Array.isArray(d.objects)) return { objects: d.objects, source: doc, meta: d };
+    }
+  } catch { /* sin servidor PHP (pruebas locales): se usa el repositorio */ }
+  const objects = await fetch(worldBase + 'objects.json').then(r => r.json());
+  return { objects, source: 'repositorio', meta: null };
+}
+
+export async function createWorld(app, { worldBase, objects, modbase = null, onProgress = () => {} }) {
+  const device = app.graphicsDevice;
+  const getJSON = p => fetch(worldBase + p).then(r => { if (!r.ok) throw Error(`${p}: ${r.status}`); return r.json(); });
+  const [catalog, heightmap, env] = await Promise.all(['catalog.json', 'terrain/heightmap.json', 'environment.json'].map(getJSON));
+  const H = heightmap, { x0, x1, z0, z1 } = H.bounds;
+
+  function heightAt(x, z) {
+    const fx = pc.math.clamp((x - x0) / (x1 - x0) * (H.NX - 1), 0, H.NX - 1), fz = pc.math.clamp((z - z0) / (z1 - z0) * (H.NZ - 1), 0, H.NZ - 1);
+    const ix = Math.min(H.NX - 2, Math.floor(fx)), iz = Math.min(H.NZ - 2, Math.floor(fz)), tx = fx - ix, tz = fz - iz;
+    const e = (i, j) => H.elev[j * H.NX + i];
+    return (e(ix, iz) * (1 - tx) + e(ix + 1, iz) * tx) * (1 - tz) + (e(ix, iz + 1) * (1 - tx) + e(ix + 1, iz + 1) * tx) * tz - (H.elevBase ?? 0);
+  }
+
+  const load = (url, type, data = {}) => new Promise((ok, fail) => {
+    const asset = new pc.Asset(url, type, { url }, data);
+    asset.on('load', () => ok(asset.resource));
+    asset.on('error', e => fail(Error(`${url}: ${e}`)));
+    app.assets.add(asset);
+    app.assets.load(asset);
+  });
+
+  // ------------------------------------------------------------ terreno
+  const terrain = new pc.Entity('terreno');
+  {
+    const SX = (H.NX - 1) * 2 + 1, SZ = (H.NZ - 1) * 2 + 1;
+    const positions = [], uvs = [], indices = [];
+    for (let j = 0; j < SZ; j++) for (let i = 0; i < SX; i++) {
+      const u = i / (SX - 1), v = j / (SZ - 1), x = x0 + u * (x1 - x0), z = z0 + v * (z1 - z0);
+      positions.push(x, heightAt(x, z), z);
+      uvs.push(u, v); // fila 0 del PNG = z0 (PlayCanvas no voltea las imágenes)
+    }
+    for (let j = 0; j < SZ - 1; j++) for (let i = 0; i < SX - 1; i++) {
+      const a = j * SX + i, b = a + 1, c = a + SX, d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+    const mesh = new pc.Mesh(device);
+    mesh.setPositions(positions); mesh.setUvs(0, uvs); mesh.setIndices(indices);
+    mesh.setNormals(pc.calculateNormals(positions, indices));
+    mesh.update(pc.PRIMITIVE_TRIANGLES);
+    const mat = new pc.StandardMaterial();
+    mat.gloss = 0.08; mat.metalness = 0; mat.useMetalness = true;
+    const tex = await load(worldBase + 'terrain/albedo.png', 'texture', { srgb: true });
+    tex.anisotropy = 8;
+    mat.diffuseMap = tex;
+    mat.update();
+    terrain.addComponent('render', { meshInstances: [new pc.MeshInstance(mesh, mat)], castShadows: false, receiveShadows: true });
+    app.root.addChild(terrain);
+  }
+
+  // ------------------------------------------------------------ objetos
+  const instancingFormat = pc.VertexFormat.getDefaultInstancingFormat(device);
+  const holder = new pc.Entity('objetos');
+  app.root.addChild(holder);
+  const batches = new Map();   // "tipo|variante" -> { parts, members:Set(id), entities:[] }
+  const modules = new Map();   // id de tipo -> { container, entry }
+  const records = new Map();   // id de objeto -> registro World Data
+  const lifted = new Set();    // ids sacados de su lote (selección del editor)
+  const moduleEntities = new Map(); // id de objeto -> entidad (modelos GLB)
+  const modulesBatch = app.batcher ? app.batcher.addGroup('modelos', false, 400) : null;
+  const layerHidden = new Set();
+  const stats = { batches: 0, objects: 0, missing: 0 };
+
+  const keyOf = o => `${o.type}|${o.procedural?.variant ?? 0}`;
+  const objectMatrix = o => new pc.Mat4().setTRS(new pc.Vec3(...o.position), new pc.Quat(...o.rotation.quaternion), new pc.Vec3(...o.scale));
+
+  async function loadProceduralType(type, entry) {
+    const container = await load(worldBase + entry.file, 'container');
+    const root = container.instantiateRenderEntity();
+    for (let n = 0; n < entry.variants.length; n++) {
+      const variant = root.findByName(`variant-${n}`);
+      if (!variant) continue;
+      const inv = variant.getWorldTransform().clone().invert();
+      const parts = [];
+      for (const r of variant.findComponents('render'))
+        for (const mi of r.meshInstances)
+          parts.push({ mesh: mi.mesh, material: mi.material, local: new pc.Mat4().mul2(inv, r.entity.getWorldTransform()), aabb: mi.aabb.clone() });
+      batches.set(`${type}|${n}`, { type, variant: n, parts, members: new Set(), entities: [] });
+    }
+    // La raíz no se agrega a la escena ni se destruye: comparte mallas.
+  }
+
+  async function loadModuleType(id, entry) {
+    if (entry.missing || !entry.server) return;
+    const url = modbase ? modbase + id.slice(4) + '.glb' : entry.server;
+    modules.set(id, { container: await load(url, 'container'), entry });
+  }
+
+  // (Re)construye el lote: una instancia por miembro no levantado y visible.
+  function rebuild(key) {
+    const b = batches.get(key);
+    if (!b) return;
+    for (const e of b.entities) e.destroy();
+    b.entities = [];
+    const list = [...b.members].filter(id => !lifted.has(id) && !layerHidden.has(records.get(id)?.layer)).map(id => records.get(id));
+    if (!list.length) return;
+    const mats = list.map(objectMatrix);
+    for (const part of b.parts) {
+      const data = new Float32Array(mats.length * 16);
+      mats.forEach((m, i) => data.set(new pc.Mat4().mul2(m, part.local).data, i * 16));
+      const vb = new pc.VertexBuffer(device, instancingFormat, mats.length, { data });
+      const inst = new pc.MeshInstance(part.mesh, part.material);
+      inst.setInstancing(vb, false);
+      const e = new pc.Entity();
+      e.addComponent('render', { meshInstances: [inst], castShadows: true, receiveShadows: true });
+      holder.addChild(e);
+      b.entities.push(e);
+    }
+  }
+
+  // Entidad independiente de un objeto (modelos GLB siempre; especies
+  // cuando el editor las selecciona para moverlas).
+  function standaloneEntity(o) {
+    const pivot = new pc.Entity(o.id);
+    pivot.setLocalPosition(...o.position);
+    pivot.setLocalRotation(new pc.Quat(...o.rotation.quaternion));
+    pivot.setLocalScale(...o.scale);
+    if (o.type.startsWith('mod:')) {
+      const m = modules.get(o.type);
+      if (!m) return pivot;
+      const nz = m.entry.normalization, wrap = new pc.Entity();
+      wrap.setLocalEulerAngles(0, nz.yawDeg, 0);
+      wrap.setLocalScale(nz.scale, nz.scale, nz.scale);
+      const model = m.container.instantiateRenderEntity({ castShadows: true, receiveShadows: true, batchGroupId: modulesBatch?.id });
+      model.setLocalPosition(...nz.offset);
+      wrap.addChild(model); pivot.addChild(wrap);
+    } else {
+      const b = batches.get(keyOf(o));
+      for (const part of b?.parts || []) {
+        const e = new pc.Entity();
+        e.addComponent('render', { meshInstances: [new pc.MeshInstance(part.mesh, part.material)], castShadows: true, receiveShadows: true });
+        const t = part.local;
+        e.setLocalPosition(t.getTranslation()); e.setLocalRotation(new pc.Quat().setFromMat4(t)); e.setLocalScale(t.getScale());
+        pivot.addChild(e);
+      }
+    }
+    return pivot;
+  }
+
+  function addRecord(o, { rebuildNow = true } = {}) {
+    records.set(o.id, o);
+    if (o.type.startsWith('mod:')) {
+      if (!modules.has(o.type)) { stats.missing++; return; }
+      const e = standaloneEntity(o);
+      moduleEntities.set(o.id, e);
+      holder.addChild(e);
+      e.enabled = !layerHidden.has(o.layer);
+    } else {
+      const b = batches.get(keyOf(o));
+      if (!b) { stats.missing++; return; }
+      b.members.add(o.id);
+      if (rebuildNow) rebuild(keyOf(o));
+    }
+    stats.objects++;
+  }
+
+  function removeRecord(id) {
+    const o = records.get(id);
+    if (!o) return;
+    records.delete(id);
+    lifted.delete(id);
+    if (moduleEntities.has(id)) { moduleEntities.get(id).destroy(); moduleEntities.delete(id); }
+    else { batches.get(keyOf(o))?.members.delete(id); rebuild(keyOf(o)); }
+    stats.objects--;
+  }
+
+  // Aplica a la escena el registro ya modificado (posición, rotación…).
+  function updateRecord(o) {
+    if (moduleEntities.has(o.id)) {
+      const e = moduleEntities.get(o.id);
+      e.setLocalPosition(...o.position); e.setLocalRotation(new pc.Quat(...o.rotation.quaternion)); e.setLocalScale(...o.scale);
+    } else if (!lifted.has(o.id)) rebuild(keyOf(o));
+  }
+
+  function lift(ids) {
+    const keys = new Set();
+    for (const id of ids) { const o = records.get(id); if (o && !o.type.startsWith('mod:')) { lifted.add(id); keys.add(keyOf(o)); } }
+    keys.forEach(rebuild);
+  }
+  function drop(ids) {
+    const keys = new Set();
+    for (const id of ids) { const o = records.get(id); if (o && lifted.delete(id)) keys.add(keyOf(o)); }
+    keys.forEach(rebuild);
+  }
+
+  function setLayerVisible(layer, visible) {
+    if (visible) layerHidden.delete(layer); else layerHidden.add(layer);
+    for (const [id, e] of moduleEntities) e.enabled = !layerHidden.has(records.get(id)?.layer);
+    for (const key of batches.keys()) rebuild(key);
+  }
+
+  // Radio aproximado para seleccionar con el puntero.
+  function pickSphere(o) {
+    const c = catalog.procedural[o.type] || catalog.modules[o.type] || {};
+    const h = (c.heightM || 2) * Math.max(...o.scale);
+    return { center: new pc.Vec3(o.position[0], o.position[1] + h * 0.45, o.position[2]), radius: Math.max(0.6, h * 0.55) };
+  }
+
+  // Carga.
+  const jobs = [
+    ...Object.entries(catalog.procedural).map(([t, e]) => loadProceduralType(t, e).catch(err => console.error(t, err))),
+    ...Object.entries(catalog.modules).map(([t, e]) => loadModuleType(t, e).catch(err => console.error(t, err))),
+  ];
+  let done = 0;
+  jobs.forEach(j => j.then(() => onProgress(++done / jobs.length)));
+  await Promise.all(jobs);
+  for (const o of objects) addRecord(o, { rebuildNow: false });
+  for (const key of batches.keys()) rebuild(key);
+  stats.batches = [...batches.values()].reduce((a, b) => a + b.entities.length, 0);
+  if (modulesBatch) app.batcher.generate();
+
+  return {
+    catalog, env, heightAt, terrain, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord,
+    lift, drop, setLayerVisible, pickSphere, keyOf, holder,
+    regenerateModules: () => modulesBatch && app.batcher.generate(),
+  };
+}
+
+// Euler XYZ (radianes) ↔ cuaternión, misma convención que World Data.
+export function eulerToQuat([x, y, z]) {
+  const c1 = Math.cos(x / 2), c2 = Math.cos(y / 2), c3 = Math.cos(z / 2), s1 = Math.sin(x / 2), s2 = Math.sin(y / 2), s3 = Math.sin(z / 2);
+  return [s1 * c2 * c3 + c1 * s2 * s3, c1 * s2 * c3 - s1 * c2 * s3, c1 * c2 * s3 + s1 * s2 * c3, c1 * c2 * c3 - s1 * s2 * s3];
+}
+export function quatToEuler(q) {
+  // Cuaternión → Euler XYZ (como THREE.Euler.setFromQuaternion, orden XYZ)
+  const [x, y, z, w] = q;
+  const m11 = 1 - 2 * (y * y + z * z), m12 = 2 * (x * y - z * w), m13 = 2 * (x * z + y * w);
+  const m22 = 1 - 2 * (x * x + z * z), m23 = 2 * (y * z - x * w), m32 = 2 * (y * z + x * w), m33 = 1 - 2 * (x * x + y * y);
+  const ey = Math.asin(Math.max(-1, Math.min(1, m13)));
+  if (Math.abs(m13) < 0.9999999) return [Math.atan2(-m23, m33), ey, Math.atan2(-m12, m11)];
+  return [Math.atan2(m32, m22), ey, 0];
+}

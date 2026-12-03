@@ -1,6 +1,6 @@
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
-import { moduleUrl } from './catalog-assets.js';
+import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js';
 
 const world = '../world/medialuna/';
 const params = new URLSearchParams(location.search);
@@ -20,9 +20,7 @@ async function loadModel(app, url) {
 }
 
 async function showModel() {
-  const response = await fetch(world + 'catalog.json');
-  if (!response.ok) throw new Error(`Catálogo: ${response.status}`);
-  const catalog = await response.json();
+  const catalog = await loadCatalog(world);
   const procedural = Object.hasOwn(catalog.procedural, type) ? catalog.procedural[type] : null;
   const module = Object.hasOwn(catalog.modules, type) ? catalog.modules[type] : null;
   const url = procedural ? world + procedural.file :
@@ -48,17 +46,15 @@ async function showModel() {
       if (!first) throw new Error('Variante no disponible');
       for (const child of first.parent.children) child.enabled = child === first;
     } else {
-      pivot.setLocalEulerAngles(0, module.normalization?.yawDeg || 0, 0);
+      pivot.setLocalEulerAngles(0, module.normalization?.yawDeg || module.yawDeg || 0, 0);
     }
     app.root.syncHierarchy();
-    let bounds;
+    const bounds = modelBounds(model);
     let hasVisibleMaterial = false;
     for (const render of model.findComponents('render')) {
       if (!render.entity.enabled) continue;
       for (const mesh of render.meshInstances) {
         hasVisibleMaterial ||= mesh.material.opacity > 0.01;
-        if (bounds) bounds.add(mesh.aabb);
-        else bounds = mesh.aabb.clone();
       }
     }
     if (procedural?.category === 'markers' && !hasVisibleMaterial) {

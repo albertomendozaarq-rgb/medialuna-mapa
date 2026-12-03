@@ -158,13 +158,19 @@ if (isset($_GET['module'])) {
     $target = $moduleDir . '/' . substr($meta['id'], 4) . '.glb';
     if (!file_exists($target) && !move_uploaded_file($tmp, $target)) { http_response_code(500); echo json_encode(['ok' => false, 'error' => 'No se pudo guardar el GLB en el servidor']); exit; }
     $manifestPath = $dataDir . '/modules.json';
+    $lock = fopen($manifestPath . '.lock', 'c');
+    if (!$lock || !flock($lock, LOCK_EX)) {
+        http_response_code(500);
+        echo json_encode(['ok' => false, 'error' => 'No se pudo bloquear el catálogo de módulos']);
+        exit;
+    }
     $manifest = ['version' => 1, 'modules' => []];
     $manifestSource = file_exists($manifestPath) ? $manifestPath : ml_read_path('data/modules.json');
     if (file_exists($manifestSource)) {
         $existing = json_decode((string)file_get_contents($manifestSource), true);
         if (is_array($existing) && isset($existing['modules']) && is_array($existing['modules'])) $manifest = $existing;
     }
-    $record = ['id' => $meta['id'], 'name' => trim($meta['name']), 'category' => $meta['category'], 'height' => (float)$meta['height'], 'yaw' => (float)($meta['yaw'] ?? 0)];
+    $record = ['id' => $meta['id'], 'name' => trim($meta['name']), 'category' => $meta['category'], 'height' => (float)$meta['height'], 'yaw' => (float)($meta['yaw'] ?? 0), 'bytes' => $size];
     $updated = false;
     foreach ($manifest['modules'] as $i => $module) if (($module['id'] ?? '') === $record['id']) { $manifest['modules'][$i] = $record; $updated = true; break; }
     if (!$updated) $manifest['modules'][] = $record;
@@ -174,6 +180,8 @@ if (isset($_GET['module'])) {
         echo json_encode(['ok' => false, 'error' => 'El GLB llegó, pero no se pudo actualizar su catálogo']);
         exit;
     }
+    flock($lock, LOCK_UN);
+    fclose($lock);
     echo json_encode(['ok' => true, 'id' => $record['id'], 'bytes' => $size, 'updatedAt' => date('c')]);
     exit;
 }

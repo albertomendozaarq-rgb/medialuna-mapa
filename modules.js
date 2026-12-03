@@ -1,8 +1,8 @@
 import * as T from 'three';
 import {GLTFLoader} from './GLTFLoader.js';
 import {MeshoptDecoder} from './meshopt_decoder.module.js';
-export const MAX_BYTES=80*1024*1024;
-export const CATEGORIES={decor:'Decoración',buildings:'Edificios',animals:'Animales',people:'Personas',vehicles:'Autos',ranch:'Corrales',plants:'Vegetación'};
+import { MAX_BYTES, CATEGORIES, inspectGLB } from './module-format.js';
+export { MAX_BYTES, CATEGORIES, inspectGLB } from './module-format.js';
 export const CATEGORY_TARGETS={decor:'decorationsCards',buildings:'buildingsCards',animals:'animalsCards',people:'peopleCards',vehicles:'vehiclesCards',ranch:'ranchCards',plants:'plantCards'};
 const items=new Map();let db;
 const openDB=()=>db?Promise.resolve(db):new Promise((resolve,reject)=>{const r=indexedDB.open('media-luna-modulos-01',1);r.onupgradeneeded=()=>r.result.createObjectStore('modules',{keyPath:'id'});r.onsuccess=()=>resolve(db=r.result);r.onerror=()=>reject(r.error)});
@@ -12,14 +12,6 @@ export function getModule(id){return items.get(id)}
 export function forgetModule(id){items.delete(id)}
 export function metadata(item){return {id:item.id,name:item.name,category:item.category,height:item.height,yaw:item.yaw||0,hidden:!!item.hidden}}
 export function validateMeta(m){if(!m||!/^mod:[a-z0-9_-]{1,80}$/.test(m.id)||typeof m.name!=='string'||!m.name.trim()||m.name.length>80||!CATEGORIES[m.category]||!Number.isFinite(m.height)||m.height<.05||m.height>100||!Number.isFinite(m.yaw||0))throw Error('Ficha de módulo inválida');return metadata(m)}
-export function inspectGLB(buffer){
- if(!(buffer instanceof ArrayBuffer)||buffer.byteLength<20||buffer.byteLength>MAX_BYTES)throw Error('Usa un GLB de hasta 80 MB');const v=new DataView(buffer);
- if(v.getUint32(0,true)!==0x46546c67||v.getUint32(4,true)!==2||v.getUint32(8,true)!==buffer.byteLength||v.getUint32(16,true)!==0x4e4f534a)throw Error('El archivo no es un GLB 2 válido');
- const len=v.getUint32(12,true);if(len+20>buffer.byteLength)throw Error('GLB incompleto');const j=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,len)).trim());
- for(const resource of [...(j.buffers||[]),...(j.images||[])])if(resource.uri&&!/^data:(image\/|application\/octet-stream)/.test(resource.uri))throw Error('El GLB debe incluir sus texturas y recursos, sin archivos externos');
- if(j.skins?.length)throw Error('Exporta este módulo estático sin esqueleto o rig');
- const unsupported=(j.extensionsRequired||[]).filter(k=>['KHR_draco_mesh_compression','KHR_texture_basisu'].includes(k));if(unsupported.length)throw Error('Draco y KTX2 todavía no se cargan en el mapa: procesa el GLB con tools/glb (compresión Meshopt)');return j;
-}
 export async function parseModel(buffer){inspectGLB(buffer);const manager=new T.LoadingManager();manager.setURLModifier(url=>{if(!url.startsWith('blob:')&&!url.startsWith('data:'))throw Error('Recurso externo no permitido');return url});const gltf=await new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder).parseAsync(buffer,'');const root=gltf.scene;
  const bounds=new T.Box3().setFromObject(root),size=bounds.getSize(new T.Vector3());if(!size.toArray().every(Number.isFinite)||size.y<.00001)throw Error('El modelo no tiene un volumen válido');root.traverse(o=>{if(o.isLight||o.isCamera)o.visible=false;if(o.isMesh){o.castShadow=o.receiveShadow=true}});return root;
 }

@@ -5,6 +5,7 @@
 //   2. Añade su ruta a esta lista (el orden es el de los botones).
 // Ver docs/editor-herramientas.md.
 export default [
+  './modelos.js',
   './suelos.js',
   './iluminacion.js',
 ];

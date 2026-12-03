@@ -9,7 +9,7 @@
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
 import * as pc from 'playcanvas';
-import { moduleUrl } from './catalog-assets.js';
+import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js';
 import { createTerrain } from './terrain-layer.js?v=20261203-4';
 
 export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';
@@ -44,7 +44,7 @@ export async function loadObjects(worldBase, doc = 'published', apiBase = '../ap
 export async function createWorld(app, { worldBase, objects, modbase = null, masksUrls = null, onProgress = () => {} }) {
   const device = app.graphicsDevice;
   const getJSON = p => fetch(worldBase + p).then(r => { if (!r.ok) throw Error(`${p}: ${r.status}`); return r.json(); });
-  const [catalog, heightmap, env] = await Promise.all(['catalog.json', 'terrain/heightmap.json', 'environment.json'].map(getJSON));
+  const [catalog, heightmap, env] = await Promise.all([loadCatalog(worldBase), getJSON('terrain/heightmap.json'), getJSON('environment.json')]);
   const H = heightmap, { x0, x1, z0, z1 } = H.bounds;
 
   function heightAt(x, z) {
@@ -54,9 +54,9 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     return (e(ix, iz) * (1 - tx) + e(ix + 1, iz) * tx) * (1 - tz) + (e(ix, iz + 1) * (1 - tx) + e(ix + 1, iz + 1) * tx) * tz - (H.elevBase ?? 0);
   }
 
-  const load = (url, type, data = {}) => new Promise((ok, fail) => {
-    const asset = new pc.Asset(url, type, { url }, data);
-    asset.on('load', () => ok(asset.resource));
+  const loadAsset = (url, type, data = {}, filename) => new Promise((ok, fail) => {
+    const asset = new pc.Asset(url, type, { url, filename }, data);
+    asset.once('load', () => ok(asset));
     asset.once('error', e => {
       app.assets.remove(asset);
       fail(Error(`${url}: ${e}`));
@@ -64,6 +64,34 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     app.assets.add(asset);
     app.assets.load(asset);
   });
+
+  const load = async (url, type) => (await loadAsset(url, type)).resource;
+
+  function measureModel(container) {
+    const entity = container.instantiateRenderEntity();
+    app.root.addChild(entity);
+    try {
+      const bounds = modelBounds(entity);
+      const height = bounds?.halfExtents.y * 2;
+      if (!(height > 0.00001) || !Number.isFinite(height)) throw new Error('El GLB no tiene una altura válida');
+      const { x, y, z } = bounds.center;
+      return { height, offset: [-x, height / 2 - y, -z] };
+    } finally {
+      entity.destroy();
+    }
+  }
+
+  async function inspectModel(file) {
+    const url = URL.createObjectURL(file);
+    let asset;
+    try {
+      asset = await loadAsset(url, 'container', {}, file.name);
+      return measureModel(asset.resource);
+    } finally {
+      if (asset) { app.assets.remove(asset); asset.unload(); }
+      URL.revokeObjectURL(url);
+    }
+  }
 
   // ------------------------------------------------------------ terreno
   // 12 suelos pintables con textura real (ver terrain-layer.js).
@@ -106,7 +134,13 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   async function loadModuleType(id, entry) {
     if (entry.missing || !entry.server) return;
     const url = moduleUrl(id, entry, modbase);
-    modules.set(id, { container: await load(url, 'container'), entry });
+    const container = await load(url, 'container');
+    let normalization = entry.normalization;
+    if (!normalization) {
+      const measured = measureModel(container);
+      normalization = { offset: measured.offset, scale: entry.heightM / measured.height, yawDeg: entry.yawDeg };
+    }
+    modules.set(id, { container, normalization, dynamic: entry.dynamic });
   }
 
   // La escena sólo precarga tipos colocados. Las solicitudes simultáneas
@@ -159,11 +193,12 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     if (o.type.startsWith('mod:')) {
       const m = modules.get(o.type);
       if (!m) return pivot;
-      const nz = m.entry.normalization, wrap = new pc.Entity();
+      const nz = m.normalization, wrap = new pc.Entity();
       wrap.setLocalEulerAngles(0, nz.yawDeg, 0);
       wrap.setLocalScale(nz.scale, nz.scale, nz.scale);
       const model = m.container.instantiateRenderEntity({ castShadows: true, receiveShadows: true, batchGroupId: modulesBatch?.id });
-      model.setLocalPosition(...nz.offset);
+      if (m.dynamic) model.setLocalPosition(model.getLocalPosition().clone().add(new pc.Vec3(...nz.offset)));
+      else model.setLocalPosition(...nz.offset);
       wrap.addChild(model); pivot.addChild(wrap);
     } else {
       const b = batches.get(keyOf(o));
@@ -195,14 +230,22 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     stats.objects++;
   }
 
-  function removeRecord(id) {
+  function removeRecord(id, { rebuildNow = true } = {}) {
     const o = records.get(id);
     if (!o) return;
     records.delete(id);
     lifted.delete(id);
     if (moduleEntities.has(id)) { moduleEntities.get(id).destroy(); moduleEntities.delete(id); }
-    else { batches.get(keyOf(o))?.members.delete(id); rebuild(keyOf(o)); }
+    else { batches.get(keyOf(o))?.members.delete(id); if (rebuildNow) rebuild(keyOf(o)); }
     stats.objects--;
+  }
+
+  function changeRecords(items, add) {
+    for (const object of items) {
+      if (add) addRecord(object, { rebuildNow: false });
+      else removeRecord(object.id, { rebuildNow: false });
+    }
+    new Set(items.map(keyOf)).forEach(rebuild);
   }
 
   // Aplica a la escena el registro ya modificado (posición, rotación…).
@@ -250,7 +293,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
 
   return {
     catalog, env, heightAt, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord,
-    lift, drop, setLayerVisible, pickSphere, keyOf, holder, loadType,
+    lift, drop, setLayerVisible, pickSphere, keyOf, holder, loadType, inspectModel, changeRecords,
     regenerateModules: () => modulesBatch && app.batcher.generate(),
   };
 }

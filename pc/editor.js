@@ -14,10 +14,11 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261203-6';
-import { thumbnailFile } from './catalog-assets.js';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261203-8';
+import { moduleEntry, thumbnailFile } from './catalog-assets.js';
+import { inspectGLB } from '../module-format.js';
 import { createLighting } from './lighting.js?v=20261203-4';
-import TOOL_FILES from './tools/index.js?v=20261203-4';
+import TOOL_FILES from './tools/index.js?v=20261203-8';
 
 const WORLD = '../world/medialuna/';
 const API = '../api/world.php';
@@ -142,6 +143,7 @@ function attachGizmo() {
 let activeTool = null; // herramienta personalizada activa (pc/tools)
 function setTool(t) {
   placementRevision++;
+  rowStart = null;
   const custom = tools.find(x => x.id === t) || null;
   if (activeTool && activeTool !== custom) { activeTool.deactivate?.(ctx); activeTool.box.hidden = true; }
   if (custom && custom !== activeTool) { placing = null; custom.box.hidden = false; custom.activate?.(ctx); }
@@ -149,7 +151,7 @@ function setTool(t) {
   tool = custom ? 'select' : t;
   for (const [k, b] of Object.entries(toolButtons)) b.class[k === t ? 'add' : 'remove']('active');
   attachGizmo();
-  $('#mode').textContent = placing ? `Colocar: ${nameOf(placing)} · clic en el terreno (Esc para terminar)` :
+  $('#mode').textContent = placing ? placementHint() :
     custom ? `${custom.name} · ${custom.help || ''}` :
     { select: 'Seleccionar · clic en un elemento (Mayús suma a la selección)', move: 'Mover · arrastra las flechas o planos', rotate: 'Rotar · arrastra los anillos', scale: 'Escalar · arrastra los cubos' }[t];
   dirty();
@@ -239,7 +241,7 @@ function commit(name, before, after) {
   history.add({ name, undo: () => { before.forEach(applyRecord); after0(); }, redo: () => { after.forEach(applyRecord); after0(); } });
   after0();
 }
-function after0() { refreshInspector(); attachGizmo(); lighting.sync(records.values()); for (const t of tools) t.onSelection?.(ctx, [...selection.keys()]); dirty(3); unsaved = true; updateStatus(); }
+function after0() { refreshLayers(); refreshInspector(); attachGizmo(); lighting.sync(records.values()); for (const t of tools) t.onSelection?.(ctx, [...selection.keys()]); dirty(3); unsaved = true; updateStatus(); }
 
 let transformBefore = null;
 function beginTransform() { transformBefore = snapshot([...selection.keys()]); }
@@ -297,10 +299,36 @@ function duplicateSelected() {
 // Colocar elementos nuevos desde el catálogo.
 let placing = null;
 let placementRevision = 0;
+let rowStart = null;
+function placementHint() {
+  const action = !rowMode.checked ? 'clic en el terreno' : rowStart ? 'marca el extremo de la fila' : 'marca el inicio de la fila';
+  return `Colocar ${nameOf(placing)} · ${action} · Esc para salir`;
+}
 const nameOf = type => (catalog.procedural[type] || catalog.modules[type])?.name || type;
 function startPlacing(type) { placing = type; setSelection([]); setTool('select'); }
 async function placeAt(hit) {
   const type = placing;
+  let points = [hit];
+  if (rowMode.checked) {
+    if (!rowStart) {
+      rowStart = hit;
+      $('#mode').textContent = placementHint();
+      return;
+    }
+    const spacing = rowSpacing.valueAsNumber;
+    if (!rowSpacing.validity.valid || !(spacing > 0)) { flash('Indica una separación válida.', true); return; }
+    const dx = hit.x - rowStart.x, dz = hit.z - rowStart.z;
+    const distance = Math.hypot(dx, dz);
+    const count = Math.floor(distance / spacing) + 1;
+    if (count > 200) { flash('La fila supera 200 elementos. Aumenta la separación o acorta el tramo.', true); return; }
+    points = Array.from({ length: count }, (_, i) => {
+      const ratio = distance ? i * spacing / distance : 0;
+      const x = rowStart.x + dx * ratio, z = rowStart.z + dz * ratio;
+      return { x, y: heightAt(x, z), z };
+    });
+    rowStart = null;
+    $('#mode').textContent = placementHint();
+  }
   const revision = placementRevision;
   try {
     await W.loadType(type);
@@ -310,19 +338,29 @@ async function placeAt(hit) {
     return;
   }
   if (revision !== placementRevision) return;
-  const entry = catalog.procedural[type], legacyId = nextLegacyId++;
-  const yaw = Math.random() * Math.PI * 2;
-  const o = {
-    id: `obj-${String(legacyId).padStart(6, '0')}`, legacyId, type,
-    layer: layerOfType(type), category: (entry || catalog.modules[type])?.category || 'otros',
-    position: [hit.x, hit.y, hit.z].map(v => +v.toFixed(4)), rotation: { euler: [0, +yaw.toFixed(4), 0], quaternion: eulerToQuat([0, yaw, 0]).map(v => +v.toFixed(7)) },
-    scale: [1, 1, 1], title: '', label: '', annotation: null, light: null,
-    ...(entry ? { procedural: { seed: Math.floor(Math.random() * 99999), variant: Math.floor(Math.random() * entry.variants.length) } } : {}),
+  const entry = catalog.procedural[type];
+  const layer = layerOfType(type);
+  const placed = points.map(point => {
+    const legacyId = nextLegacyId++;
+    const yaw = entry ? Math.random() * Math.PI * 2 : 0;
+    return {
+      id: `obj-${String(legacyId).padStart(6, '0')}`, legacyId, type,
+      layer, category: (entry || catalog.modules[type])?.category || 'otros',
+      position: [point.x, point.y, point.z].map(v => +v.toFixed(4)),
+      rotation: { euler: [0, +yaw.toFixed(4), 0], quaternion: eulerToQuat([0, yaw, 0]).map(v => +v.toFixed(7)) },
+      scale: [1, 1, 1], title: '', label: '', annotation: null, light: null,
+      ...(entry ? { procedural: { seed: Math.floor(Math.random() * 99999), variant: Math.floor(Math.random() * entry.variants.length) } } : {}),
+    };
+  });
+  const addedIds = new Set(placed.map(o => o.id));
+  const doAdd = () => { W.changeRecords(structuredClone(placed), true); after0(); };
+  const doRemove = () => {
+    setSelection([...selection.keys()].filter(id => !addedIds.has(id)));
+    W.changeRecords(placed, false);
+    after0();
   };
-  const doAdd = () => { W.addRecord(structuredClone(o)); after0(); };
-  const doRemove = () => { setSelection([...selection.keys()].filter(k => k !== o.id)); W.removeRecord(o.id); after0(); };
   doAdd();
-  history.add({ name: 'colocar', undo: doRemove, redo: doAdd });
+  history.add({ name: placed.length === 1 ? 'Colocar objeto' : 'Colocar fila', undo: doRemove, redo: doAdd });
 }
 function layerOfType(type) {
   for (const o of records.values()) if (o.type === type) return o.layer;
@@ -382,6 +420,17 @@ const filter = new TextInput({ placeholder: 'Buscar por nombre o categoría…' 
 catPanel.append(filter);
 const favoritesOnly = new BooleanInput({ value: false });
 catPanel.append(new LabelGroup({ text: 'Solo favoritos', field: favoritesOnly }));
+const placementOptions = document.createElement('div');
+placementOptions.className = 'placement-options';
+placementOptions.innerHTML = '<label><input type="checkbox"> Colocar en fila</label><label hidden>Separación (m) <input type="number" min="0.1" step="any" value="3" required></label>';
+catPanel.dom.append(placementOptions);
+const [rowMode, rowSpacing] = placementOptions.querySelectorAll('input');
+rowMode.addEventListener('change', () => {
+  rowSpacing.parentElement.hidden = !rowMode.checked;
+  placementRevision++;
+  rowStart = null;
+  if (placing) $('#mode').textContent = placementHint();
+});
 const catList = new Container({ class: 'catalog-list' });
 catPanel.append(catList);
 const CAT_ES = { vegetation: 'vegetación', plants: 'vegetación', buildings: 'edificios', playground: 'juegos', lighting: 'iluminación', decorations: 'decoración', ranch: 'rancho', animals: 'animales', life: 'personas', people: 'personas', vehicles: 'vehículos', water: 'agua', markers: 'señalización', services: 'servicios' };
@@ -392,9 +441,7 @@ try {
 } catch { /* El catálogo también funciona con el almacenamiento deshabilitado. */ }
 const number = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 1 });
 const searchKey = value => value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
-const catalogEntries = [...Object.entries(catalog.procedural), ...Object.entries(catalog.modules)]
-  .filter(([, entry]) => !entry.missing && !entry.hidden)
-  .sort(([a, left], [b, right]) => (left.name || a).localeCompare(right.name || b, 'es'));
+
 
 const preview = $('#model-preview');
 let previewFrame = null;
@@ -424,6 +471,9 @@ window.addEventListener('message', event => {
 
 function renderCatalog() {
   catList.clear();
+  const catalogEntries = [...Object.entries(catalog.procedural), ...Object.entries(catalog.modules)]
+  .filter(([, entry]) => !entry.missing && !entry.hidden)
+  .sort(([a, left], [b, right]) => (left.name || a).localeCompare(right.name || b, 'es'));
   const query = searchKey(filter.value || '');
   for (const [type, entry] of catalogEntries) {
     if (favoritesOnly.value && !favorites.has(type)) continue;
@@ -484,19 +534,40 @@ renderCatalog();
 const hiddenLayers = new Set();
 const layerPanel = new Panel({ headerText: 'Capas', collapsible: true });
 left.append(layerPanel.dom);
-const layerCounts = () => { const c = {}; for (const o of records.values()) c[o.layer] = (c[o.layer] || 0) + 1; return c; };
-for (const [layer, n] of Object.entries(layerCounts()).sort((a, b) => b[1] - a[1])) {
-  const input = new BooleanInput({ value: true });
-  input.on('change', v => { if (v) hiddenLayers.delete(layer); else hiddenLayers.add(layer); W.setLayerVisible(layer, v); dirty(); });
-  layerPanel.append(new LabelGroup({ text: `${layer} (${n})`, field: input }));
+const layerCounts = () => { const c = Object.create(null); for (const o of records.values()) c[o.layer] = (c[o.layer] || 0) + 1; return c; };
+const layerControls = new Map();
+function refreshLayers() {
+  const counts = layerCounts();
+  for (const [layer, count] of Object.entries(counts).sort((a, b) => b[1] - a[1])) {
+    let group = layerControls.get(layer);
+    if (!group) {
+      const input = new BooleanInput({ value: !hiddenLayers.has(layer) });
+      input.on('change', visible => {
+        if (visible) hiddenLayers.delete(layer);
+        else hiddenLayers.add(layer);
+        W.setLayerVisible(layer, visible);
+        dirty();
+      });
+      group = new LabelGroup({ text: layer, field: input });
+      layerControls.set(layer, group);
+      layerPanel.append(group);
+    }
+    group.text = `${layer} (${count})`;
+  }
+  for (const [layer, group] of layerControls) {
+    if (counts[layer]) continue;
+    group.destroy();
+    layerControls.delete(layer);
+  }
 }
+refreshLayers();
 
 // Herramientas personalizadas: cada archivo de pc/tools/ (ver index.js).
 const saveHooks = [], pendingChecks = [];
 const ctx = {
   app, pc, W, records, heightAt, camera, controls, lighting, terrain: W.terrainLayer, catalog,
   ui: { Panel, Button, Label, LabelGroup, NumericInput, SelectInput, BooleanInput, TextInput, Container, VectorInput },
-  dirty, history, selection, setSelection, startPlacing, setField,
+  dirty, history, selection, setSelection, startPlacing, setField, importModel,
   markUnsaved: () => { unsaved = true; updateStatus(); },
   onSave: fn => saveHooks.push(fn), hasPending: fn => pendingChecks.push(fn),
   post: (action, extra) => post(action, extra), flash: m => flash(m),
@@ -607,12 +678,46 @@ function askToken() {
     box.querySelector('form').onsubmit = ev => { ev.preventDefault(); box.remove(); resolve(input.value); };
   });
 }
+async function importModel(file, fields) {
+  if (!fields.name) throw new Error('Escribe un nombre para el modelo.');
+  const buffer = await file.arrayBuffer();
+  inspectGLB(buffer);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', buffer));
+  const id = 'mod:' + Array.from(digest.slice(0, 12), byte => byte.toString(16).padStart(2, '0')).join('');
+  if (!catalog.modules[id] || catalog.modules[id].missing) {
+    const measured = await W.inspectModel(file);
+    const height = Number.isFinite(fields.height) ? fields.height : measured.height;
+    if (height < 0.05 - 0.00001 || height > 100) throw new Error('Indica una altura entre 0.05 y 100 m.');
+    const record = { ...fields, id, height: Math.max(0.05, height), yaw: 0, bytes: file.size };
+    const body = new FormData();
+    body.append('meta', new Blob([JSON.stringify(record)], { type: 'application/json' }), 'modulo.json');
+    body.append('glb', file, id.slice(4) + '.glb');
+    const saved = await writeRequest('../api/save.php?module=1', body);
+    if (!saved) return false;
+    if (saved.id !== id) throw new Error('El servidor devolvió otro identificador para el modelo.');
+    catalog.modules[id] = moduleEntry(record);
+    renderCatalog();
+  }
+  if (activeTool?.id === 'modelos') {
+    if (rowMode.checked) {
+      rowMode.checked = false;
+      rowMode.dispatchEvent(new Event('change'));
+    }
+    startPlacing(id);
+  }
+  flash(`${nameOf(id)} · disponible en la biblioteca`);
+  return true;
+}
+
 async function post(action, extra = {}) {
-  if (!token) { token = await askToken(); if (!token) return null; }
   const body = new FormData();
   body.append('action', action);
   for (const [k, v] of Object.entries(extra)) body.append(k, v);
-  const r = await fetch(API, { method: 'POST', headers: { 'X-Admin-Token': token }, body });
+  return writeRequest(API, body);
+}
+async function writeRequest(url, body) {
+  if (!token) { token = await askToken(); if (!token) return null; }
+  const r = await fetch(url, { method: 'POST', headers: { 'X-Admin-Token': token }, body });
   const d = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
   if (r.status === 401) { token = ''; sessionStorage.removeItem('ml-admin-token'); flash('Clave incorrecta', true); return null; }
   if (!d.ok) { flash(d.error || 'Error del servidor', true); return null; }

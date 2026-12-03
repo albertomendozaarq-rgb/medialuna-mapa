@@ -45,3 +45,55 @@ pedir dibujo con `ctx.dirty()`, nada de claves en el código.
 * Sol real para lat 32.1 / lon −116.59 según la hora; luna de noche.
 * Lámparas con luz real (iluminación en clústeres: todas encendidas a la vez).
 * Tonos ACES. `?hora=21` en el visualizador fuerza una hora para revisar.
+
+## Importar y colocar modelos GLB
+
+En **Herramientas de diseño → Importar GLB**, elige un archivo GLB 2 con
+texturas incluidas, indica su nombre y categoría y pulsa **Agregar y
+colocar**. La altura es opcional. Si se deja vacía se conservan las
+dimensiones del archivo. El editor centra el apoyo del modelo en el terreno
+y conserva las asignaciones originales de materiales. El servidor usa la
+clave de diseño para incorporar el archivo a la biblioteca. El modelo queda
+disponible para abrir su **Vista 3D** y volver a colocarlo. Las fichas recién
+importadas tienen vista 3D. La generación de miniaturas sigue el proceso
+por lotes del catálogo versionado.
+
+En **Biblioteca de objetos**, activa **Colocar en fila**, ajusta la
+separación en metros, elige un recurso y marca el inicio y el extremo en
+el terreno. La fila sigue las alturas del mapa, admite hasta 200 elementos
+por operación y se deshace o rehace como una unidad. **Guardar borrador**
+persiste las colocaciones en World Data. El GLB original se guarda
+separadamente por su hash. Un archivo idéntico que ya esté en el catálogo
+reutiliza su ficha existente.
+
+PlayCanvas Engine 2.24.3 (MIT), ya vendorizado, lee el GLB y mide sus
+geometrías. PCUI y Observer mantienen los controles y el historial.
+Se reutilizan la validación del formato del Taller de módulos, extraída a
+`module-format.js`, y la carga autenticada de `api/save.php`. No se
+instalan dependencias nuevas. El límite de la aplicación es 80 MiB y el
+hosting puede imponer uno menor. Para GLB estáticos de SketchUp, exporta
+con unidades correctas y texturas integradas. Los archivos que requieren
+Draco, KTX2 o esqueletos quedan fuera de este flujo.
+
+### Referencias para las siguientes herramientas
+
+- **Superficies y materiales.** Usar el picking de PlayCanvas para identificar
+  malla y material y guardar variantes por instancia en World Data. El
+  visor oficial sirve como referencia para inspeccionar el GLB. La
+  edición de materiales requiere conservar jerarquía e identidad de
+  primitivas desde la importación.
+  [PlayCanvas Editor](https://github.com/playcanvas/editor) · [Model Viewer](https://github.com/playcanvas/model-viewer)
+- **Terreno.** Usar las herramientas de esculpido y edición regional como
+  referencia para añadir elevación, nivelado y restauración mediante
+  diferencias sobre el heightmap INEGI. Los ejemplos de Three.js y Godot
+  se evalúan a nivel de algoritmo, con PlayCanvas como motor de escena.
+  [OpenRootdev](https://github.com/OpenRootdev/terrain-editor/blob/main/docs/REFERENCE.md) · [Terrain3D](https://github.com/TokisanGames/Terrain3D/blob/main/doc/api/class_terrain3dregion.rst) · [3dmap-creator](https://github.com/danielsapps2/3dmap-creator) · [3D-terrain-editor](https://github.com/Ren23447/3D-terrain-editor)
+- **Vegetación.** Extender la fila con pincel de dispersión, densidad,
+  distancia mínima y límites de pendiente. Para ampliar las especies,
+  evaluar variantes procedurales horneadas a GLB e instanciadas en el
+  motor del mapa.
+  [OpenRootdev](https://github.com/OpenRootdev/terrain-editor/blob/main/docs/REFERENCE.md) · [ez-tree](https://github.com/dgreenheck/ez-tree)
+- **Optimización.** Aprovechar `npm run glb:inspect` y `npm run glb:optimize`
+  para preparar archivos antes de importarlos. Incorporar estadísticas
+  en el editor antes de añadir reducción automática.
+  [glTF Transform](https://github.com/donmccurdy/glTF-Transform) · [meshoptimizer](https://github.com/zeux/meshoptimizer)

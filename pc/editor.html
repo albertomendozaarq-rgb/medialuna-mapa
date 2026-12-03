@@ -33,6 +33,13 @@
  #mode{position:absolute;left:10px;top:10px;max-width:calc(100% - 128px);background:#1d241ee6;color:#e8ecdf;padding:5px 10px;border-radius:6px;font-size:12px;pointer-events:none}
  #loading{position:fixed;inset:0;display:grid;place-items:center;background:#2a2f2b;color:#e9e4cf;font:16px Georgia,serif;z-index:10}
  #loading[hidden]{display:none}
+ .model-import,.placement-options{color:#dce6d9;font:12px system-ui;padding:7px}
+ .model-import{display:grid;gap:8px}
+ .model-import label{display:grid;gap:3px}
+ .model-import input,.model-import select,.model-import button,.placement-options input[type=number]{min-width:0;background:#28352e;color:#eef0e5;border:1px solid #617064;border-radius:4px;padding:4px}
+ .model-import p:empty{display:none}
+ .placement-options{display:flex;align-items:center;gap:12px}
+ .placement-options input[type=number]{width:65px}
  .catalog-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;max-height:min(27vh,220px);overflow:auto;padding:6px}
  .catalog-card{display:grid;grid-template-columns:1fr auto;background:#20251f;border:1px solid #3a4238;border-radius:6px;padding:4px;min-width:0}
  .catalog-preview{grid-column:1/-1;display:flex!important;flex-direction:column;align-items:stretch;gap:4px;margin:0!important;padding:4px!important;min-height:32px;text-align:center}
@@ -91,6 +98,6 @@
   <p>Arrastra para girar. Usa la rueda o los botones para acercar y alejar.</p>
 </dialog>
 <div id="loading">Cargando editor…</div>
-<script type="module" src="./editor.js?v=20261203-7"></script>
+<script type="module" src="./editor.js?v=20261203-8"></script>
 </body>
 </html>

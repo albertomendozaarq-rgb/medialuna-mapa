@@ -4,10 +4,12 @@ deployment:
     - export DEPLOYPATH=/home/lxchjs58vg3b/public_html/mapamedialuna.albertovelasco.com.mx/
     - /bin/mkdir -p $DEPLOYPATH/api
     - /bin/mkdir -p $DEPLOYPATH/data
+    - /bin/mkdir -p $DEPLOYPATH/engine
     - /bin/cp index.html $DEPLOYPATH
     - /bin/cp media_luna_etapa1_territorio_7.html $DEPLOYPATH
     - /bin/cp .htaccess $DEPLOYPATH
     - /bin/cp app.js style.css terrain.js flora.js fauna.js props.js modules.js gestures.js world.js lighting.js $DEPLOYPATH
+    - /bin/cp engine/*.js $DEPLOYPATH/engine/
     - /bin/cp three.module.js OrbitControls.js GLTFLoader.js BufferGeometryUtils.js $DEPLOYPATH
     - /bin/cp api/save.php $DEPLOYPATH/api/
     - /bin/cp api/config.example.php $DEPLOYPATH/api/

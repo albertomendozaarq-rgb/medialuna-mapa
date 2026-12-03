@@ -9,7 +9,7 @@ export class StreamingGrid{
  remove(o){const key=this.members.get(o),set=this.cells.get(key);set?.delete(o);if(set&&!set.size)this.cells.delete(key);this.members.delete(o);this.root.remove(o);this.stats.total=this.root.children.length}
  index(o){const next=this.keyFor(o),prev=this.members.get(o);if(next===prev)return;if(prev){const old=this.cells.get(prev);old?.delete(o);if(old&&!old.size)this.cells.delete(prev)}if(!this.cells.has(next))this.cells.set(next,new Set());this.cells.get(next).add(o);this.members.set(o,next)}
  rebuild(){this.cells.clear();for(const o of this.root.children){this.members.delete(o);this.index(o)}this.last=''}
- radiusFor(target,camera){const distance=camera.position.distanceTo(target);return distance<280?1:distance<650?2:3}
+ radiusFor(target,camera){const distance=camera.position.distanceTo(target),base=distance<280?1:distance<650?2:3;return Math.max(1,Math.min(this.radiusMax??3,base+(this.radiusBias||0)))}
  contains(x,z,target,camera,margin=0){const cx=Math.floor(target.x/this.cellSize),cz=Math.floor(target.z/this.cellSize),ox=Math.floor(x/this.cellSize),oz=Math.floor(z/this.cellSize);return Math.max(Math.abs(ox-cx),Math.abs(oz-cz))<=this.radiusFor(target,camera)+margin}
  update(target,camera,selected=null,force=false){
   const cx=Math.floor(target.x/this.cellSize),cz=Math.floor(target.z/this.cellSize),radius=this.radiusFor(target,camera),key=`${cx},${cz},${radius}`;
@@ -22,7 +22,11 @@ export class StreamingGrid{
  visibleObjects(){return this.root.children.filter(o=>o.visible)}
 }
 
+// Resolución adaptativa. Los topes (caps) los fija el perfil gráfico
+// (engine/quality.js); con los valores por defecto se comporta igual que la
+// versión anterior (1 en movimiento, 1.25 en reposo). "scale" es la
+// resolución dinámica: baja sólo si el tiempo por fotograma se sostiene alto.
 export class AdaptiveResolution{
- constructor(renderer,controls){this.renderer=renderer;this.controls=controls;this.moving=true;this.lastMove=performance.now();this.current=0;controls.addEventListener('change',()=>{this.moving=true;this.lastMove=performance.now()})}
- update(){const moving=performance.now()-this.lastMove<220,target=Math.min(devicePixelRatio,moving?1:1.25);if(Math.abs(target-this.current)>.01){this.current=target;this.renderer.setPixelRatio(target);return true}return false}
+ constructor(renderer,controls){this.renderer=renderer;this.controls=controls;this.moving=true;this.lastMove=performance.now();this.current=0;this.caps={moving:1,idle:1.25};this.scale=1;controls.addEventListener('change',()=>{this.moving=true;this.lastMove=performance.now()})}
+ update(){const moving=performance.now()-this.lastMove<220,target=Math.round(Math.min(devicePixelRatio,moving?this.caps.moving:this.caps.idle)*this.scale*100)/100;if(Math.abs(target-this.current)>.01){this.current=target;this.renderer.setPixelRatio(target);return true}return false}
 }

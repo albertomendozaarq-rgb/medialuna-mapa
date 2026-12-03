@@ -64,3 +64,20 @@ Licencias verificadas en cada repositorio (3 dic 2026). Todas MIT.
 - **Variantes de especie.** En PlayCanvas cada especie se dibuja con 6 formas (variantes) en lugar de una forma única por semilla. Es lo que permite dibujar todos los ejemplares de una variante en una sola llamada (técnica de juegos). La semilla original se conserva en los datos: nada se pierde, y el número de variantes es configurable.
 - **Suelo.** El primer visor usa el color del suelo horneado a partir de las 12 máscaras. La mezcla detallada de texturas (shader) se porta en la Fase 8.
 - **Hojas.** Las hojas instanciadas pierden su tinte por hoja al exportarse (se ven claras). Se corrige en la Fase 8.
+
+## Mediciones (MacBook Pro M5 Pro, navegador del Claude desktop app, 3 dic 2026)
+
+Misma información del rancho, mismo punto de vista general, ventana ≈1536 px de ancho.
+
+| | Three.js (beta, perfil ULTRA) | PlayCanvas (`/beta/pc/`) |
+|---|---|---|
+| Elementos dibujados | 1 055 | 1 013 (13 sin modelo en el servidor) |
+| Llamadas de dibujo por cuadro | 6 004 | **3 597** |
+| Tiempo por cuadro (dibujando sin parar) | 21.2 ms (≈47 FPS) | **12.1 ms (≈83 FPS)** |
+| Cuadros dibujados por segundo **con la vista quieta** | ≈49 (dibuja siempre) | **≈0** (bajo demanda: sólo dibuja al moverse) |
+| Memoria JavaScript | 301 MB | **145 MB** |
+| Tiempo hasta ver el mapa | 5.9 s | **2.4 s** |
+
+La reducción de esfuerzo con la vista quieta (≈49 → ≈0 cuadros por segundo) es la que más impacta los ventiladores: mientras se piensa o se edita un panel, la GPU queda en reposo.
+
+Pendiente de medir: CPU/GPU del sistema con el Monitor de Actividad (no es accesible desde el navegador) y teléfono.

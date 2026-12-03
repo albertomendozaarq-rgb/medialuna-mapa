@@ -59,7 +59,10 @@ app.on('update', () => {
     lastRender = now;
   }
 });
-app.on('framerender', () => { framesRendered++; });
+// 'framerender' se emite en cada cuadro aunque no se dibuje: se cuenta el
+// dibujo real envolviendo app.render().
+const renderOriginal = app.render.bind(app);
+app.render = () => { framesRendered++; renderOriginal(); };
 
 // ---------------------------------------------------------------- escena
 app.scene.ambientLight = new pc.Color(0.42, 0.44, 0.42);
@@ -295,11 +298,21 @@ carga <b>${(loadMs / 1000).toFixed(1)} s</b> · resolución <b>${device.width}×
 <label>Límite FPS <select id="fpsCap">${[30, 60, 0].map(v => `<option value="${v}" ${v === settings.fpsCap ? 'selected' : ''}>${v || 'sin límite'}</option>`).join('')}</select></label>
 <label>Resolución <select id="pr">${[0.75, 1, 1.5, 2].map(v => `<option ${v === settings.pixelRatio ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
 <label>Sombras <input type="checkbox" id="shadows" ${settings.shadows ? 'checked' : ''}></label>
-<label>Render bajo demanda <input type="checkbox" id="ondemand" ${settings.onDemand ? 'checked' : ''}></label>`;
+<label>Render bajo demanda <input type="checkbox" id="ondemand" ${settings.onDemand ? 'checked' : ''}></label>
+<label>Vista de máxima calidad <input type="checkbox" id="maxq" ${settings.max ? 'checked' : ''}></label>`;
   $('#fpsCap').onchange = e => { settings.fpsCap = +e.target.value; dirty(); };
   $('#pr').onchange = e => { settings.pixelRatio = +e.target.value; device.maxPixelRatio = settings.pixelRatio; app.resizeCanvas(); dirty(); };
   $('#shadows').onchange = e => { settings.shadows = e.target.checked; sun.light.castShadows = settings.shadows; dirty(); };
   $('#ondemand').onchange = e => { settings.onDemand = e.target.checked; app.autoRender = !settings.onDemand; dirty(); };
+  // Previsualización de máxima calidad: resolución nativa, sombras 4096 y
+  // sin límite de FPS. Al desactivarla vuelve a la configuración de trabajo.
+  $('#maxq').onchange = e => {
+    settings.max = e.target.checked;
+    device.maxPixelRatio = settings.max ? devicePixelRatio : settings.pixelRatio;
+    sun.light.shadowResolution = settings.max ? 4096 : 2048;
+    sun.light.castShadows = settings.max || settings.shadows;
+    app.resizeCanvas(); dirty(3);
+  };
 }
 setInterval(() => { if (!hud.matches(':hover')) renderHud(); }, 1000);
 renderHud();

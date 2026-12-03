@@ -4,7 +4,7 @@ import {allModules,getModule,forgetModule,instance,loadModules,prepare,register,
 import {StreamingGrid,AdaptiveResolution} from './world.js?v=20261202-4';
 import {installEngine} from './engine/index.js?v=20261202-4';
 import {mergeStatic} from './engine/merge-static.js?v=20261202-4';
-import {GroundNavigation,NAV_HINT,NAV_HINT_MOUSE} from './engine/navigation.js?v=20261202-3';
+import {GroundNavigation,NAV_HINT,NAV_HINT_MOUSE} from './engine/navigation.js?v=20261202-5';
 import {encodeV5,hydrateV5} from './engine/io/project-v5.js?v=20261202-2';import {EnvironmentLighting,FIXTURE_TYPES,lightDefaults,validLight} from './lighting.js?v=20261013-2';
 Object.assign(SPECIES,PROPS);
 function syncModuleSpecies(){for(const item of allModules())SPECIES[item.id]={name:item.name,note:item.missing?'Archivo pendiente':CATEGORIES[item.category],height:item.height,category:'modules'}}

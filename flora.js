@@ -39,4 +39,4 @@ if(type==='dolar')leaves(group,positions,'round',['#85a49b','#729389','#a3bcb0',
 if(type==='jacaranda'){leaves(group,positions,'long',['#637d47','#729255','#466340'],r,.35);leaves(group,flowers,'round',['#9678b6','#b79bcc','#8662ac','#c1a6db'],r,.23)}
 }
 let trunk=new T.Mesh(merge(parts),type==='eucalipto'||type==='dolar'?paleBark:bark);trunk.castShadow=trunk.receiveShadow=true;group.add(trunk);return group}
-export function disposePlant(group){group.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material!==bark&&o.material!==paleBark)o.material.dispose();if(o.isInstancedMesh)o.dispose()}})}
+export function disposePlant(group){group.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material!==bark&&o.material!==paleBark&&!o.material.userData.shared)o.material.dispose();if(o.isInstancedMesh)o.dispose()}})}

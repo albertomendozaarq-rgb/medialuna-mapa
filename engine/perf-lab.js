@@ -5,7 +5,7 @@
 // tamaño de buffers y texturas: WebGL no expone la memoria real de la GPU).
 // No toca la escena: sólo lee. Mientras el panel está cerrado no calcula
 // nada, salvo el registro ligero de tiempos por cuadro.
-import { PROFILES, ORDER } from './quality.js?v=20261202-1';
+import { PROFILES, ORDER } from './quality.js?v=20261202-4';
 
 const fmt = n => n == null || Number.isNaN(n) ? '—' : n >= 1e6 ? (n / 1e6).toFixed(2) + ' M' : n >= 1e4 ? (n / 1e3).toFixed(1) + ' k' : String(Math.round(n));
 const mb = b => b == null ? '—' : (b / 1048576).toFixed(b < 10485760 ? 2 : 1) + ' MB';

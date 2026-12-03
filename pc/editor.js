@@ -14,7 +14,7 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261203-4';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261203-5';
 import { createLighting } from './lighting.js?v=20261203-4';
 import TOOL_FILES from './tools/index.js?v=20261203-4';
 
@@ -140,6 +140,7 @@ function attachGizmo() {
 }
 let activeTool = null; // herramienta personalizada activa (pc/tools)
 function setTool(t) {
+  placementRevision++;
   const custom = tools.find(x => x.id === t) || null;
   if (activeTool && activeTool !== custom) { activeTool.deactivate?.(ctx); activeTool.box.hidden = true; }
   if (custom && custom !== activeTool) { placing = null; custom.box.hidden = false; custom.activate?.(ctx); }
@@ -294,14 +295,25 @@ function duplicateSelected() {
 
 // Colocar elementos nuevos desde el catálogo.
 let placing = null;
+let placementRevision = 0;
 const nameOf = type => (catalog.procedural[type] || catalog.modules[type])?.name || type;
 function startPlacing(type) { placing = type; setSelection([]); setTool('select'); }
-function placeAt(hit) {
-  const entry = catalog.procedural[placing], legacyId = nextLegacyId++;
+async function placeAt(hit) {
+  const type = placing;
+  const revision = placementRevision;
+  try {
+    await W.loadType(type);
+  } catch (error) {
+    console.error(error);
+    if (revision === placementRevision) flash(`No se pudo cargar ${nameOf(type)}. Vuelve a intentar.`, true);
+    return;
+  }
+  if (revision !== placementRevision) return;
+  const entry = catalog.procedural[type], legacyId = nextLegacyId++;
   const yaw = Math.random() * Math.PI * 2;
   const o = {
-    id: `obj-${String(legacyId).padStart(6, '0')}`, legacyId, type: placing,
-    layer: layerOfType(placing), category: (entry || catalog.modules[placing])?.category || 'otros',
+    id: `obj-${String(legacyId).padStart(6, '0')}`, legacyId, type,
+    layer: layerOfType(type), category: (entry || catalog.modules[type])?.category || 'otros',
     position: [hit.x, hit.y, hit.z].map(v => +v.toFixed(4)), rotation: { euler: [0, +yaw.toFixed(4), 0], quaternion: eulerToQuat([0, yaw, 0]).map(v => +v.toFixed(7)) },
     scale: [1, 1, 1], title: '', label: '', annotation: null, light: null,
     ...(entry ? { procedural: { seed: Math.floor(Math.random() * 99999), variant: Math.floor(Math.random() * entry.variants.length) } } : {}),
@@ -354,27 +366,66 @@ left.append(toolsPanel.dom);
 const toolRow = document.createElement('div');
 toolRow.className = 'ml-tools';
 toolsPanel.content.dom.append(toolRow);
-const catPanel = new Panel({ headerText: 'Catálogo · clic y luego clic en el terreno', collapsible: true });
-left.append(catPanel.dom);
-const filter = new TextInput({ placeholder: 'Buscar…' });
+const catPanel = new Panel({ headerText: 'Biblioteca de objetos', collapsible: true, collapsed: true });
+$('#library').append(catPanel.dom);
+const filter = new TextInput({ placeholder: 'Buscar por nombre o categoría…' });
 catPanel.append(filter);
-const catList = new Container();
+const favoritesOnly = new BooleanInput({ value: false });
+catPanel.append(new LabelGroup({ text: 'Solo favoritos', field: favoritesOnly }));
+const catList = new Container({ class: 'catalog-list' });
 catPanel.append(catList);
 const CAT_ES = { vegetation: 'vegetación', plants: 'vegetación', buildings: 'edificios', playground: 'juegos', lighting: 'iluminación', decorations: 'decoración', ranch: 'rancho', animals: 'animales', life: 'personas', people: 'personas', vehicles: 'vehículos', water: 'agua', markers: 'señalización', services: 'servicios' };
+const favoriteKey = 'ml-catalog-favorites';
+const favorites = new Set();
+try {
+  for (const type of JSON.parse(localStorage.getItem(favoriteKey) || '[]')) favorites.add(type);
+} catch { /* El catálogo también funciona con el almacenamiento deshabilitado. */ }
+const number = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 1 });
+const searchKey = value => value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+const catalogEntries = [...Object.entries(catalog.procedural), ...Object.entries(catalog.modules)]
+  .filter(([, entry]) => !entry.missing && !entry.hidden)
+  .sort(([a, left], [b, right]) => (left.name || a).localeCompare(right.name || b, 'es'));
+
 function renderCatalog() {
   catList.clear();
-  const q = (filter.value || '').toLowerCase();
-  const entries = [
-    ...Object.entries(catalog.procedural).map(([t, e]) => [t, e.name, CAT_ES[e.category] || e.category]),
-    ...Object.entries(catalog.modules).filter(([, e]) => !e.missing && !e.hidden).map(([t, e]) => [t, e.name || t, (CAT_ES[e.category] || e.category || '') + ' · GLB']),
-  ].filter(([t, n]) => !q || n.toLowerCase().includes(q) || t.toLowerCase().includes(q)).sort((a, b) => a[1].localeCompare(b[1], 'es'));
-  for (const [t, n, c] of entries) {
-    const b = new Button({ text: `${n} · ${c || ''}`, size: 'small', class: 'catalog-item' });
-    b.on('click', () => startPlacing(t));
-    catList.append(b);
+  const query = searchKey(filter.value || '');
+  for (const [type, entry] of catalogEntries) {
+    if (favoritesOnly.value && !favorites.has(type)) continue;
+    const name = entry.name || type;
+    const category = CAT_ES[entry.category] || entry.category || 'otros';
+    if (!searchKey(`${name} ${category} ${type}`).includes(query)) continue;
+    const card = new Container({ class: 'catalog-card' });
+    const details = [category];
+    if (entry.heightM) details.push(`${number.format(entry.heightM)} m de altura`);
+    if (entry.bytes) details.push(`${number.format(entry.bytes / 1024)} KiB`);
+    if (entry.triangles != null) details.push(`${number.format(entry.triangles)} triángulos en el archivo`);
+    const place = new Button({ text: name, size: 'small', class: 'catalog-item' });
+    place.dom.title = 'Seleccionar para colocar en el terreno';
+    place.on('click', () => startPlacing(type));
+    const favorite = new Button({ size: 'small', class: 'catalog-favorite' });
+    const updateFavorite = () => {
+      const selected = favorites.has(type);
+      favorite.text = selected ? '★' : '☆';
+      favorite.dom.setAttribute('aria-label', `Favorito: ${name}`);
+      favorite.dom.setAttribute('aria-pressed', String(selected));
+    };
+    updateFavorite();
+    favorite.on('click', () => {
+      if (favorites.has(type)) favorites.delete(type);
+      else favorites.add(type);
+      try { localStorage.setItem(favoriteKey, JSON.stringify([...favorites])); } catch {}
+      if (favoritesOnly.value) renderCatalog();
+      else updateFavorite();
+    });
+    card.append(place);
+    card.append(favorite);
+    card.append(new Label({ text: details.join(' · '), class: 'catalog-details' }));
+    catList.append(card);
   }
+  if (!catList.dom.firstElementChild) catList.append(new Label({ text: 'Sin resultados' }));
 }
-filter.on('change', renderCatalog);
+filter.dom.addEventListener('input', renderCatalog);
+favoritesOnly.on('change', renderCatalog);
 renderCatalog();
 
 const hiddenLayers = new Set();
@@ -537,7 +588,8 @@ function updateStatus() {
   $('#status').innerHTML = `<span>${records.size} elementos · ${selection.size} seleccionados</span>
   <span class="${unsaved ? 'warn' : ''}">${unsaved ? 'Cambios sin guardar' : 'Sin cambios pendientes'}</span>
   <span>Borrador: ${fmt(lastSaved)}</span><span>Publicado: ${fmt(lastPublished)}</span><span>Fuente: ${loaded.source}</span>
-  ${flashMsg ? `<span class="${flashWarn ? 'warn' : ''}">${flashMsg}</span>` : ''}`;
+  <span id="status-message" class="${flashWarn ? 'warn' : ''}" ${flashMsg ? '' : 'hidden'}></span>`;
+  $('#status-message').textContent = flashMsg;
 }
 
 $('#loading').hidden = true;

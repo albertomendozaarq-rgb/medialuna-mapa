@@ -56,7 +56,10 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   const load = (url, type, data = {}) => new Promise((ok, fail) => {
     const asset = new pc.Asset(url, type, { url }, data);
     asset.on('load', () => ok(asset.resource));
-    asset.on('error', e => fail(Error(`${url}: ${e}`)));
+    asset.once('error', e => {
+      app.assets.remove(asset);
+      fail(Error(`${url}: ${e}`));
+    });
     app.assets.add(asset);
     app.assets.load(asset);
   });
@@ -76,6 +79,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   const lifted = new Set();    // ids sacados de su lote (selección del editor)
   const moduleEntities = new Map(); // id de objeto -> entidad (modelos GLB)
   const modulesBatch = app.batcher ? app.batcher.addGroup('modelos', false, 400) : null;
+  const assetLoads = new Map();
   const layerHidden = new Set();
   const stats = { batches: 0, objects: 0, missing: 0 };
 
@@ -102,6 +106,24 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     if (entry.missing || !entry.server) return;
     const url = modbase ? modbase + id.slice(4) + '.glb' : entry.server;
     modules.set(id, { container: await load(url, 'container'), entry });
+  }
+
+  // La escena sólo precarga tipos colocados. Las solicitudes simultáneas
+  // de un mismo tipo comparten su carga, incluso durante la colocación.
+  function loadType(type) {
+    const module = catalog.modules[type];
+    const procedural = catalog.procedural[type];
+    if (!procedural && (!module?.server || module.missing)) {
+      return Promise.reject(new Error(`Recurso no disponible: ${type}`));
+    }
+    if (!assetLoads.has(type)) {
+      const request = procedural ? loadProceduralType(type, procedural) : loadModuleType(type, module);
+      assetLoads.set(type, request.catch(error => {
+        assetLoads.delete(type);
+        throw error;
+      }));
+    }
+    return assetLoads.get(type);
   }
 
   // (Re)construye el lote: una instancia por miembro no levantado y visible.
@@ -215,10 +237,8 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   }
 
   // Carga.
-  const jobs = [
-    ...Object.entries(catalog.procedural).map(([t, e]) => loadProceduralType(t, e).catch(err => console.error(t, err))),
-    ...Object.entries(catalog.modules).map(([t, e]) => loadModuleType(t, e).catch(err => console.error(t, err))),
-  ];
+  const types = new Set(objects.map(o => o.type));
+  const jobs = [...types].map(type => loadType(type).catch(err => console.error(type, err)));
   let done = 0;
   jobs.forEach(j => j.then(() => onProgress(++done / jobs.length)));
   await Promise.all(jobs);
@@ -229,7 +249,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
 
   return {
     catalog, env, heightAt, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord,
-    lift, drop, setLayerVisible, pickSphere, keyOf, holder,
+    lift, drop, setLayerVisible, pickSphere, keyOf, holder, loadType,
     regenerateModules: () => modulesBatch && app.batcher.generate(),
   };
 }

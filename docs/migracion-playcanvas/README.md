@@ -81,3 +81,28 @@ Misma información del rancho, mismo punto de vista general, ventana ≈1536 px 
 La reducción de esfuerzo con la vista quieta (≈49 → ≈0 cuadros por segundo) es la que más impacta los ventiladores: mientras se piensa o se edita un panel, la GPU queda en reposo.
 
 Pendiente de medir: CPU/GPU del sistema con el Monitor de Actividad (no es accesible desde el navegador) y teléfono.
+
+## Biblioteca de objetos · primera integración
+
+La biblioteca del editor se abre desde el panel inferior. Usa el catálogo
+existente de World Data para buscar por nombre, categoría o identificador,
+mostrar la altura declarada y el peso del archivo, y contar triángulos cuando
+el catálogo dispone de ese dato. Los favoritos se guardan en el navegador.
+Para colocar un recurso, selecciónalo y haz clic en el terreno. La colocación
+entra en el historial y se guarda mediante el flujo de borrador existente.
+
+El visor y el editor precargan únicamente los tipos presentes en la escena.
+Al colocar un tipo nuevo, el editor carga su GLB y reúne las solicitudes
+simultáneas del mismo tipo. Si falla la descarga, puede reintentarse sin
+agregar un registro vacío al proyecto.
+
+Esta integración reutiliza PlayCanvas Engine 2.24.3 y los componentes PCUI
+6.2 y Observer 1.8 ya vendorizados (MIT). Los archivos de origen y sus
+licencias se indican en `pc/vendor/README.txt`. Para la biblioteca se
+adaptaron `pc/editor.html`, `pc/editor.js` y `pc/world-scene.js`.
+El sitio estático se sirve sin compilación. Para ejecutar el verificador
+de datos, instala las dependencias con `npm ci` y ejecuta
+`npm run world:verify -- <carpeta-respaldo>`.
+
+Quedan pendientes las miniaturas, la vista previa orbital, la importación
+validada de edificios y la edición persistente de materiales por superficie.

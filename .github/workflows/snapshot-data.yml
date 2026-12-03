@@ -9,6 +9,9 @@ on:
     branches: ['migration/**']
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   snapshot:
     runs-on: ubuntu-latest
@@ -52,3 +55,23 @@ jobs:
           name: datos-rancho-${{ github.run_number }}
           path: snap/
           retention-days: 90
+
+      # Además del artefacto, se versiona en una rama aparte para poder
+      # recuperarlo con git (historial completo de respaldos). Los archivos
+      # que no cambian no ocupan espacio extra en Git.
+      - name: Versionar en la rama respaldos/datos-servidor
+        run: |
+          set -euo pipefail
+          git config --global user.name "respaldo-automatico"
+          git config --global user.email "actions@users.noreply.github.com"
+          REPO="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          if git ls-remote --exit-code "$REPO" refs/heads/respaldos/datos-servidor >/dev/null; then
+            git clone --depth 1 --branch respaldos/datos-servidor "$REPO" store
+          else
+            mkdir store && cd store && git init -q -b respaldos/datos-servidor && git remote add origin "$REPO" && cd ..
+          fi
+          rm -rf store/principal store/beta && cp -r snap/principal snap/beta snap/MANIFEST.sha256 store/
+          cd store && git add -A
+          git diff --cached --quiet && echo "Sin cambios" && exit 0
+          git commit -qm "Respaldo del servidor $(date -u +%Y-%m-%dT%H:%MZ) (${GITHUB_SHA::7})"
+          git push -q origin HEAD:refs/heads/respaldos/datos-servidor

@@ -354,21 +354,30 @@ addButton('Duplicar', duplicateSelected, 'Duplicar la selección', '⌘D');
 addButton('Apoyar en terreno', snapToTerrain, 'Pone la selección sobre el suelo', 'T');
 addButton('Eliminar', deleteSelected, 'Eliminar la selección', 'Supr');
 addButton('Vista general', () => controls.reset(home.target, home.position), 'Volver a la vista general', 'H');
+const library = $('#library');
+const libraryToggle = addButton('Biblioteca de objetos', () => {
+  library.hidden = !library.hidden;
+  libraryToggle.dom.setAttribute('aria-expanded', String(!library.hidden));
+  libraryToggle.class[library.hidden ? 'remove' : 'add']('active');
+}, 'Mostrar u ocultar la biblioteca de miniaturas y vistas 3D');
+libraryToggle.dom.id = 'library-toggle';
+libraryToggle.dom.setAttribute('aria-controls', 'library');
+libraryToggle.dom.setAttribute('aria-expanded', 'false');
 $('#toolbar').append(Object.assign(document.createElement('span'), { className: 'spacer' }));
 addButton('Guardar borrador', () => save(), 'Guarda en el servidor sin mostrarlo al cliente', '⌘S');
 addButton('Publicar', () => publish(), 'Hace visible el borrador en el visualizador del cliente');
 addButton('Ver como cliente', () => window.open('./', '_blank'), 'Abre el visualizador con lo publicado');
 void toolbar;
 
-// Panel izquierdo: herramientas de diseño, catálogo y capas.
+// Herramientas de diseño, biblioteca inferior y capas.
 const left = $('#left');
 const toolsPanel = new Panel({ headerText: 'Herramientas de diseño', collapsible: true });
 left.append(toolsPanel.dom);
 const toolRow = document.createElement('div');
 toolRow.className = 'ml-tools';
 toolsPanel.content.dom.append(toolRow);
-const catPanel = new Panel({ headerText: 'Biblioteca de objetos', collapsible: true, collapsed: true });
-$('#library').append(catPanel.dom);
+const catPanel = new Container();
+library.append(catPanel.dom);
 const filter = new TextInput({ placeholder: 'Buscar por nombre o categoría…' });
 catPanel.append(filter);
 const favoritesOnly = new BooleanInput({ value: false });
@@ -519,9 +528,9 @@ const res = new SelectInput({ options: [0.75, 1, 1.5, 2].map(v => ({ v, t: `${v}
 res.on('change', v => { device.maxPixelRatio = +v; fit(); });
 qPanel.append(new LabelGroup({ text: 'Resolución', field: res }));
 
-// Panel derecho: inspector.
-const inspector = new Panel({ headerText: 'Inspector' });
-$('#right').append(inspector.dom);
+// Inspector flotante sobre el visor.
+const inspector = new Container();
+$('#inspector-fields').append(inspector.dom);
 const fType = new Label({ text: '—' }), fId = new Label({ text: '—' });
 const fPos = new VectorInput({ dimensions: 3, precision: 2 });
 const fRot = new NumericInput({ precision: 1, step: 5 });

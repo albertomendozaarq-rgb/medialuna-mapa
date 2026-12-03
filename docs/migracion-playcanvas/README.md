@@ -84,7 +84,9 @@ Pendiente de medir: CPU/GPU del sistema con el Monitor de Actividad (no es acces
 
 ## Biblioteca de objetos · primera integración
 
-La biblioteca del editor se abre desde el panel inferior. Usa el catálogo
+El botón **Biblioteca de objetos** de la barra superior abre el catálogo
+en la parte inferior. El **Inspector** se despliega sobre el visor desde
+la esquina superior derecha, sin reducir el ancho del lienzo. La biblioteca usa el catálogo
 existente de World Data para buscar por nombre, categoría o identificador,
 mostrar la altura declarada y el peso del archivo, y contar triángulos cuando
 el catálogo dispone de ese dato. Los favoritos se guardan en el navegador.

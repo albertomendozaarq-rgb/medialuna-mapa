@@ -29,6 +29,11 @@ jobs:
             **/.git*/**
             **/.github/**
             **/node_modules/**
+            outputs/**
+            docs/**
+            tools/**
+            package.json
+            package-lock.json
             .cpanel.yml
             .gitignore
             api/config.php

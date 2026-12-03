@@ -1,0 +1,55 @@
+{
+ "tag": "base-mobile",
+ "mobile": true,
+ "domContentLoaded_s": 0.35,
+ "mapReady_s": 26.54,
+ "bytes_total": 18486214,
+ "largest": [
+  [
+   "save.php",
+   16792575
+  ],
+  [
+   "three.module.js",
+   1314714
+  ],
+  [
+   "GLTFLoader.js",
+   110266
+  ],
+  [
+   "app.js",
+   62728
+  ],
+  [
+   "props.js",
+   33825
+  ],
+  [
+   "OrbitControls.js",
+   32134
+  ]
+ ],
+ "info": {
+  "calls": 117,
+  "triangles": 179186,
+  "geometries": 1163,
+  "textures": 18,
+  "programs": 15,
+  "pixelRatio": 1.25,
+  "maxTextures": 32,
+  "shadowMap": true
+ },
+ "sceneStats": {
+  "meshes": 1236,
+  "visibleMeshes": 1236,
+  "instancedMeshes": 63,
+  "instances": 91685,
+  "lights": 19
+ },
+ "frameMedianMs": 1250.5999999999767,
+ "frameP95Ms": 1369.9000000000233,
+ "heapMB": 58.3,
+ "domNodes": 576,
+ "errors": []
+}

@@ -1,0 +1,110 @@
+{
+ "generated": "2026-12-03T05:00:25.830Z",
+ "master": "MediaLuna-Rancho-reinterpretado.glb",
+ "masterBytes": 97622044,
+ "master_stats": {
+  "meshes": 4591,
+  "primitives": 4591,
+  "triangles": 1450864,
+  "trianglesDrawn": 1450864,
+  "vertices": 3685639,
+  "materials": 1785,
+  "textures": 1716,
+  "nodes": 104277,
+  "sizeMeters": [
+   179.3721,
+   11.7486,
+   146.5508
+  ],
+  "min": [
+   87.4152,
+   7.5164,
+   -23.9748
+  ]
+ },
+ "toleranceMm": 5,
+ "maxTexture": 2048,
+ "join": true,
+ "palette": true,
+ "levels": [
+  {
+   "lod": "lod0",
+   "file": "MediaLuna-Rancho-reinterpretado.lod0.glb",
+   "bytes": 28420496,
+   "reduction": 0.7089,
+   "dimensionalCheck": "ok",
+   "maxDriftMm": 1.9,
+   "meshes": 1860,
+   "primitives": 1860,
+   "triangles": 536048,
+   "trianglesDrawn": 1450864,
+   "vertices": 595087,
+   "materials": 1696,
+   "textures": 1691,
+   "nodes": 1860,
+   "sizeMeters": [
+    179.3722,
+    11.7467,
+    146.5505
+   ],
+   "min": [
+    87.4152,
+    7.5177,
+    -23.9748
+   ]
+  },
+  {
+   "lod": "lod1",
+   "file": "MediaLuna-Rancho-reinterpretado.lod1.glb",
+   "bytes": 26681256,
+   "reduction": 0.7267,
+   "dimensionalCheck": "ok",
+   "maxDriftMm": 1.9,
+   "meshes": 1860,
+   "primitives": 1860,
+   "triangles": 317841,
+   "trianglesDrawn": 954660,
+   "vertices": 460557,
+   "materials": 1696,
+   "textures": 1691,
+   "nodes": 1860,
+   "sizeMeters": [
+    179.3722,
+    11.7467,
+    146.5505
+   ],
+   "min": [
+    87.4152,
+    7.5177,
+    -23.9748
+   ]
+  },
+  {
+   "lod": "lod2",
+   "file": "MediaLuna-Rancho-reinterpretado.lod2.glb",
+   "bytes": 25653324,
+   "reduction": 0.7372,
+   "dimensionalCheck": "ok",
+   "maxDriftMm": 0.9,
+   "meshes": 1858,
+   "primitives": 1858,
+   "triangles": 213993,
+   "trianglesDrawn": 646070,
+   "vertices": 395224,
+   "materials": 1696,
+   "textures": 1691,
+   "nodes": 1860,
+   "sizeMeters": [
+    179.3722,
+    11.7489,
+    146.5505
+   ],
+   "min": [
+    87.4152,
+    7.5155,
+    -23.9748
+   ]
+  }
+ ],
+ "note": "El archivo maestro no se modifica. Revisa los niveles en tools/glb/preview.html antes de sustituir el modelo del mapa."
+}

@@ -1,0 +1,110 @@
+{
+ "generated": "2026-12-03T04:58:18.376Z",
+ "master": "rancho-medialuna-v1.glb",
+ "masterBytes": 5386308,
+ "master_stats": {
+  "meshes": 1,
+  "primitives": 1,
+  "triangles": 49860,
+  "trianglesDrawn": 49860,
+  "vertices": 149580,
+  "materials": 1,
+  "textures": 0,
+  "nodes": 1,
+  "sizeMeters": [
+   18.6065,
+   11.4965,
+   24.5769
+  ],
+  "min": [
+   -9.3032,
+   0,
+   -12.2885
+  ]
+ },
+ "toleranceMm": 5,
+ "maxTexture": 2048,
+ "join": false,
+ "palette": true,
+ "levels": [
+  {
+   "lod": "lod0",
+   "file": "rancho-medialuna-v1.lod0.glb",
+   "bytes": 615892,
+   "reduction": 0.8857,
+   "dimensionalCheck": "ok",
+   "maxDriftMm": 1,
+   "meshes": 1,
+   "primitives": 1,
+   "triangles": 49860,
+   "trianglesDrawn": 49860,
+   "vertices": 95623,
+   "materials": 1,
+   "textures": 0,
+   "nodes": 1,
+   "sizeMeters": [
+    18.6065,
+    11.4975,
+    24.5769
+   ],
+   "min": [
+    -9.3033,
+    -0.0005,
+    -12.2885
+   ]
+  },
+  {
+   "lod": "lod1",
+   "file": "rancho-medialuna-v1.lod1.glb",
+   "bytes": 613396,
+   "reduction": 0.8861,
+   "dimensionalCheck": "ok",
+   "maxDriftMm": 1,
+   "meshes": 1,
+   "primitives": 1,
+   "triangles": 49305,
+   "trianglesDrawn": 49305,
+   "vertices": 95249,
+   "materials": 1,
+   "textures": 0,
+   "nodes": 1,
+   "sizeMeters": [
+    18.6065,
+    11.4975,
+    24.5769
+   ],
+   "min": [
+    -9.3033,
+    -0.0005,
+    -12.2885
+   ]
+  },
+  {
+   "lod": "lod2",
+   "file": "rancho-medialuna-v1.lod2.glb",
+   "bytes": 611976,
+   "reduction": 0.8864,
+   "dimensionalCheck": "ok",
+   "maxDriftMm": 1,
+   "meshes": 1,
+   "primitives": 1,
+   "triangles": 49214,
+   "trianglesDrawn": 49214,
+   "vertices": 95084,
+   "materials": 1,
+   "textures": 0,
+   "nodes": 1,
+   "sizeMeters": [
+    18.6065,
+    11.4975,
+    24.5769
+   ],
+   "min": [
+    -9.3033,
+    -0.0005,
+    -12.2885
+   ]
+  }
+ ],
+ "note": "El archivo maestro no se modifica. Revisa los niveles en tools/glb/preview.html antes de sustituir el modelo del mapa."
+}

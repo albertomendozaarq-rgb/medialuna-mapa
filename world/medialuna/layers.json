@@ -1,0 +1,75 @@
+{
+ "vegetacion": {
+  "count": 824,
+  "categories": {
+   "vegetation": 816,
+   "plants": 8
+  }
+ },
+ "personas": {
+  "count": 8,
+  "categories": {
+   "people": 8
+  }
+ },
+ "vehiculos": {
+  "count": 6,
+  "categories": {
+   "vehicles": 6
+  }
+ },
+ "rancho": {
+  "count": 106,
+  "categories": {
+   "ranch": 106
+  }
+ },
+ "agua": {
+  "count": 3,
+  "categories": {
+   "water": 3
+  }
+ },
+ "fauna": {
+  "count": 22,
+  "categories": {
+   "animals": 22
+  }
+ },
+ "decoracion": {
+  "count": 13,
+  "categories": {
+   "decorations": 13
+  }
+ },
+ "iluminacion": {
+  "count": 22,
+  "categories": {
+   "lighting": 22
+  }
+ },
+ "juegos": {
+  "count": 5,
+  "categories": {
+   "playground": 5
+  }
+ },
+ "edificios": {
+  "count": 2,
+  "categories": {
+   "buildings": 2
+  }
+ },
+ "otros": {
+  "count": 13,
+  "categories": {
+   "otros": 13
+  }
+ },
+ "senalizacion": {
+  "count": 2,
+  "categories": {
+   "markers": 2
+  }
+ }
+}

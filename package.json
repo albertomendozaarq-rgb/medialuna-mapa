@@ -5,17 +5,24 @@
   "description": "Media Luna World (mapa del rancho) construido sobre TO.DO Landscape Engine. Las dependencias de aquí son sólo herramientas; el sitio publicado no requiere compilación.",
   "type": "module",
   "license": "UNLICENSED",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "glb:inspect": "node tools/glb/optimize.mjs --inspect",
     "glb:optimize": "node tools/glb/optimize.mjs",
-    "bench": "python3 -I tools/bench/measure.py"
+    "bench": "python3 -I tools/bench/measure.py",
+    "world:export": "node tools/world/export-world.mjs",
+    "world:verify": "node tools/world/verify.mjs",
+    "pc:vendor": "cp node_modules/playcanvas/build/playcanvas.min.mjs node_modules/playcanvas/scripts/esm/camera-controls.mjs pc/vendor/"
   },
   "devDependencies": {
     "@gltf-transform/core": "4.5.1",
     "@gltf-transform/extensions": "4.5.1",
     "@gltf-transform/functions": "4.5.1",
     "meshoptimizer": "1.3.0",
+    "playcanvas": "^2.24.3",
+    "playwright-core": "^1.65.2",
     "sharp": "0.34.5",
     "three": "0.170.0"
   }

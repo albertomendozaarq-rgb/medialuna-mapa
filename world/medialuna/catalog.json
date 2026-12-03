@@ -1,0 +1,1592 @@
+{
+ "procedural": {
+  "eucalipto": {
+   "kind": "plant",
+   "name": "Eucalipto",
+   "note": "Alto · follaje colgante",
+   "category": "vegetation",
+   "heightM": 12.7,
+   "generator": "flora.js#createPlant(type, seed)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 16143
+    },
+    {
+     "node": "variant-1",
+     "seed": 18679
+    },
+    {
+     "node": "variant-2",
+     "seed": 21107
+    },
+    {
+     "node": "variant-3",
+     "seed": 12589
+    },
+    {
+     "node": "variant-4",
+     "seed": 15936
+    },
+    {
+     "node": "variant-5",
+     "seed": 18699
+    }
+   ],
+   "file": "procedural/eucalipto.glb",
+   "bytes": 2312468,
+   "sha256": "f5b87000db991b608824ca8c04f7a0884ad348fbababdaffa0c4e0617a490200",
+   "triangles": 284016,
+   "meshes": 12,
+   "animated": false
+  },
+  "sombrero": {
+   "kind": "prop",
+   "name": "Persona con sombrero",
+   "note": "Paja · camisa de trabajo",
+   "category": "people",
+   "heightM": 1.85,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/sombrero.glb",
+   "bytes": 37632,
+   "sha256": "d437bf3b9d9265e00148f40ca3b47f98a677221533ff101763dd3d1389f3a58b",
+   "triangles": 1016,
+   "meshes": 11,
+   "animated": false
+  },
+  "persona": {
+   "kind": "prop",
+   "name": "Persona caminando",
+   "note": "Ropa en tonos naturales",
+   "category": "people",
+   "heightM": 1.78,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/persona.glb",
+   "bytes": 32384,
+   "sha256": "fbcf115ba2e26ecda7da53cc08f25adc7f1135df980611a637ccea57b2a1dfb4",
+   "triangles": 856,
+   "meshes": 8,
+   "animated": false
+  },
+  "maguey": {
+   "kind": "plant",
+   "name": "Maguey",
+   "note": "Hojas rígidas · azul agave",
+   "category": "vegetation",
+   "heightM": 2.2,
+   "generator": "flora.js#createPlant(type, seed)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 52621
+    },
+    {
+     "node": "variant-1",
+     "seed": 55055
+    },
+    {
+     "node": "variant-2",
+     "seed": 60968
+    },
+    {
+     "node": "variant-3",
+     "seed": 63742
+    },
+    {
+     "node": "variant-4",
+     "seed": 66687
+    },
+    {
+     "node": "variant-5",
+     "seed": 26404
+    }
+   ],
+   "file": "procedural/maguey.glb",
+   "bytes": 29160,
+   "sha256": "a99e676f7f4fc0f5bbb7f5592b6880a2a5e10d975029b635fa04f834855e19b1",
+   "triangles": 9000,
+   "meshes": 24,
+   "animated": false
+  },
+  "majagua": {
+   "kind": "plant",
+   "name": "Majagua",
+   "note": "Copa densa · hoja ancha",
+   "category": "vegetation",
+   "heightM": 6.6,
+   "generator": "flora.js#createPlant(type, seed)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 84985
+    },
+    {
+     "node": "variant-1",
+     "seed": 88436
+    },
+    {
+     "node": "variant-2",
+     "seed": 91631
+    },
+    {
+     "node": "variant-3",
+     "seed": 94722
+    },
+    {
+     "node": "variant-4",
+     "seed": 26400
+    },
+    {
+     "node": "variant-5",
+     "seed": 30110
+    }
+   ],
+   "file": "procedural/majagua.glb",
+   "bytes": 1784636,
+   "sha256": "78e1841fdf2d2ad15bda09d95781e4b73a665bbe5f4d1f65aeab755e3862fbbe",
+   "triangles": 217416,
+   "meshes": 12,
+   "animated": false
+  },
+  "vid": {
+   "kind": "plant",
+   "name": "Vid",
+   "note": "Tronco bajo · hoja lobulada",
+   "category": "vegetation",
+   "heightM": 1.9,
+   "generator": "flora.js#createPlant(type, seed)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 62096
+    },
+    {
+     "node": "variant-1",
+     "seed": 66276
+    },
+    {
+     "node": "variant-2",
+     "seed": 68654
+    },
+    {
+     "node": "variant-3",
+     "seed": 70979
+    },
+    {
+     "node": "variant-4",
+     "seed": 73293
+    },
+    {
+     "node": "variant-5",
+     "seed": 76031
+    }
+   ],
+   "file": "procedural/vid.glb",
+   "bytes": 517132,
+   "sha256": "4fe1e7a41f7acd930b0785d239c8e1cce40ce41f267b5e5eed48c7a828b3afa1",
+   "triangles": 65508,
+   "meshes": 18,
+   "animated": false
+  },
+  "suv": {
+   "kind": "prop",
+   "name": "Vehículo familiar",
+   "note": "Verde olivo · cuatro puertas",
+   "category": "vehicles",
+   "heightM": 1.9,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/suv.glb",
+   "bytes": 20332,
+   "sha256": "aa39cb7637721d6e656b3fbd36889f1923d3f82e3518e7601937d9b4460b2e62",
+   "triangles": 892,
+   "meshes": 8,
+   "animated": false
+  },
+  "bebedero": {
+   "kind": "prop",
+   "name": "Bebedero",
+   "note": "Piedra · agua visible",
+   "category": "ranch",
+   "heightM": 0.65,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/bebedero.glb",
+   "bytes": 4880,
+   "sha256": "a5581d8f5049ee4be5ecf0411331747df8de90501af8bac131b51c422cded96e",
+   "triangles": 260,
+   "meshes": 2,
+   "animated": false
+  },
+  "cerca": {
+   "kind": "prop",
+   "name": "Tramo de cerca",
+   "note": "3 m · madera rústica",
+   "category": "ranch",
+   "heightM": 1.4,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/cerca.glb",
+   "bytes": 5900,
+   "sha256": "77fef9d8d821b971675175b56e37e87743dc9069f3889618545d34357359fd3a",
+   "triangles": 212,
+   "meshes": 2,
+   "animated": false
+  },
+  "piedraS": {
+   "kind": "plant",
+   "name": "Piedra pequeña",
+   "note": "0,25–0,50 m",
+   "category": "vegetation",
+   "heightM": 0.38,
+   "generator": "flora.js#createPlant(type, seed)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 69855
+    },
+    {
+     "node": "variant-1",
+     "seed": 2200
+    },
+    {
+     "node": "variant-2",
+     "seed": 7021
+    },
+    {
+     "node": "variant-3",
+     "seed": 15013
+    },
+    {
+     "node": "variant-4",
+     "seed": 17299
+    },
+    {
+     "node": "variant-5",
+     "seed": 54830
+    }
+   ],
+   "file": "procedural/piedraS.glb",
+   "bytes": 9884,
+   "sha256": "a4a3b8c9f931d50b1f160d017efaf21fc23888171e60d242fe0133eb314ceac4",
+   "triangles": 1080,
+   "meshes": 6,
+   "animated": false
+  },
+  "piedraM": {
+   "kind": "plant",
+   "name": "Roca mediana",
+   "note": "0,70–1,20 m",
+   "category": "vegetation",
+   "heightM": 0.85,
+   "generator": "flora.js#createPlant(type, seed)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 73395
+    },
+    {
+     "node": "variant-1",
+     "seed": 96098
+    },
+    {
+     "node": "variant-2",
+     "seed": 98587
+    },
+    {
+     "node": "variant-3",
+     "seed": 23044
+    },
+    {
+     "node": "variant-4",
+     "seed": 48219
+    },
+    {
+     "node": "variant-5",
+     "seed": 51131
+    }
+   ],
+   "file": "procedural/piedraM.glb",
+   "bytes": 9872,
+   "sha256": "a376c5c099a45d700576c950439901fd972b9594d39a4f1e70b8a8fa53222d4c",
+   "triangles": 1080,
+   "meshes": 6,
+   "animated": false
+  },
+  "piedraL": {
+   "kind": "plant",
+   "name": "Roca grande",
+   "note": "1,50–2,50 m",
+   "category": "vegetation",
+   "heightM": 1.7,
+   "generator": "flora.js#createPlant(type, seed)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 77542
+    },
+    {
+     "node": "variant-1",
+     "seed": 82848
+    },
+    {
+     "node": "variant-2",
+     "seed": 86539
+    },
+    {
+     "node": "variant-3",
+     "seed": 91526
+    },
+    {
+     "node": "variant-4",
+     "seed": 40762
+    },
+    {
+     "node": "variant-5",
+     "seed": 44645
+    }
+   ],
+   "file": "procedural/piedraL.glb",
+   "bytes": 9828,
+   "sha256": "e84632ede17afb6baf368887a3a4039f788b537d4b02ab736245a98d20ec4dcb",
+   "triangles": 1080,
+   "meshes": 6,
+   "animated": false
+  },
+  "estanque": {
+   "kind": "prop",
+   "name": "Estanque natural",
+   "note": "Piedras · agua transparente",
+   "category": "water",
+   "heightM": 0.45,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/estanque.glb",
+   "bytes": 78580,
+   "sha256": "f998967e329a0252ef109473762cde3245fc477ebb650904bfbf476a3c08ded6",
+   "triangles": 2320,
+   "meshes": 4,
+   "animated": false
+  },
+  "burrita": {
+   "kind": "prop",
+   "name": "Burrita mamá",
+   "note": "Gris cálido · orejas largas",
+   "category": "animals",
+   "heightM": 2.15,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/burrita.glb",
+   "bytes": 50040,
+   "sha256": "fc34d6e860a008e439ef3c72f48840c3b1ee8818a86bc9c26a33db0da47627b4",
+   "triangles": 12348,
+   "meshes": 58,
+   "animated": false
+  },
+  "burrito": {
+   "kind": "prop",
+   "name": "Burrito hijo",
+   "note": "Cría · proporciones propias",
+   "category": "animals",
+   "heightM": 1.6,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/burrito.glb",
+   "bytes": 49180,
+   "sha256": "74a3c1d32540f03ab8560856b0fc9dc2a3d98100fa26c93eac74e99b4ad47efb",
+   "triangles": 10584,
+   "meshes": 51,
+   "animated": false
+  },
+  "yegua": {
+   "kind": "prop",
+   "name": "Yegua",
+   "note": "Capa clara · crin arena",
+   "category": "animals",
+   "heightM": 2.25,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/yegua.glb",
+   "bytes": 59196,
+   "sha256": "bcce4ad02bae650b333d5ee357acb73e6c145c2b53fa616721a5ca8e5538d499",
+   "triangles": 11052,
+   "meshes": 55,
+   "animated": false
+  },
+  "gavilan": {
+   "kind": "prop",
+   "name": "Gavilán",
+   "note": "Alas extendidas · ajusta altura Y",
+   "category": "animals",
+   "heightM": 0.55,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/gavilan.glb",
+   "bytes": 56904,
+   "sha256": "8b32692d24452fda1b076d05b356bdfad035ce639b0837914207f72ee2008b7b",
+   "triangles": 2640,
+   "meshes": 62,
+   "animated": false
+  },
+  "washingtonia": {
+   "kind": "plant",
+   "name": "Palma washingtonia",
+   "note": "Tronco robusto · corona de abanicos",
+   "category": "vegetation",
+   "heightM": 5.4,
+   "generator": "flora.js#createPlant(type, seed)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 67005
+    },
+    {
+     "node": "variant-1",
+     "seed": 71553
+    },
+    {
+     "node": "variant-2",
+     "seed": 75118
+    },
+    {
+     "node": "variant-3",
+     "seed": 27021
+    },
+    {
+     "node": "variant-4",
+     "seed": 31068
+    },
+    {
+     "node": "variant-5",
+     "seed": 33946
+    }
+   ],
+   "file": "procedural/washingtonia.glb",
+   "bytes": 99152,
+   "sha256": "3895b902cf383f62b8b0531d22b868adb8bc1adf22001ddafdb9e4eae85067d0",
+   "triangles": 2760,
+   "meshes": 36,
+   "animated": false
+  },
+  "jacaranda": {
+   "kind": "plant",
+   "name": "Jacaranda",
+   "note": "Copa abierta · flor violeta",
+   "category": "vegetation",
+   "heightM": 8,
+   "generator": "flora.js#createPlant(type, seed)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 95865
+    },
+    {
+     "node": "variant-1",
+     "seed": 98795
+    },
+    {
+     "node": "variant-2",
+     "seed": 8174
+    },
+    {
+     "node": "variant-3",
+     "seed": 10838
+    },
+    {
+     "node": "variant-4",
+     "seed": 68553
+    },
+    {
+     "node": "variant-5",
+     "seed": 72548
+    }
+   ],
+   "file": "procedural/jacaranda.glb",
+   "bytes": 2291004,
+   "sha256": "17f3f942a24fe3f9c2762b172daf8925646aa7df4f51adcfa2c902143fe4b2d2",
+   "triangles": 289416,
+   "meshes": 18,
+   "animated": false
+  },
+  "cactus": {
+   "kind": "plant",
+   "name": "Cactus columnar",
+   "note": "Brazos verticales · verde gris",
+   "category": "vegetation",
+   "heightM": 3.4,
+   "generator": "flora.js#createPlant(type, seed)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 46988
+    },
+    {
+     "node": "variant-1",
+     "seed": 49605
+    },
+    {
+     "node": "variant-2",
+     "seed": 51851
+    },
+    {
+     "node": "variant-3",
+     "seed": 61259
+    },
+    {
+     "node": "variant-4",
+     "seed": 4623
+    },
+    {
+     "node": "variant-5",
+     "seed": 92470
+    }
+   ],
+   "file": "procedural/cactus.glb",
+   "bytes": 16292,
+   "sha256": "91693dfd1e27ee7e5387d61424e00954ab15196084af36783bc44a7cef4c19f5",
+   "triangles": 11880,
+   "meshes": 6,
+   "animated": false
+  },
+  "formio": {
+   "kind": "plant",
+   "name": "Formio",
+   "note": "Hojas largas · mata en abanico",
+   "category": "vegetation",
+   "heightM": 1.7,
+   "generator": "flora.js#createPlant(type, seed)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 59568
+    },
+    {
+     "node": "variant-1",
+     "seed": 61868
+    },
+    {
+     "node": "variant-2",
+     "seed": 64242
+    },
+    {
+     "node": "variant-3",
+     "seed": 4556
+    },
+    {
+     "node": "variant-4",
+     "seed": 8024
+    },
+    {
+     "node": "variant-5",
+     "seed": 10243
+    }
+   ],
+   "file": "procedural/formio.glb",
+   "bytes": 45068,
+   "sha256": "fba41d6341f60237bce2f9ec6c05b9096e0667c23d51bf56b81608120b307120",
+   "triangles": 2688,
+   "meshes": 12,
+   "animated": false
+  },
+  "carretaAntigua": {
+   "kind": "prop",
+   "name": "Carreta antigua",
+   "note": "Carreta abierta · madera envejecida",
+   "category": "decorations",
+   "heightM": 3.1,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/carretaAntigua.glb",
+   "bytes": 38320,
+   "sha256": "ca0d72e95c664239e6614ec28dddbdeb19f8051f3d8e81fc854305abc7977918",
+   "triangles": 3320,
+   "meshes": 3,
+   "animated": false
+  },
+  "carruaje": {
+   "kind": "prop",
+   "name": "Carruaje cerrado",
+   "note": "Cabina histórica · cuatro ruedas",
+   "category": "decorations",
+   "heightM": 3.2,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/carruaje.glb",
+   "bytes": 36544,
+   "sha256": "9eb6c5bc5d95d0e6e73feb55dc327d526401316fd0679f61d89cdeeddc8e4c15",
+   "triangles": 3048,
+   "meshes": 4,
+   "animated": false
+  },
+  "ruedaCarreta": {
+   "kind": "prop",
+   "name": "Rueda de carreta",
+   "note": "Madera y aro metálico · 1,5 m",
+   "category": "decorations",
+   "heightM": 1.55,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/ruedaCarreta.glb",
+   "bytes": 11916,
+   "sha256": "6f408b9f9327b98ca0ffa017a76a98f1b612196b9595ac7600cdfcdd0b3270b4",
+   "triangles": 732,
+   "meshes": 3,
+   "animated": false
+  },
+  "regadera": {
+   "kind": "prop",
+   "name": "Regadera de jardín",
+   "note": "Lámina envejecida · asa superior",
+   "category": "decorations",
+   "heightM": 0.58,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/regadera.glb",
+   "bytes": 5840,
+   "sha256": "593b407f0ebeb666a83c55a0abaa3f69b37ef65570d26eace70e19ad541c864a",
+   "triangles": 244,
+   "meshes": 2,
+   "animated": false
+  },
+  "troncos": {
+   "kind": "prop",
+   "name": "Troncos apilados",
+   "note": "Leña rústica · conjunto bajo",
+   "category": "decorations",
+   "heightM": 0.8,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/troncos.glb",
+   "bytes": 7336,
+   "sha256": "663d498caff5084e8e2b840d5df0acaf6dcfd5f93509261253c848e2e1032695",
+   "triangles": 378,
+   "meshes": 2,
+   "animated": false
+  },
+  "barril": {
+   "kind": "prop",
+   "name": "Barril de madera",
+   "note": "Duela y aros oscuros",
+   "category": "decorations",
+   "heightM": 1.05,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/barril.glb",
+   "bytes": 10224,
+   "sha256": "3c9e2f06974922dbc3f0a5f39f9a07ed61e9f92d093fa9f29d26f026f285fea8",
+   "triangles": 920,
+   "meshes": 2,
+   "animated": false
+  },
+  "farol": {
+   "kind": "prop",
+   "name": "Farol de camino",
+   "note": "Luz omnidireccional cálida",
+   "category": "lighting",
+   "heightM": 1.65,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/farol.glb",
+   "bytes": 3964,
+   "sha256": "c5b342d231a074ce8a63f54058c5570aa4a608fe75919275fefdbdbfb00cb65f",
+   "triangles": 48,
+   "meshes": 2,
+   "animated": false
+  },
+  "columpios": {
+   "kind": "prop",
+   "name": "Columpios",
+   "note": "Estructura doble de madera",
+   "category": "playground",
+   "heightM": 2.45,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/columpios.glb",
+   "bytes": 7920,
+   "sha256": "11a4cb6dafd4d84fec9fe38ae6b69ddb54c63a7ef38d253b71ff76422eadea9b",
+   "triangles": 276,
+   "meshes": 3,
+   "animated": false
+  },
+  "juegosInfantiles": {
+   "kind": "prop",
+   "name": "Juegos infantiles",
+   "note": "Torre, resbaladilla y columpios",
+   "category": "playground",
+   "heightM": 3.2,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/juegosInfantiles.glb",
+   "bytes": 14232,
+   "sha256": "b4a8084270b7cb409594b72ed4f53c68150f8ad79441047b4bc7326711909944",
+   "triangles": 468,
+   "meshes": 6,
+   "animated": false
+  },
+  "arenero": {
+   "kind": "prop",
+   "name": "Arenero",
+   "note": "Marco de madera · arena clara",
+   "category": "playground",
+   "heightM": 0.32,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/arenero.glb",
+   "bytes": 3944,
+   "sha256": "dde80b60a71deda68ebe9270f32a3cb2c2a2675382e3759f9bf4a7142b77a95d",
+   "triangles": 60,
+   "meshes": 2,
+   "animated": false
+  },
+  "subibaja": {
+   "kind": "prop",
+   "name": "Subibaja",
+   "note": "Balancín infantil de madera",
+   "category": "playground",
+   "heightM": 0.9,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/subibaja.glb",
+   "bytes": 5816,
+   "sha256": "b749a9fd803ba4668f22ebc979d01cbf6255c189b6c88c0226e46d6d4f4779c3",
+   "triangles": 124,
+   "meshes": 3,
+   "animated": false
+  },
+  "jarraFlores": {
+   "kind": "prop",
+   "name": "Jarra con flores",
+   "note": "Barro cocido · flores de color",
+   "category": "decorations",
+   "heightM": 0.75,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/jarraFlores.glb",
+   "bytes": 37500,
+   "sha256": "9df42d092cfe6b3d98b552186a05b5a74622b927bbaf59aedb717d5cbaac3e58",
+   "triangles": 1604,
+   "meshes": 6,
+   "animated": false
+  },
+  "nopal": {
+   "kind": "plant",
+   "name": "Nopal",
+   "note": "Pencas carnosas · verde mate",
+   "category": "vegetation",
+   "heightM": 2.4,
+   "generator": "flora.js#createPlant(type, seed)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 85878
+    },
+    {
+     "node": "variant-1",
+     "seed": 88884
+    },
+    {
+     "node": "variant-2",
+     "seed": 98628
+    }
+   ],
+   "file": "procedural/nopal.glb",
+   "bytes": 10912,
+   "sha256": "048975f77c96919e4c985dc43a6119f82762edfcb18ad2a1bc7c2d7dc1b37b5f",
+   "triangles": 2880,
+   "meshes": 3,
+   "animated": false
+  },
+  "puente": {
+   "kind": "prop",
+   "name": "Puente de madera",
+   "note": "Cruce rústico · 4 m",
+   "category": "water",
+   "heightM": 1.15,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/puente.glb",
+   "bytes": 7528,
+   "sha256": "efc0f3823cf5ef2dc4512e3d8f4b5cb859e6278e8d098a58a5ef951ec6cc2686",
+   "triangles": 356,
+   "meshes": 2,
+   "animated": false
+  },
+  "banos": {
+   "kind": "prop",
+   "name": "Módulo de baños",
+   "note": "Dos accesos · techo rojo y mural",
+   "category": "decorations",
+   "heightM": 3.8,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/banos.glb",
+   "bytes": 10216,
+   "sha256": "59643f0f5ea632140d5423ccddba22ee0ebfdb5e7e0b7fffbcab449b145ac146",
+   "triangles": 176,
+   "meshes": 8,
+   "animated": false
+  },
+  "lavanda": {
+   "kind": "plant",
+   "name": "Lavanda arbusto",
+   "note": "Flor violeta · mata aromática",
+   "category": "vegetation",
+   "heightM": 1.05,
+   "generator": "flora.js#createPlant(type, seed)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 56784
+    },
+    {
+     "node": "variant-1",
+     "seed": 59172
+    },
+    {
+     "node": "variant-2",
+     "seed": 61406
+    },
+    {
+     "node": "variant-3",
+     "seed": 63879
+    },
+    {
+     "node": "variant-4",
+     "seed": 66143
+    },
+    {
+     "node": "variant-5",
+     "seed": 68526
+    }
+   ],
+   "file": "procedural/lavanda.glb",
+   "bytes": 435504,
+   "sha256": "f158024d4e0567f7e8098b1ea2d5a4565bb3f0e2153fbbd4f970ce6d812a45ea",
+   "triangles": 25200,
+   "meshes": 24,
+   "animated": false
+  },
+  "cercaAcero": {
+   "kind": "prop",
+   "name": "Tramo de malla cuadrada",
+   "note": "3 m · líneas verticales y horizontales",
+   "category": "ranch",
+   "heightM": 1.6,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/cercaAcero.glb",
+   "bytes": 9176,
+   "sha256": "3dcde24fe3ae1686d531aa3708c26779ae1d7665ce77c0d7d767a1db62ab5fdc",
+   "triangles": 672,
+   "meshes": 1,
+   "animated": false
+  },
+  "arbusto": {
+   "kind": "plant",
+   "name": "Arbusto común",
+   "note": "Verde mixto · copa irregular",
+   "category": "vegetation",
+   "heightM": 1.45,
+   "generator": "flora.js#createPlant(type, seed)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 44658
+    },
+    {
+     "node": "variant-1",
+     "seed": 47973
+    },
+    {
+     "node": "variant-2",
+     "seed": 72160
+    },
+    {
+     "node": "variant-3",
+     "seed": 74798
+    },
+    {
+     "node": "variant-4",
+     "seed": 77956
+    },
+    {
+     "node": "variant-5",
+     "seed": 80411
+    }
+   ],
+   "file": "procedural/arbusto.glb",
+   "bytes": 274396,
+   "sha256": "071610f8afc6df95909918049c00953d293feb5ddc549343fd6c8407be498f70",
+   "triangles": 14400,
+   "meshes": 24,
+   "animated": false
+  },
+  "pollito": {
+   "kind": "prop",
+   "name": "Pollito",
+   "note": "Amarillo suave · tamaño de cría",
+   "category": "animals",
+   "heightM": 0.35,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/pollito.glb",
+   "bytes": 16356,
+   "sha256": "d549a6b3ee1afa37a88642e4b80d2ded5743914748dbf255dac298f976c64364",
+   "triangles": 3186,
+   "meshes": 17,
+   "animated": false
+  },
+  "gallo": {
+   "kind": "prop",
+   "name": "Gallo",
+   "note": "Cresta roja · cola verde oscura",
+   "category": "animals",
+   "heightM": 0.75,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/gallo.glb",
+   "bytes": 21120,
+   "sha256": "78b4cb9a4305ab98a22c96347df5761dc280997ea683a4657c920b55051255bc",
+   "triangles": 5598,
+   "meshes": 30,
+   "animated": false
+  },
+  "caballo": {
+   "kind": "prop",
+   "name": "Caballo",
+   "note": "Alazán · crin oscura",
+   "category": "animals",
+   "heightM": 2.15,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/caballo.glb",
+   "bytes": 59196,
+   "sha256": "30185bd28b751c5c273015b9dc031afe4de417ed39dbd734e44372974fc55a3c",
+   "triangles": 11052,
+   "meshes": 55,
+   "animated": false
+  },
+  "chivoBarba": {
+   "kind": "prop",
+   "name": "Chivo con barba",
+   "note": "Cuernos · barba y cola animada",
+   "category": "animals",
+   "heightM": 1.35,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/chivoBarba.glb",
+   "bytes": 16408,
+   "sha256": "7163ee921382dd22cf197907d8eccb97f8dcb2d4f4fa128da8ba266f3c8c89a9",
+   "triangles": 4428,
+   "meshes": 22,
+   "animated": false
+  },
+  "oveja": {
+   "kind": "prop",
+   "name": "Oveja",
+   "note": "Lana marfil · formas suaves",
+   "category": "animals",
+   "heightM": 1.12,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/oveja.glb",
+   "bytes": 100840,
+   "sha256": "3d557ba74881a60d819680116493fc0238efc8a9c012f8f50262f5c11095dac6",
+   "triangles": 2812,
+   "meshes": 10,
+   "animated": false
+  },
+  "dolar": {
+   "kind": "plant",
+   "name": "Eucalipto dólar",
+   "note": "Hoja redonda · verde plata",
+   "category": "vegetation",
+   "heightM": 5.2,
+   "generator": "flora.js#createPlant(type, seed)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 47866
+    },
+    {
+     "node": "variant-1",
+     "seed": 32724
+    },
+    {
+     "node": "variant-2",
+     "seed": 47028
+    },
+    {
+     "node": "variant-3",
+     "seed": 91652
+    },
+    {
+     "node": "variant-4",
+     "seed": 96052
+    },
+    {
+     "node": "variant-5",
+     "seed": 37287
+    }
+   ],
+   "file": "procedural/dolar.glb",
+   "bytes": 1701756,
+   "sha256": "5a348e2fd4592c265b0e1260e6ee36d8791bc4aa252fc47eed2824d7e6eae63b",
+   "triangles": 204096,
+   "meshes": 12,
+   "animated": false
+  },
+  "cercaPalos": {
+   "kind": "prop",
+   "name": "Tramo de palos continuos",
+   "note": "3 m · empalizada sin huecos",
+   "category": "ranch",
+   "heightM": 1.7,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/cercaPalos.glb",
+   "bytes": 12932,
+   "sha256": "a6b4002a00934e895ff026694f032d4cb458fad318cbd4a13bfea7050cad31bb",
+   "triangles": 840,
+   "meshes": 2,
+   "animated": false
+  },
+  "guayin": {
+   "kind": "prop",
+   "name": "Guayín",
+   "note": "Carrocería larga · familiar",
+   "category": "vehicles",
+   "heightM": 1.68,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/guayin.glb",
+   "bytes": 21904,
+   "sha256": "993e61ad6a5e2f16b45e501b94cbbac8af82876dfbad7c6d25099b5e97940ce7",
+   "triangles": 860,
+   "meshes": 10,
+   "animated": false
+  },
+  "utv": {
+   "kind": "prop",
+   "name": "UTV",
+   "note": "Jaula tubular · todoterreno",
+   "category": "vehicles",
+   "heightM": 1.85,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/utv.glb",
+   "bytes": 12356,
+   "sha256": "8741e2b06b39b2ce4b53047f09f7f4fde6c2b1a7f4b5d3ad6b53459849469b89",
+   "triangles": 596,
+   "meshes": 4,
+   "animated": false
+  },
+  "tractor": {
+   "kind": "prop",
+   "name": "Tractor",
+   "note": "Ruedas agrícolas · escape",
+   "category": "vehicles",
+   "heightM": 2.35,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/tractor.glb",
+   "bytes": 7312,
+   "sha256": "7fdaa98bd0713436dc0bccddd970075f7b5115c27921b688767b13db6590f463",
+   "triangles": 308,
+   "meshes": 3,
+   "animated": false
+  },
+  "numeroEdificio": {
+   "kind": "prop",
+   "name": "Número de edificio",
+   "note": "Identificador editable para edificios",
+   "category": "markers",
+   "heightM": 2.25,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/numeroEdificio.glb",
+   "bytes": 2044,
+   "sha256": "b347a86296c28f519b288683e42156d3d846d72332cdba9655c71872ccf12eb7",
+   "triangles": 80,
+   "meshes": 1,
+   "animated": false
+  },
+  "servicioInformacion": {
+   "kind": "prop",
+   "name": "Información",
+   "note": "Indicaciones y atención al visitante",
+   "category": "markers",
+   "heightM": 2.25,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/servicioInformacion.glb",
+   "bytes": 2044,
+   "sha256": "b347a86296c28f519b288683e42156d3d846d72332cdba9655c71872ccf12eb7",
+   "triangles": 80,
+   "meshes": 1,
+   "animated": false
+  },
+  "luzSendero": {
+   "kind": "prop",
+   "name": "Baliza de sendero",
+   "note": "Luz baja y suave para circulación",
+   "category": "lighting",
+   "heightM": 0.62,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/luzSendero.glb",
+   "bytes": 4768,
+   "sha256": "e3470634cbf6d29ccba668a922c054d08572857612ac05514e8ab1ac3b87b4cb",
+   "triangles": 148,
+   "meshes": 2,
+   "animated": false
+  },
+  "luzCalida": {
+   "kind": "prop",
+   "name": "Poste de jardín",
+   "note": "Luz ambiental de alcance medio",
+   "category": "lighting",
+   "heightM": 2.4,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/luzCalida.glb",
+   "bytes": 5552,
+   "sha256": "c84ac49f2d7953be44334aed69d0b3c763188e635e5cc6b40c1c6229295ffa48",
+   "triangles": 216,
+   "meshes": 2,
+   "animated": false
+  },
+  "luzPoste": {
+   "kind": "prop",
+   "name": "Poste de área",
+   "note": "Haz amplio para estacionamientos",
+   "category": "lighting",
+   "heightM": 4.8,
+   "generator": "props.js#createUtility(type)",
+   "variants": [
+    {
+     "node": "variant-0",
+     "seed": 0
+    }
+   ],
+   "file": "procedural/luzPoste.glb",
+   "bytes": 4208,
+   "sha256": "71040f58a178f0e6582095ad0da6766b9aa4444dacbe301266da973fb9521d70",
+   "triangles": 70,
+   "meshes": 2,
+   "animated": false
+  }
+ },
+ "modules": {
+  "mod:298a80f647c2ab01d0306cbe": {
+   "kind": "module",
+   "name": "jetta",
+   "category": "vehicles",
+   "heightM": 3,
+   "yawDeg": 0,
+   "hidden": false,
+   "server": "https://mapamedialuna.albertovelasco.com.mx/api/save.php?module=mod%3A298a80f647c2ab01d0306cbe",
+   "backup": "respaldos/datos-servidor:principal/modules/298a80f647c2ab01d0306cbe.glb",
+   "bytes": 697168,
+   "sha256": "298a80f647c2ab01d0306cbef6fd0a85f2573e4c9061b1a833704397012680ff",
+   "normalization": {
+    "offset": [
+     -0.17619119765364766,
+     5.823639565875723e-11,
+     0.25588480104014244
+    ],
+    "scale": 1.911139237887571,
+    "yawDeg": 0,
+    "sourceSize": [
+     1.9557551622034954,
+     1.5697443391492363,
+     4.881807651425634
+    ]
+   }
+  },
+  "mod:3490ffc0f68c62bd83ea36df": {
+   "kind": "module",
+   "name": "f150",
+   "category": "vehicles",
+   "heightM": 3,
+   "yawDeg": 0,
+   "hidden": false,
+   "server": "https://mapamedialuna.albertovelasco.com.mx/api/save.php?module=mod%3A3490ffc0f68c62bd83ea36df",
+   "backup": "respaldos/datos-servidor:principal/modules/3490ffc0f68c62bd83ea36df.glb",
+   "bytes": 465704,
+   "sha256": "3490ffc0f68c62bd83ea36df3f490da470bcf3756e66e9f0251f2b0612d0ed63",
+   "normalization": {
+    "offset": [
+     0.5344548238072804,
+     -0.325917327659085,
+     0.5199511830972949
+    ],
+    "scale": 1.5614215718611866,
+    "yawDeg": 0,
+    "sourceSize": [
+     2.4887780335196563,
+     1.9213260877547975,
+     5.7892355624699645
+    ]
+   }
+  },
+  "mod:5feedec3b0350d925a1e6d73": {
+   "kind": "module",
+   "name": "arco principal",
+   "category": "buildings",
+   "heightM": 3,
+   "yawDeg": 0,
+   "hidden": false,
+   "server": "https://mapamedialuna.albertovelasco.com.mx/api/save.php?module=mod%3A5feedec3b0350d925a1e6d73",
+   "backup": "respaldos/datos-servidor:principal/modules/5feedec3b0350d925a1e6d73.glb",
+   "bytes": 231688,
+   "sha256": "5feedec3b0350d925a1e6d738992983f4aa92df8a4ee985d21b056237553cb23",
+   "normalization": {
+    "offset": [
+     -5.2731355120814065,
+     2.3082643744344743e-11,
+     1.1355537826265303
+    ],
+    "scale": 0.547085395387019,
+    "yawDeg": 0,
+    "sourceSize": [
+     5.600015336380402,
+     5.483604616931404,
+     3.813892670199102
+    ]
+   }
+  },
+  "mod:62594018c6b01307f6b704c2": {
+   "kind": "module",
+   "name": "lavander",
+   "category": "plants",
+   "heightM": 3,
+   "yawDeg": 0,
+   "hidden": false,
+   "server": "https://mapamedialuna.albertovelasco.com.mx/api/save.php?module=mod%3A62594018c6b01307f6b704c2",
+   "backup": "respaldos/datos-servidor:principal/modules/62594018c6b01307f6b704c2.glb",
+   "bytes": 124540,
+   "sha256": "62594018c6b01307f6b704c2482873aca80d8b7177caf0257f2bf9f5925c5761",
+   "normalization": {
+    "offset": [
+     -0.03679540361762845,
+     0.06855784390879274,
+     -0.009236292237170513
+    ],
+    "scale": 3.4813340086238553,
+    "yawDeg": 0,
+    "sourceSize": [
+     0.9197367146004924,
+     0.8617386302401582,
+     0.8724212551589676
+    ]
+   }
+  },
+  "mod:1492d39644c48abd1ffa42bd": {
+   "kind": "module",
+   "name": "washingtonia",
+   "category": "plants",
+   "heightM": 3,
+   "yawDeg": 0,
+   "hidden": false,
+   "server": "https://mapamedialuna.albertovelasco.com.mx/api/save.php?module=mod%3A1492d39644c48abd1ffa42bd",
+   "backup": "respaldos/datos-servidor:principal/modules/1492d39644c48abd1ffa42bd.glb",
+   "bytes": 134992,
+   "sha256": "1492d39644c48abd1ffa42bde71b14478567b9564239f02ed34b3ab93038860b",
+   "normalization": {
+    "offset": [
+     -0.04641716888698433,
+     4.1793526885797183e-10,
+     0.3084875162479602
+    ],
+    "scale": 0.5989168553964973,
+    "yawDeg": 0,
+    "sourceSize": [
+     4.227277018657051,
+     5.009042528973288,
+     3.7825663552450397
+    ]
+   }
+  },
+  "mod:14a919c076d2b03e0121a37d": {
+   "kind": "module",
+   "name": "PORTAL DOS CIRCULOS",
+   "category": "buildings",
+   "heightM": 3,
+   "yawDeg": 0,
+   "hidden": false,
+   "server": "https://mapamedialuna.albertovelasco.com.mx/api/save.php?module=mod%3A14a919c076d2b03e0121a37d",
+   "backup": "respaldos/datos-servidor:principal/modules/14a919c076d2b03e0121a37d.glb",
+   "bytes": 11461080,
+   "sha256": "14a919c076d2b03e0121a37d45d9435c45dd5e214b0bf06f4fdc547ef75d69d6",
+   "normalization": {
+    "offset": [
+     -3.7494032900682885,
+     -4.350955289495464e-12,
+     0.5255354784009492
+    ],
+    "scale": 0.8500961773978477,
+    "yawDeg": 0,
+    "sourceSize": [
+     6.865937417023815,
+     3.5290124573704444,
+     1.2668249846901745
+    ]
+   }
+  },
+  "mod:8483d2dc73446687032030a2": {
+   "kind": "module",
+   "name": "jettacar",
+   "category": "vehicles",
+   "heightM": 3,
+   "yawDeg": 0,
+   "hidden": false,
+   "server": "https://mapamedialuna.albertovelasco.com.mx/api/save.php?module=mod%3A8483d2dc73446687032030a2",
+   "backup": "respaldos/datos-servidor:principal/modules/8483d2dc73446687032030a2.glb",
+   "bytes": 729812,
+   "sha256": "8483d2dc73446687032030a2e2fd44192628e15bd86a607aa79d5201b9bd1647",
+   "normalization": {
+    "offset": [
+     -0.9626393434297553,
+     -1.861537573926619e-11,
+     1.9676336046579996
+    ],
+    "scale": 1.9111391895643364,
+    "yawDeg": 0,
+    "sourceSize": [
+     1.9557552116548464,
+     1.5697443788402876,
+     4.881807774862345
+    ]
+   }
+  },
+  "mod:b5e70eb5c9e5fcc532003dc5": {
+   "kind": "module",
+   "name": "washingtoniatall",
+   "category": "plants",
+   "heightM": 3,
+   "yawDeg": 0,
+   "hidden": false,
+   "server": "https://mapamedialuna.albertovelasco.com.mx/api/save.php?module=mod%3Ab5e70eb5c9e5fcc532003dc5",
+   "backup": "respaldos/datos-servidor:principal/modules/b5e70eb5c9e5fcc532003dc5.glb",
+   "bytes": 1861148,
+   "sha256": "b5e70eb5c9e5fcc532003dc50348e358fd7595fa2f374b1681dcb500cd546a0b",
+   "normalization": {
+    "offset": [
+     -0.15161087343552881,
+     0.05167952823250466,
+     0.6540152834522965
+    ],
+    "scale": 0.14461825010938387,
+    "yawDeg": 0,
+    "sourceSize": [
+     7.916066533423566,
+     20.74426981194221,
+     8.572813519390694
+    ]
+   }
+  },
+  "mod:e08eb2bcd21996658ac79688": {
+   "kind": "module",
+   "name": null,
+   "category": null,
+   "heightM": null,
+   "yawDeg": 0,
+   "hidden": false,
+   "missing": true,
+   "note": "El servidor no tiene este GLB (404). Los ejemplares se conservan con su posición; falta volver a publicar el modelo."
+  }
+ }
+}

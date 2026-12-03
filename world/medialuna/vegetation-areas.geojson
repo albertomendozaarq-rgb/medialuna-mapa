@@ -1,0 +1,11 @@
+{
+ "type": "FeatureCollection",
+ "name": "areas-vegetacion",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "medialuna:local-meters (X este?, Z, ver heightmap.json)"
+  }
+ },
+ "features": []
+}

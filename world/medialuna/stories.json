@@ -1,0 +1,72 @@
+[
+ {
+  "object": "obj-000177",
+  "type": "banos",
+  "title": "",
+  "label": "",
+  "annotation": {
+   "number": "01",
+   "group": "servicios",
+   "icon": "restroom",
+   "color": "#655f89",
+   "opacity": 0.92,
+   "style": "rancho"
+  }
+ },
+ {
+  "object": "obj-001073",
+  "type": "mod:5feedec3b0350d925a1e6d73",
+  "title": "",
+  "label": "Acceso principal",
+  "annotation": {
+   "number": "02",
+   "group": "servicios",
+   "icon": "number",
+   "color": "#655f89",
+   "opacity": 0.92,
+   "style": "rancho"
+  }
+ },
+ {
+  "object": "obj-001199",
+  "type": "mod:14a919c076d2b03e0121a37d",
+  "title": "",
+  "label": "",
+  "annotation": {
+   "number": "03",
+   "group": "servicios",
+   "icon": "number",
+   "color": "#655f89",
+   "opacity": 0.92,
+   "style": "rancho"
+  }
+ },
+ {
+  "object": "obj-001204",
+  "type": "numeroEdificio",
+  "title": "",
+  "label": "01",
+  "annotation": {
+   "number": "04",
+   "group": "servicios",
+   "icon": "number",
+   "color": "#655f89",
+   "opacity": 0.92,
+   "style": "rancho"
+  }
+ },
+ {
+  "object": "obj-001205",
+  "type": "servicioInformacion",
+  "title": "",
+  "label": "Este Acceso de piedra fue creado para sentir que se atravieza un portal, una entrada iconica que apreciar",
+  "annotation": {
+   "number": "05",
+   "group": "servicios",
+   "icon": "info",
+   "color": "#655f89",
+   "opacity": 0.92,
+   "style": "rancho"
+  }
+ }
+]

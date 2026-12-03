@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Horneado de catálogo procedural · Media Luna World Data</title>
+<!-- Herramienta (no se publica). La usa tools/world/export-world.mjs mediante
+     un navegador sin pantalla: ejecuta los MISMOS generadores procedurales del
+     mapa (flora.js, props.js) y exporta cada variante a GLB. -->
+<script type="importmap">{"imports":{"three":"/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+import * as T from 'three';
+import { GLTFExporter } from '/node_modules/three/examples/jsm/exporters/GLTFExporter.js';
+import { SPECIES, createPlant } from '/flora.js?v=20261202-4';
+import { PROPS, createUtility } from '/props.js?v=20261014-2';
+import { SOILS } from '/terrain.js?v=20261202-4';
+import { HEIGHT_GRID } from '/inegi-data.js';
+import { mergeStatic } from '/engine/merge-static.js?v=20261202-4';
+
+const exporter = new GLTFExporter();
+
+function toBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+// Metadatos del catálogo tal como los define el código del mapa.
+globalThis.catalogMeta = () => ({
+  species: Object.fromEntries(Object.entries(SPECIES).map(([k, v]) => [k, { name: v.name, note: v.note, height: v.height, category: v.category || 'vegetation' }])),
+  props: Object.fromEntries(Object.entries(PROPS).map(([k, v]) => [k, { name: v.name, note: v.note, height: v.height, category: v.category || 'ranch' }])),
+  soils: SOILS.map((s, i) => ({ index: i, name: s.name, note: s.note, colorA: s.a, colorB: s.b })),
+  grid: { NX: HEIGHT_GRID.NX, NZ: HEIGHT_GRID.NZ, x0: HEIGHT_GRID.x0, x1: HEIGHT_GRID.x1, z0: HEIGHT_GRID.z0, z1: HEIGHT_GRID.z1 },
+});
+
+// Hornea las variantes de un tipo: un nodo raíz por variante ("variant-<n>").
+// Las piezas con material equivalente se fusionan (mismo algoritmo que el
+// mapa) y se marcan las piezas animadas con su nombre ("motion").
+globalThis.bakeType = async (type, seeds) => {
+  const scene = new T.Scene();
+  const isPlant = !!SPECIES[type];
+  const animated = [];
+  seeds.forEach((seed, n) => {
+    const root = isPlant ? createPlant(type, seed) : createUtility(type, seed);
+    mergeStatic(root);
+    root.name = `variant-${n}`;
+    root.userData = { seed };
+    root.traverse(o => { if (o.name === 'motion') animated.push(n); });
+    scene.add(root);
+  });
+  let triangles = 0, meshes = 0;
+  scene.traverse(o => {
+    if (!o.isMesh) return;
+    meshes++;
+    const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3;
+    triangles += n * (o.isInstancedMesh ? o.count : 1);
+  });
+  const glb = await exporter.parseAsync(scene, { binary: true, onlyVisible: true });
+  return { glb: toBase64(glb), triangles: Math.round(triangles), meshes, animated: animated.length > 0 };
+};
+globalThis.bakeReady = true;
+</script>
+</body>
+</html>

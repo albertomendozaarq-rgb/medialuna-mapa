@@ -1,0 +1,364 @@
+{
+ "format": "medialuna-world",
+ "formatVersion": "1.0.0",
+ "spec": "world/SPEC.md",
+ "generatedAt": "2026-12-03T16:42:28.503Z",
+ "source": {
+  "app": "Media Luna (Three.js r170)",
+  "stateVersion": 4,
+  "stateUpdatedAt": "2026-12-03T07:03:26+00:00",
+  "nextId": 1227
+ },
+ "units": "m",
+ "axes": "right-handed, Y-up",
+ "counts": {
+  "objects": 1026,
+  "proceduralTypes": 54,
+  "moduleTypes": 9,
+  "missingModules": [
+   [
+    "mod:e08eb2bcd21996658ac79688",
+    13
+   ]
+  ],
+  "stories": 5,
+  "lights": 22,
+  "byType": {
+   "lavanda": 138,
+   "maguey": 135,
+   "vid": 134,
+   "eucalipto": 129,
+   "washingtonia": 78,
+   "arbusto": 55,
+   "dolar": 47,
+   "cercaAcero": 38,
+   "cercaPalos": 38,
+   "cerca": 29,
+   "jacaranda": 25,
+   "majagua": 24,
+   "formio": 15,
+   "mod:e08eb2bcd21996658ac79688": 13,
+   "cactus": 12,
+   "piedraS": 9,
+   "luzSendero": 9,
+   "luzCalida": 7,
+   "piedraM": 6,
+   "piedraL": 6,
+   "mod:1492d39644c48abd1ffa42bd": 6,
+   "farol": 5,
+   "pollito": 5,
+   "gallo": 5,
+   "sombrero": 4,
+   "persona": 4,
+   "carruaje": 3,
+   "nopal": 3,
+   "chivoBarba": 3,
+   "oveja": 3,
+   "estanque": 2,
+   "gavilan": 2,
+   "carretaAntigua": 2,
+   "regadera": 2,
+   "barril": 2,
+   "subibaja": 2,
+   "mod:62594018c6b01307f6b704c2": 2,
+   "suv": 1,
+   "bebedero": 1,
+   "burrita": 1,
+   "burrito": 1,
+   "yegua": 1,
+   "ruedaCarreta": 1,
+   "troncos": 1,
+   "columpios": 1,
+   "juegosInfantiles": 1,
+   "arenero": 1,
+   "jarraFlores": 1,
+   "puente": 1,
+   "banos": 1,
+   "caballo": 1,
+   "guayin": 1,
+   "utv": 1,
+   "tractor": 1,
+   "mod:5feedec3b0350d925a1e6d73": 1,
+   "mod:298a80f647c2ab01d0306cbe": 1,
+   "mod:3490ffc0f68c62bd83ea36df": 1,
+   "mod:14a919c076d2b03e0121a37d": 1,
+   "numeroEdificio": 1,
+   "servicioInformacion": 1,
+   "luzPoste": 1
+  }
+ },
+ "files": {
+  "catalog.json": {
+   "bytes": 36448,
+   "sha256": "35748939c76a3cea6c036728748cddc3bb8a74c1a79b6ee2b205a38af0ebb336"
+  },
+  "environment.json": {
+   "bytes": 297,
+   "sha256": "30c1142a4243b242ca5208c91448bf635ca082211cdd46b57a5e6969b3d2a500"
+  },
+  "layers.json": {
+   "bytes": 892,
+   "sha256": "8d32a0c0eff87b042f6859c2d0057f924e687465be3e4813142e1eab54c820fb"
+  },
+  "objects.json": {
+   "bytes": 519569,
+   "sha256": "d9f1a00f9baafb4b4d7e6b17e5a11f7eef3e6fb6b7f96bfbf1b3994c80950300"
+  },
+  "paths.geojson": {
+   "bytes": 193,
+   "sha256": "5e1c4b95baaa230e88a31ea3255fb8fb002233b70fdf9f7da1b806ae320ef2a5"
+  },
+  "procedural/arbusto.glb": {
+   "bytes": 274396,
+   "sha256": "071610f8afc6df95909918049c00953d293feb5ddc549343fd6c8407be498f70"
+  },
+  "procedural/arenero.glb": {
+   "bytes": 3944,
+   "sha256": "dde80b60a71deda68ebe9270f32a3cb2c2a2675382e3759f9bf4a7142b77a95d"
+  },
+  "procedural/banos.glb": {
+   "bytes": 10216,
+   "sha256": "59643f0f5ea632140d5423ccddba22ee0ebfdb5e7e0b7fffbcab449b145ac146"
+  },
+  "procedural/barril.glb": {
+   "bytes": 10224,
+   "sha256": "3c9e2f06974922dbc3f0a5f39f9a07ed61e9f92d093fa9f29d26f026f285fea8"
+  },
+  "procedural/bebedero.glb": {
+   "bytes": 4880,
+   "sha256": "a5581d8f5049ee4be5ecf0411331747df8de90501af8bac131b51c422cded96e"
+  },
+  "procedural/burrita.glb": {
+   "bytes": 50040,
+   "sha256": "fc34d6e860a008e439ef3c72f48840c3b1ee8818a86bc9c26a33db0da47627b4"
+  },
+  "procedural/burrito.glb": {
+   "bytes": 49180,
+   "sha256": "74a3c1d32540f03ab8560856b0fc9dc2a3d98100fa26c93eac74e99b4ad47efb"
+  },
+  "procedural/caballo.glb": {
+   "bytes": 59196,
+   "sha256": "30185bd28b751c5c273015b9dc031afe4de417ed39dbd734e44372974fc55a3c"
+  },
+  "procedural/cactus.glb": {
+   "bytes": 16292,
+   "sha256": "91693dfd1e27ee7e5387d61424e00954ab15196084af36783bc44a7cef4c19f5"
+  },
+  "procedural/carretaAntigua.glb": {
+   "bytes": 38320,
+   "sha256": "ca0d72e95c664239e6614ec28dddbdeb19f8051f3d8e81fc854305abc7977918"
+  },
+  "procedural/carruaje.glb": {
+   "bytes": 36544,
+   "sha256": "9eb6c5bc5d95d0e6e73feb55dc327d526401316fd0679f61d89cdeeddc8e4c15"
+  },
+  "procedural/cerca.glb": {
+   "bytes": 5900,
+   "sha256": "77fef9d8d821b971675175b56e37e87743dc9069f3889618545d34357359fd3a"
+  },
+  "procedural/cercaAcero.glb": {
+   "bytes": 9176,
+   "sha256": "3dcde24fe3ae1686d531aa3708c26779ae1d7665ce77c0d7d767a1db62ab5fdc"
+  },
+  "procedural/cercaPalos.glb": {
+   "bytes": 12932,
+   "sha256": "a6b4002a00934e895ff026694f032d4cb458fad318cbd4a13bfea7050cad31bb"
+  },
+  "procedural/chivoBarba.glb": {
+   "bytes": 16408,
+   "sha256": "7163ee921382dd22cf197907d8eccb97f8dcb2d4f4fa128da8ba266f3c8c89a9"
+  },
+  "procedural/columpios.glb": {
+   "bytes": 7920,
+   "sha256": "11a4cb6dafd4d84fec9fe38ae6b69ddb54c63a7ef38d253b71ff76422eadea9b"
+  },
+  "procedural/dolar.glb": {
+   "bytes": 1701756,
+   "sha256": "5a348e2fd4592c265b0e1260e6ee36d8791bc4aa252fc47eed2824d7e6eae63b"
+  },
+  "procedural/estanque.glb": {
+   "bytes": 78580,
+   "sha256": "f998967e329a0252ef109473762cde3245fc477ebb650904bfbf476a3c08ded6"
+  },
+  "procedural/eucalipto.glb": {
+   "bytes": 2312468,
+   "sha256": "f5b87000db991b608824ca8c04f7a0884ad348fbababdaffa0c4e0617a490200"
+  },
+  "procedural/farol.glb": {
+   "bytes": 3964,
+   "sha256": "c5b342d231a074ce8a63f54058c5570aa4a608fe75919275fefdbdbfb00cb65f"
+  },
+  "procedural/formio.glb": {
+   "bytes": 45068,
+   "sha256": "fba41d6341f60237bce2f9ec6c05b9096e0667c23d51bf56b81608120b307120"
+  },
+  "procedural/gallo.glb": {
+   "bytes": 21120,
+   "sha256": "78b4cb9a4305ab98a22c96347df5761dc280997ea683a4657c920b55051255bc"
+  },
+  "procedural/gavilan.glb": {
+   "bytes": 56904,
+   "sha256": "8b32692d24452fda1b076d05b356bdfad035ce639b0837914207f72ee2008b7b"
+  },
+  "procedural/guayin.glb": {
+   "bytes": 21904,
+   "sha256": "993e61ad6a5e2f16b45e501b94cbbac8af82876dfbad7c6d25099b5e97940ce7"
+  },
+  "procedural/jacaranda.glb": {
+   "bytes": 2291004,
+   "sha256": "17f3f942a24fe3f9c2762b172daf8925646aa7df4f51adcfa2c902143fe4b2d2"
+  },
+  "procedural/jarraFlores.glb": {
+   "bytes": 37500,
+   "sha256": "9df42d092cfe6b3d98b552186a05b5a74622b927bbaf59aedb717d5cbaac3e58"
+  },
+  "procedural/juegosInfantiles.glb": {
+   "bytes": 14232,
+   "sha256": "b4a8084270b7cb409594b72ed4f53c68150f8ad79441047b4bc7326711909944"
+  },
+  "procedural/lavanda.glb": {
+   "bytes": 435504,
+   "sha256": "f158024d4e0567f7e8098b1ea2d5a4565bb3f0e2153fbbd4f970ce6d812a45ea"
+  },
+  "procedural/luzCalida.glb": {
+   "bytes": 5552,
+   "sha256": "c84ac49f2d7953be44334aed69d0b3c763188e635e5cc6b40c1c6229295ffa48"
+  },
+  "procedural/luzPoste.glb": {
+   "bytes": 4208,
+   "sha256": "71040f58a178f0e6582095ad0da6766b9aa4444dacbe301266da973fb9521d70"
+  },
+  "procedural/luzSendero.glb": {
+   "bytes": 4768,
+   "sha256": "e3470634cbf6d29ccba668a922c054d08572857612ac05514e8ab1ac3b87b4cb"
+  },
+  "procedural/maguey.glb": {
+   "bytes": 29160,
+   "sha256": "a99e676f7f4fc0f5bbb7f5592b6880a2a5e10d975029b635fa04f834855e19b1"
+  },
+  "procedural/majagua.glb": {
+   "bytes": 1784636,
+   "sha256": "78e1841fdf2d2ad15bda09d95781e4b73a665bbe5f4d1f65aeab755e3862fbbe"
+  },
+  "procedural/nopal.glb": {
+   "bytes": 10912,
+   "sha256": "048975f77c96919e4c985dc43a6119f82762edfcb18ad2a1bc7c2d7dc1b37b5f"
+  },
+  "procedural/numeroEdificio.glb": {
+   "bytes": 2044,
+   "sha256": "b347a86296c28f519b288683e42156d3d846d72332cdba9655c71872ccf12eb7"
+  },
+  "procedural/oveja.glb": {
+   "bytes": 100840,
+   "sha256": "3d557ba74881a60d819680116493fc0238efc8a9c012f8f50262f5c11095dac6"
+  },
+  "procedural/persona.glb": {
+   "bytes": 32384,
+   "sha256": "fbcf115ba2e26ecda7da53cc08f25adc7f1135df980611a637ccea57b2a1dfb4"
+  },
+  "procedural/piedraL.glb": {
+   "bytes": 9828,
+   "sha256": "e84632ede17afb6baf368887a3a4039f788b537d4b02ab736245a98d20ec4dcb"
+  },
+  "procedural/piedraM.glb": {
+   "bytes": 9872,
+   "sha256": "a376c5c099a45d700576c950439901fd972b9594d39a4f1e70b8a8fa53222d4c"
+  },
+  "procedural/piedraS.glb": {
+   "bytes": 9884,
+   "sha256": "a4a3b8c9f931d50b1f160d017efaf21fc23888171e60d242fe0133eb314ceac4"
+  },
+  "procedural/pollito.glb": {
+   "bytes": 16356,
+   "sha256": "d549a6b3ee1afa37a88642e4b80d2ded5743914748dbf255dac298f976c64364"
+  },
+  "procedural/puente.glb": {
+   "bytes": 7528,
+   "sha256": "efc0f3823cf5ef2dc4512e3d8f4b5cb859e6278e8d098a58a5ef951ec6cc2686"
+  },
+  "procedural/regadera.glb": {
+   "bytes": 5840,
+   "sha256": "593b407f0ebeb666a83c55a0abaa3f69b37ef65570d26eace70e19ad541c864a"
+  },
+  "procedural/ruedaCarreta.glb": {
+   "bytes": 11916,
+   "sha256": "6f408b9f9327b98ca0ffa017a76a98f1b612196b9595ac7600cdfcdd0b3270b4"
+  },
+  "procedural/servicioInformacion.glb": {
+   "bytes": 2044,
+   "sha256": "b347a86296c28f519b288683e42156d3d846d72332cdba9655c71872ccf12eb7"
+  },
+  "procedural/sombrero.glb": {
+   "bytes": 37632,
+   "sha256": "d437bf3b9d9265e00148f40ca3b47f98a677221533ff101763dd3d1389f3a58b"
+  },
+  "procedural/subibaja.glb": {
+   "bytes": 5816,
+   "sha256": "b749a9fd803ba4668f22ebc979d01cbf6255c189b6c88c0226e46d6d4f4779c3"
+  },
+  "procedural/suv.glb": {
+   "bytes": 20332,
+   "sha256": "aa39cb7637721d6e656b3fbd36889f1923d3f82e3518e7601937d9b4460b2e62"
+  },
+  "procedural/tractor.glb": {
+   "bytes": 7312,
+   "sha256": "7fdaa98bd0713436dc0bccddd970075f7b5115c27921b688767b13db6590f463"
+  },
+  "procedural/troncos.glb": {
+   "bytes": 7336,
+   "sha256": "663d498caff5084e8e2b840d5df0acaf6dcfd5f93509261253c848e2e1032695"
+  },
+  "procedural/utv.glb": {
+   "bytes": 12356,
+   "sha256": "8741e2b06b39b2ce4b53047f09f7f4fde6c2b1a7f4b5d3ad6b53459849469b89"
+  },
+  "procedural/vid.glb": {
+   "bytes": 517132,
+   "sha256": "4fe1e7a41f7acd930b0785d239c8e1cce40ce41f267b5e5eed48c7a828b3afa1"
+  },
+  "procedural/washingtonia.glb": {
+   "bytes": 99152,
+   "sha256": "3895b902cf383f62b8b0531d22b868adb8bc1adf22001ddafdb9e4eae85067d0"
+  },
+  "procedural/yegua.glb": {
+   "bytes": 59196,
+   "sha256": "bcce4ad02bae650b333d5ee357acb73e6c145c2b53fa616721a5ca8e5538d499"
+  },
+  "routes.geojson": {
+   "bytes": 190,
+   "sha256": "5938e584f0a8cba178f7d77079c955703223dddb2087ab33cb4939202645c959"
+  },
+  "stories.json": {
+   "bytes": 1359,
+   "sha256": "3f8d1a10c840b948d74b650c2270bcbc436dd26eea5197a7c8abe34458d21284"
+  },
+  "terrain/albedo.png": {
+   "bytes": 745149,
+   "sha256": "0e731c3cdcb95b96644520714de65cdddfd3b52b9c72fc225e0a4acd913c9d94"
+  },
+  "terrain/heightmap.json": {
+   "bytes": 35451,
+   "sha256": "c28fa92e59342125fee3424c722fa43980b22741b6681f0a7ff8d615dd2fb5f2"
+  },
+  "terrain/masks/a.png": {
+   "bytes": 829610,
+   "sha256": "11b6d88889fb15c2d9ac04e72e5e7ce0e355f2bc4090c21f2a927003dde45e57"
+  },
+  "terrain/masks/b.png": {
+   "bytes": 242012,
+   "sha256": "22b23bc4d466db5525800c0b7d4a5de5137bad039a9ecee635f20afc4b529127"
+  },
+  "terrain/masks/c.png": {
+   "bytes": 178381,
+   "sha256": "2e77b055adbab5f6ece7627e292ed23ef6bfceef2f0ec1712bf40234fa690e60"
+  },
+  "terrain/soils.json": {
+   "bytes": 2671,
+   "sha256": "d141c6067d18ab5e3fc3eec58dcee94ddc653228560cc081d5359badf204727f"
+  },
+  "vegetation-areas.geojson": {
+   "bytes": 201,
+   "sha256": "ee1edffadb57358e946130533aabc86c9c31a592ad580561ea1507d6083a5d6c"
+  }
+ }
+}

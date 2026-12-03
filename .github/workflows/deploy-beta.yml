@@ -1,0 +1,60 @@
+name: Publicar sitio de pruebas (beta)
+
+# Publica las ramas de evolución en https://mapamedialuna.albertovelasco.com.mx/beta/
+# El sitio principal no se toca. El archivo STAGING hace que la beta lea (sin
+# modificarlos) los datos del sitio principal mientras no tenga datos propios.
+on:
+  push:
+    branches:
+      - 'evolucion/**'
+  workflow_dispatch:
+
+concurrency:
+  group: beta-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Desplegar beta por FTPS
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el proyecto
+        uses: actions/checkout@v6
+
+      - name: Marcar como sitio de pruebas
+        run: |
+          echo "Rama: ${GITHUB_REF_NAME} · ${GITHUB_SHA}" > STAGING
+          # Que los buscadores no indexen la beta
+          printf '\n<IfModule mod_headers.c>\n  Header set X-Robots-Tag "noindex, nofollow"\n</IfModule>\n' >> .htaccess
+
+      - name: Sincronizar archivos con la carpeta beta/
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          local-dir: ./
+          server-dir: ./beta/
+          state-name: .ftp-deploy-beta-state.json
+          log-level: minimal
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/node_modules/**
+            outputs/**
+            docs/**
+            tools/**
+            package.json
+            package-lock.json
+            .cpanel.yml
+            api/config.php
+            data/state.json
+            data/state.backup.json
+            data/project-state.json
+            data/project-state.backup.json
+            data/masks/**
+            media_luna_etapa1_territorio_7.html

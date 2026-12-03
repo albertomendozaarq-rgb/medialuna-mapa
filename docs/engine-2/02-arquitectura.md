@@ -35,7 +35,7 @@ index.html                  modo visitante (carga sólo lo necesario)
 
 Hoy `index.html` sirve ambos modos y separa por la clase `design-mode`. **Se conserva así** hasta la Fase 07: el siguiente paso seguro es que el visitante no descargue el código de edición (catálogo, inspector, taller de módulos), lo cual reduce la carga inicial sin cambiar lo que ve.
 
-## Formato de proyecto (propuesta, requiere tu aprobación)
+## Formato de proyecto v5 (aprobado e implementado el 2 dic 2026)
 
 El avance actual vive en un JSON de 16.8 MB con las máscaras dentro. Propuesta para la versión 5 del formato, **compatible hacia atrás** (se seguirán leyendo los proyectos v2–v4):
 
@@ -46,7 +46,16 @@ data/project/
   vegetation.bin    instancias de pinceles: posición/rotación/escala/especie (Fase 04)
 ```
 
-Beneficios esperados: lectura en milisegundos, sin base64, máscara vacía = archivo inexistente, y la vegetación masiva no infla el JSON. Riesgo: toca el guardado compartido (`api/save.php`) — por eso se presenta antes de hacerlo.
+Implementación real (`engine/io/project-v5.js` + `api/save.php`):
+
+- `data/project-state.json` guarda objetos, cámara, ambiente y `masks: {rev, a, b, c}`.
+- Cada máscara no vacía se guarda como `data/masks/<rev>-<a|b|c>.mask` (gzip). Se sirve con `save.php?mask=a&rev=…` y caché permanente (la revisión cambia en cada publicación).
+- Se conservan las máscaras del estado actual y del respaldo (`project-state.backup.json`); las demás se borran al publicar.
+- Los avances v2–v4 se siguen leyendo; la primera publicación desde la versión nueva los convierte a v5.
+
+Medido con el avance actual: **16.8 MB → 17.8 KB de JSON + 481 KB de máscaras** (la vacía no se descarga). Las máscaras recuperadas son idénticas byte por byte (SHA-256).
+
+**Precaución:** una vez que el sitio principal guarde en v5, volver a publicar una versión anterior del código (que sólo entiende v2–v4) no podría leer el avance. Antes de regresar a una versión vieja, restaurar `project-state.backup.json` si es v4.
 
 ## Decisiones que se mantienen
 

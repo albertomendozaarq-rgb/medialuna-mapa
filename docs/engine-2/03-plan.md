@@ -18,7 +18,7 @@ Cada fase termina con mediciones comparables (`tools/bench`) y commits identific
 **Fase 02 (continuación)**
 1. Prototipos compartidos por especie: cada especie construye N variantes una sola vez (geometría + materiales compartidos) y los ejemplares las reutilizan. Es el cambio que más reduce draw calls (hoy 106 elementos = 1 236 mallas). Conserva semillas y formas guardadas.
 2. Cargar sólo el código de edición en modo diseño.
-3. Formato de proyecto v5 con máscaras binarias (**requiere aprobación**, ver `02-arquitectura.md`).
+3. ~~Formato de proyecto v5 con máscaras binarias~~ **Hecho** (ver `02-arquitectura.md`).
 
 **Fase 03**
 4. Paso de atlas de texturas para modelos de SketchUp (1 716 texturas → decenas).
@@ -37,8 +37,8 @@ Cada fase termina con mediciones comparables (`tools/bench`) y commits identific
 
 | Tema | Riesgo | Propuesta |
 |---|---|---|
-| Publicar la rama | El flujo `deploy.yml` sube **todo** el repo a la carpeta de producción. | Crear un subdominio de pruebas (p. ej. `beta.mapamedialuna…`) y un flujo separado que publique ahí. Excluir `outputs/`, `tools/`, `docs/` y `node_modules/` del despliegue. |
+| Publicar la rama | El flujo `deploy.yml` sube **todo** el repo a la carpeta de producción. | **Hecho:** sitio de pruebas en `https://mapamedialuna.albertovelasco.com.mx/beta/`, publicado automáticamente por `deploy-beta.yml` en cada envío a una rama `evolucion/…`. La beta lee los datos del sitio principal sin modificarlos y guarda en `beta/data/`. |
 | Archivos pesados en Git | 170 MB de GLB ya están en el historial. Reescribir el historial para pasarlos a LFS es irreversible y obliga a reclonar. | No reescribir. A partir de ahora: maestros fuera de Git (almacenamiento de objetos o Drive), y sólo versiones optimizadas pequeñas en Git. Ver `05-recursos-pesados.md`. |
-| Formato v5 | Toca el guardado compartido. | Lectura retrocompatible y migración probada en local antes de activar escritura. |
+| Formato v5 | Toca el guardado compartido. | Hecho y probado en local (ida y vuelta idéntica). Se valida en la beta antes de pasarlo al sitio principal. |
 | Calidad Planet Zoo en móviles | Un juego nativo usa GPU dedicada; un navegador móvil no. | Esa calidad es la referencia de ULTRA/HIGH; MOBILE prioriza fluidez con el mismo lenguaje visual. |
 | Metas de rendimiento | No se pueden declarar cumplidas sin equipo real. | Medir con el PERFORMANCE LAB en tu PC, una laptop y un teléfono, y guardar los informes JSON en `docs/engine-2/mediciones/`. |

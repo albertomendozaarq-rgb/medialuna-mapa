@@ -12,9 +12,23 @@
 
 header('Content-Type: application/json; charset=utf-8');
 
+// Sitio de pruebas (carpeta /beta/ con un archivo STAGING en su raíz): si
+// todavía no tiene datos propios, LEE los del sitio principal para mostrar
+// el mapa real. Nunca escribe en ellos: lo que se guarda en pruebas queda en
+// beta/data/. También usa la clave de administrador del sitio principal si
+// la carpeta de pruebas no tiene su propio api/config.php.
+$IS_STAGING = file_exists(__DIR__ . '/../STAGING');
+function ml_read_path($relative) {
+    global $IS_STAGING;
+    $local = __DIR__ . '/../' . $relative;
+    if (file_exists($local) || !$IS_STAGING) return $local;
+    $parent = __DIR__ . '/../../' . $relative;
+    return file_exists($parent) ? $parent : $local;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if (isset($_GET['modules'])) {
-        $manifestPath = __DIR__ . '/../data/modules.json';
+        $manifestPath = ml_read_path('data/modules.json');
         header('Cache-Control: no-store, max-age=0');
         if (!file_exists($manifestPath)) { echo json_encode(['version' => 1, 'modules' => []]); exit; }
         readfile($manifestPath);
@@ -23,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if (isset($_GET['module'])) {
         $id = (string)$_GET['module'];
         if (!preg_match('/^mod:[a-z0-9_-]{1,80}$/', $id)) { http_response_code(400); echo json_encode(['ok' => false, 'error' => 'Identificador de módulo inválido']); exit; }
-        $file = __DIR__ . '/../data/modules/' . substr($id, 4) . '.glb';
+        $file = ml_read_path('data/modules/' . substr($id, 4) . '.glb');
         if (!file_exists($file)) { http_response_code(404); echo json_encode(['ok' => false, 'error' => 'Módulo no encontrado']); exit; }
         header('Content-Type: model/gltf-binary');
         header('Content-Length: ' . filesize($file));
@@ -31,9 +45,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         readfile($file);
         exit;
     }
+    // Formato v5: cada máscara de suelo es un binario aparte. La revisión va
+    // en la URL, así que el navegador puede guardarla en caché sin riesgo.
+    if (isset($_GET['mask'])) {
+        $k = (string)$_GET['mask'];
+        $rev = (string)($_GET['rev'] ?? '');
+        if (!in_array($k, ['a', 'b', 'c'], true) || !preg_match('/^[0-9a-f]{8,40}$/', $rev)) { http_response_code(400); echo json_encode(['ok' => false, 'error' => 'Máscara inválida']); exit; }
+        $file = ml_read_path('data/masks/' . $rev . '-' . $k . '.mask');
+        if (!file_exists($file)) { http_response_code(404); echo json_encode(['ok' => false, 'error' => 'Máscara no encontrada']); exit; }
+        header('Content-Type: application/octet-stream');
+        header('Content-Length: ' . filesize($file));
+        header('Cache-Control: public, max-age=31536000, immutable');
+        readfile($file);
+        exit;
+    }
     $state = __DIR__ . '/../data/project-state.json';
     $seed = __DIR__ . '/../data/project-seed.json';
-    $source = file_exists($state) ? $state : $seed;
+    $parentState = $IS_STAGING ? __DIR__ . '/../../data/project-state.json' : null;
+    $source = file_exists($state) ? $state : ($parentState && file_exists($parentState) ? $parentState : $seed);
     if (!file_exists($source)) { http_response_code(404); echo json_encode(['ok' => false, 'error' => 'Todavía no hay un avance publicado']); exit; }
     header('Cache-Control: no-store, max-age=0');
     header('Vary: Accept-Encoding');
@@ -58,6 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $configPath = __DIR__ . '/config.php';
+if (!file_exists($configPath) && $IS_STAGING && file_exists(__DIR__ . '/../../api/config.php')) $configPath = __DIR__ . '/../../api/config.php';
 if (!file_exists($configPath)) {
     http_response_code(500);
     echo json_encode(['ok' => false, 'error' => 'Falta configurar api/config.php en el servidor']);
@@ -129,8 +159,9 @@ if (isset($_GET['module'])) {
     if (!file_exists($target) && !move_uploaded_file($tmp, $target)) { http_response_code(500); echo json_encode(['ok' => false, 'error' => 'No se pudo guardar el GLB en el servidor']); exit; }
     $manifestPath = $dataDir . '/modules.json';
     $manifest = ['version' => 1, 'modules' => []];
-    if (file_exists($manifestPath)) {
-        $existing = json_decode((string)file_get_contents($manifestPath), true);
+    $manifestSource = file_exists($manifestPath) ? $manifestPath : ml_read_path('data/modules.json');
+    if (file_exists($manifestSource)) {
+        $existing = json_decode((string)file_get_contents($manifestSource), true);
         if (is_array($existing) && isset($existing['modules']) && is_array($existing['modules'])) $manifest = $existing;
     }
     $record = ['id' => $meta['id'], 'name' => trim($meta['name']), 'category' => $meta['category'], 'height' => (float)$meta['height'], 'yaw' => (float)($meta['yaw'] ?? 0)];
@@ -175,6 +206,71 @@ $data = json_decode($raw, true);
 if (!is_array($data)) {
     http_response_code(400);
     echo json_encode(['ok' => false, 'error' => 'JSON inválido']);
+    exit;
+}
+
+// ---------------------------------------------------------------------
+// Formato v5: el JSON llega sin máscaras y cada máscara no vacía llega como
+// archivo binario (mask_a, mask_b, mask_c), comprimido con gzip o sin
+// comprimir. Se guardan en data/masks/<revisión>-<k>.mask y el JSON sólo
+// guarda la referencia. Se conservan las máscaras del respaldo anterior.
+// ---------------------------------------------------------------------
+if (($data['version'] ?? null) === 5) {
+    $MASK_BYTES = 1024 * 1024 * 4; // RES 1024 × RGBA
+    foreach (['masks', 'objects', 'camera', 'target', 'nextId'] as $key) {
+        if (!array_key_exists($key, $data)) { http_response_code(400); echo json_encode(['ok' => false, 'error' => "Falta el campo '$key'"]); exit; }
+    }
+    if (!is_array($data['masks'])) { http_response_code(400); echo json_encode(['ok' => false, 'error' => 'Referencia de máscaras inválida']); exit; }
+    $dataDir = realpath(__DIR__ . '/../data');
+    if ($dataDir === false) { http_response_code(500); echo json_encode(['ok' => false, 'error' => 'No existe la carpeta data/ en el servidor']); exit; }
+    $maskDir = $dataDir . '/masks';
+    if (!is_dir($maskDir) && !mkdir($maskDir, 0755, true)) { http_response_code(500); echo json_encode(['ok' => false, 'error' => 'No se pudo crear data/masks/']); exit; }
+    $rev = date('YmdHis') . bin2hex(random_bytes(4));
+    $refs = ['rev' => $rev];
+    $written = [];
+    foreach (['a', 'b', 'c'] as $k) {
+        $spec = $data['masks'][$k] ?? null;
+        if ($spec === null) { $refs[$k] = null; continue; }
+        $encoding = is_array($spec) ? ($spec['encoding'] ?? '') : '';
+        $upload = $_FILES['mask_' . $k] ?? null;
+        if (!in_array($encoding, ['gzip', 'raw'], true) || !$upload || $upload['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($upload['tmp_name'])) {
+            foreach ($written as $f) @unlink($f);
+            http_response_code(400); echo json_encode(['ok' => false, 'error' => "Falta o es inválida la máscara $k"]); exit;
+        }
+        $bin = file_get_contents($upload['tmp_name']);
+        $plain = $encoding === 'gzip' ? @gzdecode($bin, $MASK_BYTES + 1) : $bin;
+        if ($plain === false || strlen($plain) !== $MASK_BYTES) {
+            foreach ($written as $f) @unlink($f);
+            http_response_code(400); echo json_encode(['ok' => false, 'error' => "La máscara $k no tiene el tamaño esperado"]); exit;
+        }
+        $target = $maskDir . '/' . $rev . '-' . $k . '.mask';
+        if (!move_uploaded_file($upload['tmp_name'], $target)) {
+            foreach ($written as $f) @unlink($f);
+            http_response_code(500); echo json_encode(['ok' => false, 'error' => 'No se pudo guardar una máscara (revisa permisos de data/)']); exit;
+        }
+        $written[] = $target;
+        $refs[$k] = ['encoding' => $encoding, 'length' => $MASK_BYTES, 'bytes' => strlen($bin)];
+    }
+    $data['masks'] = $refs;
+    unset($data['a'], $data['b'], $data['c']);
+    $statePath = $dataDir . '/project-state.json';
+    $backupPath = $dataDir . '/project-state.backup.json';
+    if (file_exists($statePath)) @copy($statePath, $backupPath);
+    $data['updatedAt'] = date('c');
+    $tmpPath = $statePath . '.tmp';
+    if (file_put_contents($tmpPath, json_encode($data, JSON_UNESCAPED_UNICODE)) === false || !rename($tmpPath, $statePath)) {
+        foreach ($written as $f) @unlink($f);
+        http_response_code(500); echo json_encode(['ok' => false, 'error' => 'No se pudo escribir en el servidor (revisa permisos de data/)']); exit;
+    }
+    // Limpieza: se conservan las máscaras del estado actual y del respaldo.
+    $keep = [$rev => true];
+    $backup = file_exists($backupPath) ? json_decode((string)file_get_contents($backupPath), true) : null;
+    if (is_array($backup) && isset($backup['masks']['rev'])) $keep[(string)$backup['masks']['rev']] = true;
+    foreach (glob($maskDir . '/*.mask') ?: [] as $f) {
+        $fileRev = explode('-', basename($f))[0];
+        if (!isset($keep[$fileRev])) @unlink($f);
+    }
+    echo json_encode(['ok' => true, 'updatedAt' => $data['updatedAt'], 'format' => 5, 'rev' => $rev]);
     exit;
 }
 

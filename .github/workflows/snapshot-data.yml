@@ -1,0 +1,54 @@
+name: Respaldo de datos del rancho (servidor)
+
+# Descarga del servidor TODO lo que no vive en Git: avance publicado
+# (objetos, máscaras de suelo, cámara, ambiente), catálogo de módulos y
+# cada modelo GLB publicado. Lo guarda como artefacto de GitHub con su
+# manifiesto SHA-256. Se ejecuta en cada envío a ramas migration/** y a mano.
+on:
+  push:
+    branches: ['migration/**']
+  workflow_dispatch:
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar datos del sitio principal y de la beta
+        run: |
+          set -euo pipefail
+          BASE=https://mapamedialuna.albertovelasco.com.mx
+          mkdir -p snap/principal/modules snap/principal/masks snap/beta
+          curl -fsS "$BASE/api/save.php" -o snap/principal/project-state.json
+          curl -fsS "$BASE/api/save.php?modules=1" -o snap/principal/modules.json
+          curl -fsS "$BASE/catalogo/manifest.json" -o snap/principal/catalogo-manifest.json || true
+          python3 - <<'PY'
+          import json, urllib.request, urllib.parse, os
+          base = "https://mapamedialuna.albertovelasco.com.mx"
+          state = json.load(open("snap/principal/project-state.json"))
+          mods = json.load(open("snap/principal/modules.json")).get("modules", [])
+          ids = {m["id"] for m in mods} | {o["type"] for o in state.get("objects", []) if str(o.get("type","")).startswith("mod:")}
+          missing = []
+          for i in sorted(ids):
+              url = f"{base}/api/save.php?module={urllib.parse.quote(i)}"
+              try:
+                  data = urllib.request.urlopen(url, timeout=120).read()
+                  open(f"snap/principal/modules/{i[4:]}.glb", "wb").write(data)
+              except Exception as e:
+                  missing.append([i, str(e)])
+          if state.get("version") == 5:
+              rev = state["masks"]["rev"]
+              for k in "abc":
+                  if state["masks"].get(k):
+                      data = urllib.request.urlopen(f"{base}/api/save.php?mask={k}&rev={rev}", timeout=120).read()
+                      open(f"snap/principal/masks/{k}.mask", "wb").write(data)
+          json.dump({"missingModules": missing}, open("snap/principal/descarga.json", "w"), indent=1)
+          PY
+          curl -fsS "$BASE/beta/api/save.php" -o snap/beta/project-state.json || true
+          cd snap && find . -type f -exec sha256sum {} \; | sort -k2 > MANIFEST.sha256 && cat MANIFEST.sha256 | wc -l
+
+      - name: Guardar como artefacto (90 días)
+        uses: actions/upload-artifact@v4
+        with:
+          name: datos-rancho-${{ github.run_number }}
+          path: snap/
+          retention-days: 90

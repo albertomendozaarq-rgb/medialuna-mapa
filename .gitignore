@@ -2,3 +2,4 @@
 # Copia api/config.example.php a api/config.php en el servidor con tu propia clave.
 api/config.php
 .DS_Store
+node_modules/

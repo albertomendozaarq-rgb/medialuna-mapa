@@ -1,6 +1,6 @@
 import * as T from 'three';import {OrbitControls} from 'orbit';import {createPlant,SPECIES,disposePlant} from './flora.js?v=20261008-1';import {Terrain,WIDTH,DEPTH,CENTER_X,CENTER_Z,X0,X1,Z0,Z1,RES,heightAt,SOILS} from './terrain.js?v=20261202-1';
 import {PROPS,createUtility,animateWater,animateProps} from './props.js?v=20261014-2';import {GestureIntent} from './gestures.js?v=20261007-2';
-import {allModules,getModule,forgetModule,instance,loadModules,prepare,register,hideModule,ensureRefs,metadata,modulePackage,fromPackage,releaseInstance,publishModule,CATEGORIES,CATEGORY_TARGETS} from './modules.js?v=20261014-1';
+import {allModules,getModule,forgetModule,instance,loadModules,prepare,register,hideModule,ensureRefs,metadata,modulePackage,fromPackage,releaseInstance,publishModule,CATEGORIES,CATEGORY_TARGETS} from './modules.js?v=20261202-1';
 import {StreamingGrid,AdaptiveResolution} from './world.js?v=20261202-1';
 import {installEngine} from './engine/index.js?v=20261202-1';import {EnvironmentLighting,FIXTURE_TYPES,lightDefaults,validLight} from './lighting.js?v=20261013-2';
 Object.assign(SPECIES,PROPS);

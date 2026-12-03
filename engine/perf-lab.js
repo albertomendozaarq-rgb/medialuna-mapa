@@ -224,6 +224,9 @@ export function mountQualitySelect(quality) {
    ${ORDER.map(id => `<option value="${id}">${PROFILES[id].label} — ${PROFILES[id].note}</option>`).join('')}</select>
    <small id="qualityReason">Recomendado: ${PROFILES[rec.id].label} · ${rec.reason}</small></label>`);
   const sel = panel.querySelector('#qualitySelect');
-  sel.value = quality.manual || 'auto';
+  const sync = () => { sel.value = quality.manual || 'auto'; };
+  sync();
+  const prev = quality.onchange;
+  quality.onchange = id => { prev?.(id); sync(); }; // también si el perfil cambia desde otro lugar
   sel.onchange = () => quality.choose(sel.value);
 }

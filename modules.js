@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {GLTFLoader} from './GLTFLoader.js';
+import {MeshoptDecoder} from './meshopt_decoder.module.js';
 export const MAX_BYTES=80*1024*1024;
 export const CATEGORIES={decor:'Decoración',buildings:'Edificios',animals:'Animales',people:'Personas',vehicles:'Autos',ranch:'Corrales',plants:'Vegetación'};
 export const CATEGORY_TARGETS={decor:'decorationsCards',buildings:'buildingsCards',animals:'animalsCards',people:'peopleCards',vehicles:'vehiclesCards',ranch:'ranchCards',plants:'plantCards'};
@@ -17,9 +18,9 @@ export function inspectGLB(buffer){
  const len=v.getUint32(12,true);if(len+20>buffer.byteLength)throw Error('GLB incompleto');const j=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,len)).trim());
  for(const resource of [...(j.buffers||[]),...(j.images||[])])if(resource.uri&&!/^data:(image\/|application\/octet-stream)/.test(resource.uri))throw Error('El GLB debe incluir sus texturas y recursos, sin archivos externos');
  if(j.skins?.length)throw Error('Exporta este módulo estático sin esqueleto o rig');
- const unsupported=(j.extensionsRequired||[]).filter(k=>['KHR_draco_mesh_compression','EXT_meshopt_compression','KHR_texture_basisu'].includes(k));if(unsupported.length)throw Error('Exporta GLB sin compresión Draco, Meshopt o KTX2');return j;
+ const unsupported=(j.extensionsRequired||[]).filter(k=>['KHR_draco_mesh_compression','KHR_texture_basisu'].includes(k));if(unsupported.length)throw Error('Draco y KTX2 todavía no se cargan en el mapa: procesa el GLB con tools/glb (compresión Meshopt)');return j;
 }
-export async function parseModel(buffer){inspectGLB(buffer);const manager=new T.LoadingManager();manager.setURLModifier(url=>{if(!url.startsWith('blob:')&&!url.startsWith('data:'))throw Error('Recurso externo no permitido');return url});const gltf=await new GLTFLoader(manager).parseAsync(buffer,'');const root=gltf.scene;
+export async function parseModel(buffer){inspectGLB(buffer);const manager=new T.LoadingManager();manager.setURLModifier(url=>{if(!url.startsWith('blob:')&&!url.startsWith('data:'))throw Error('Recurso externo no permitido');return url});const gltf=await new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder).parseAsync(buffer,'');const root=gltf.scene;
  const bounds=new T.Box3().setFromObject(root),size=bounds.getSize(new T.Vector3());if(!size.toArray().every(Number.isFinite)||size.y<.00001)throw Error('El modelo no tiene un volumen válido');root.traverse(o=>{if(o.isLight||o.isCamera)o.visible=false;if(o.isMesh){o.castShadow=o.receiveShadow=true}});return root;
 }
 export function instance(item){

@@ -104,5 +104,26 @@ El sitio estático se sirve sin compilación. Para ejecutar el verificador
 de datos, instala las dependencias con `npm ci` y ejecuta
 `npm run world:verify -- <carpeta-respaldo>`.
 
-Quedan pendientes las miniaturas, la vista previa orbital, la importación
-validada de edificios y la edición persistente de materiales por superficie.
+### Miniaturas y vista previa orbital
+
+Cada ficha del catálogo muestra una miniatura WebP de 320 × 200 renderizada
+desde su GLB. Las miniaturas se cargan conforme se recorren las fichas.
+El botón **Vista 3D** abre un visor PlayCanvas independiente para girar y
+acercar el modelo. La vista pide el GLB al abrirse y redibuja al interactuar
+o cambiar de tamaño. Los modelos procedurales muestran la primera variante.
+Las dos etiquetas virtuales disponibles muestran su texto de catálogo:
+ambas usan geometría transparente como anclaje.
+
+Se reutiliza el motor MIT vendorizado y el decodificador Meshopt del mapa.
+La vista está en `pc/model-preview.html` y `pc/model-preview.js`. Las
+miniaturas viven en `pc/thumbnails/` y su nombre incorpora el hash del GLB.
+Para regenerarlas desde la raíz, instala las dependencias con `npm ci` y
+ejecuta `npm run world:thumbnails -- <carpeta-respaldo> <ruta-a-Chrome>`.
+El generador verifica los hashes contra el catálogo y crea los WebP con
+Playwright y Sharp, dependencias de desarrollo existentes. Para comprobar
+la integración, abre la biblioteca en el editor, selecciona **Vista 3D**,
+gira y acerca el modelo y cierra el diálogo. La ficha sigue disponible para
+colocarlo en el terreno.
+
+Quedan pendientes la importación validada de edificios y la edición
+persistente de materiales por superficie.

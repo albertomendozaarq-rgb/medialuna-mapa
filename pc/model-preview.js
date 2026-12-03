@@ -1,0 +1,168 @@
+import * as pc from 'playcanvas';
+import { MeshoptDecoder } from '../meshopt_decoder.module.js';
+import { moduleUrl } from './catalog-assets.js';
+
+const world = '../world/medialuna/';
+const params = new URLSearchParams(location.search);
+const canvas = document.querySelector('#preview');
+const status = document.querySelector('#status');
+const type = params.get('type');
+
+async function loadModel(app, url) {
+  const asset = new pc.Asset(type, 'container', { url });
+  app.assets.add(asset);
+  await new Promise((resolve, reject) => {
+    asset.once('load', resolve);
+    asset.once('error', reject);
+    app.assets.load(asset);
+  });
+  return asset.resource.instantiateRenderEntity();
+}
+
+async function showModel() {
+  const response = await fetch(world + 'catalog.json');
+  if (!response.ok) throw new Error(`Catálogo: ${response.status}`);
+  const catalog = await response.json();
+  const procedural = Object.hasOwn(catalog.procedural, type) ? catalog.procedural[type] : null;
+  const module = Object.hasOwn(catalog.modules, type) ? catalog.modules[type] : null;
+  const url = procedural ? world + procedural.file :
+    module?.server && !module.hidden && !module.missing ? moduleUrl(type, module, params.get('modbase')) : null;
+  if (!url) throw new Error('Entrada de catálogo no disponible');
+
+  const device = await pc.createGraphicsDevice(canvas, { deviceTypes: [pc.DEVICETYPE_WEBGL2], antialias: true });
+  device.maxPixelRatio = Math.min(devicePixelRatio, 1.5);
+  const app = new pc.AppBase(canvas);
+  const options = new pc.AppOptions();
+  options.graphicsDevice = device;
+  options.componentSystems = [pc.RenderComponentSystem, pc.CameraComponentSystem, pc.LightComponentSystem];
+  options.resourceHandlers = [pc.TextureHandler, pc.ContainerHandler];
+  app.init(options);
+  try {
+    pc.meshoptInitialize({ decoder: MeshoptDecoder });
+    const model = await loadModel(app, url);
+    const pivot = new pc.Entity();
+    app.root.addChild(pivot);
+    pivot.addChild(model);
+    if (procedural) {
+      const first = model.findByName(procedural.variants[0]?.node || 'variant-0');
+      if (!first) throw new Error('Variante no disponible');
+      for (const child of first.parent.children) child.enabled = child === first;
+    } else {
+      pivot.setLocalEulerAngles(0, module.normalization?.yawDeg || 0, 0);
+    }
+    app.root.syncHierarchy();
+    let bounds;
+    let hasVisibleMaterial = false;
+    for (const render of model.findComponents('render')) {
+      if (!render.entity.enabled) continue;
+      for (const mesh of render.meshInstances) {
+        hasVisibleMaterial ||= mesh.material.opacity > 0.01;
+        if (bounds) bounds.add(mesh.aabb);
+        else bounds = mesh.aabb.clone();
+      }
+    }
+    if (procedural?.category === 'markers' && !hasVisibleMaterial) {
+      // Las etiquetas virtuales del mapa antiguo usan un GLB de anclaje transparente.
+      const badge = document.createElement('strong');
+      badge.textContent = procedural.name;
+      status.replaceChildren(badge);
+      status.classList.add('marker');
+      if (!params.has('thumbnail')) {
+        const help = document.createElement('span');
+        help.textContent = 'La etiqueta usa un anclaje transparente en el mapa.';
+        status.append(help);
+      }
+      canvas.hidden = true;
+      document.body.dataset.preview = 'ready';
+      app.destroy();
+      return;
+    }
+    if (!bounds) throw new Error('El modelo no tiene superficies visibles');
+
+    const camera = new pc.Entity('Cámara');
+    camera.addComponent('camera', { clearColor: new pc.Color(0.19, 0.23, 0.20), fov: 38 });
+    app.root.addChild(camera);
+    app.scene.ambientLight = new pc.Color(0.64, 0.64, 0.64);
+    for (const [rotation, intensity] of [[[-38, 38, 0], 1.4], [[-25, 205, 0], 0.65]]) {
+      const light = new pc.Entity('Luz');
+      light.addComponent('light', { type: 'directional', intensity });
+      light.setEulerAngles(...rotation);
+      app.root.addChild(light);
+    }
+
+    const radius = Math.max(bounds.halfExtents.length(), 0.0001);
+    const center = bounds.center;
+    let yaw = Math.PI / 4, pitch = Math.PI / 9, zoom = 1;
+    function draw() {
+      const width = canvas.clientWidth, height = canvas.clientHeight;
+      if (!width || !height) return;
+      device.resizeCanvas(width, height);
+      const vertical = camera.camera.fov * Math.PI / 360;
+      const halfFov = Math.min(vertical, Math.atan(Math.tan(vertical) * width / height));
+      const distance = Math.max(radius * 1.05, radius / Math.sin(halfFov) * 1.08 * zoom);
+      camera.camera.nearClip = Math.max(radius / 1000, distance - radius * 1.04);
+      camera.camera.farClip = distance + radius * 1.05;
+      const flat = distance * Math.cos(pitch);
+      camera.setPosition(center.x + flat * Math.sin(yaw), center.y + distance * Math.sin(pitch), center.z + flat * Math.cos(yaw));
+      camera.lookAt(center);
+      app.render();
+    }
+    const orbit = (x, y) => {
+      yaw += x;
+      pitch = pc.math.clamp(pitch + y, -1.5, 1.5);
+      draw();
+    };
+    const zoomBy = factor => { zoom = pc.math.clamp(zoom * factor, 0.25, 4); draw(); };
+    const reset = () => { yaw = Math.PI / 4; pitch = Math.PI / 9; zoom = 1; draw(); };
+
+    let pointer = null;
+    canvas.addEventListener('pointerdown', event => {
+      if (pointer !== null || event.button !== 0) return;
+      pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      canvas.setPointerCapture(pointer.id);
+    });
+    canvas.addEventListener('pointermove', event => {
+      if (pointer?.id !== event.pointerId) return;
+      orbit((pointer.x - event.clientX) * 0.01, (event.clientY - pointer.y) * 0.01);
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+    });
+    canvas.addEventListener('lostpointercapture', () => { pointer = null; });
+    canvas.addEventListener('wheel', event => {
+      event.preventDefault();
+      zoomBy(Math.exp(pc.math.clamp(event.deltaY, -300, 300) * 0.002));
+    }, { passive: false });
+    canvas.addEventListener('keydown', event => {
+      const actions = {
+        ArrowLeft: () => orbit(-0.15, 0), ArrowRight: () => orbit(0.15, 0),
+        ArrowUp: () => orbit(0, 0.15), ArrowDown: () => orbit(0, -0.15),
+        '+': () => zoomBy(0.85), '-': () => zoomBy(1 / 0.85), Home: reset,
+      };
+      if (Object.hasOwn(actions, event.key)) { event.preventDefault(); actions[event.key](); }
+    });
+    document.querySelector('#closer').onclick = () => zoomBy(0.85);
+    document.querySelector('#farther').onclick = () => zoomBy(1 / 0.85);
+    document.querySelector('#reset').onclick = reset;
+    document.querySelector('#controls').hidden = params.has('thumbnail');
+    draw();
+    status.hidden = true;
+    document.body.dataset.preview = 'ready';
+    const resize = new ResizeObserver(draw);
+    resize.observe(canvas);
+    window.addEventListener('pagehide', () => { resize.disconnect(); app.destroy(); }, { once: true });
+  } catch (error) {
+    app.destroy();
+    throw error;
+  }
+}
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && window.parent !== window) {
+    window.parent.postMessage('ml-close-preview', location.origin);
+  }
+});
+showModel().catch(error => {
+  console.error(error);
+  status.textContent = 'No se pudo abrir este modelo.';
+  document.body.dataset.preview = 'error';
+});

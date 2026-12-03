@@ -14,7 +14,8 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261203-5';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261203-6';
+import { thumbnailFile } from './catalog-assets.js';
 import { createLighting } from './lighting.js?v=20261203-4';
 import TOOL_FILES from './tools/index.js?v=20261203-4';
 
@@ -386,6 +387,32 @@ const catalogEntries = [...Object.entries(catalog.procedural), ...Object.entries
   .filter(([, entry]) => !entry.missing && !entry.hidden)
   .sort(([a, left], [b, right]) => (left.name || a).localeCompare(right.name || b, 'es'));
 
+const preview = $('#model-preview');
+let previewFrame = null;
+let previewTrigger = null;
+function openPreview(type, name, trigger) {
+  const query = new URLSearchParams({ type });
+  if (params.has('modbase')) query.set('modbase', params.get('modbase'));
+  const frame = document.createElement('iframe');
+  frame.title = `Vista 3D de ${name}`;
+  frame.src = `./model-preview.html?${query}`;
+  previewFrame = frame;
+  previewTrigger = trigger;
+  $('#preview-title').textContent = name;
+  $('#preview-frame').replaceChildren(frame);
+  preview.showModal();
+}
+preview.addEventListener('close', () => {
+  if (preview.open) return;
+  previewFrame?.remove();
+  previewFrame = null;
+  if (previewTrigger?.isConnected) previewTrigger.focus();
+  previewTrigger = null;
+});
+window.addEventListener('message', event => {
+  if (event.source === previewFrame?.contentWindow && event.origin === location.origin && event.data === 'ml-close-preview') preview.close();
+});
+
 function renderCatalog() {
   catList.clear();
   const query = searchKey(filter.value || '');
@@ -395,6 +422,22 @@ function renderCatalog() {
     const category = CAT_ES[entry.category] || entry.category || 'otros';
     if (!searchKey(`${name} ${category} ${type}`).includes(query)) continue;
     const card = new Container({ class: 'catalog-card' });
+    const image = document.createElement('img');
+    image.className = 'catalog-thumb';
+    image.alt = '';
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.width = 320;
+    image.height = 200;
+    const thumbnail = thumbnailFile(type, entry);
+    const inspect = new Button({ text: 'Vista 3D', size: 'small', class: 'catalog-preview' });
+    inspect.dom.setAttribute('aria-label', `Vista 3D de ${name}`);
+    inspect.on('click', () => openPreview(type, name, inspect.dom));
+    if (thumbnail) {
+      image.addEventListener('error', () => image.remove(), { once: true });
+      image.src = `./thumbnails/${thumbnail}`;
+      inspect.dom.prepend(image);
+    }
     const details = [category];
     if (entry.heightM) details.push(`${number.format(entry.heightM)} m de altura`);
     if (entry.bytes) details.push(`${number.format(entry.bytes / 1024)} KiB`);
@@ -417,6 +460,7 @@ function renderCatalog() {
       if (favoritesOnly.value) renderCatalog();
       else updateFavorite();
     });
+    card.append(inspect);
     card.append(place);
     card.append(favorite);
     card.append(new Label({ text: details.join(' · '), class: 'catalog-details' }));
@@ -517,7 +561,7 @@ fLabel.on('change', v => { if (!syncing) setField(o => { o.label = v; }, 'etique
 
 // Teclado.
 window.addEventListener('keydown', e => {
-  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
+  if (preview.open || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
   const mod = e.metaKey || e.ctrlKey;
   if (activeTool?.keyDown?.(ctx, e)) { e.preventDefault(); return; }
   const byKey = !mod && tools.find(t => t.key === e.key.toLowerCase());

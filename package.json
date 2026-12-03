@@ -14,7 +14,8 @@
     "bench": "python3 -I tools/bench/measure.py",
     "world:export": "node tools/world/export-world.mjs",
     "world:verify": "node tools/world/verify.mjs",
-    "pc:vendor": "cp node_modules/playcanvas/build/playcanvas.min.mjs node_modules/playcanvas/scripts/esm/camera-controls.mjs pc/vendor/"
+    "pc:vendor": "cp node_modules/playcanvas/build/playcanvas.min.mjs node_modules/playcanvas/scripts/esm/camera-controls.mjs pc/vendor/",
+    "world:thumbnails": "node tools/world/thumbnails.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "4.5.1",

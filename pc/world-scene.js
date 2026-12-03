@@ -9,6 +9,7 @@
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
 import * as pc from 'playcanvas';
+import { moduleUrl } from './catalog-assets.js';
 import { createTerrain } from './terrain-layer.js?v=20261203-4';
 
 export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';
@@ -104,7 +105,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
 
   async function loadModuleType(id, entry) {
     if (entry.missing || !entry.server) return;
-    const url = modbase ? modbase + id.slice(4) + '.glb' : entry.server;
+    const url = moduleUrl(id, entry, modbase);
     modules.set(id, { container: await load(url, 'container'), entry });
   }
 

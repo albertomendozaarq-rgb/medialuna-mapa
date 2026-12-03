@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vista previa de modelo</title>
+<script type="importmap">{"imports":{"playcanvas":"./vendor/playcanvas.min.mjs"}}</script>
+<style>
+ html,body{margin:0;height:100%;overflow:hidden;background:#303a32;color:#eef0e5;font:14px system-ui}
+ canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+ canvas:active{cursor:grabbing}
+ canvas:focus-visible{outline:2px solid #e2c48a;outline-offset:-3px}
+ #status{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px}
+ #controls{position:absolute;right:10px;bottom:10px;display:flex;gap:5px}
+ #controls button{background:#20251f;color:#eef0e5;border:1px solid #6b786b;border-radius:5px;padding:5px 9px;cursor:pointer}
+ #status.marker{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+ #status.marker strong{padding:8px 16px;background:#242e25;border:1px solid #b5a978;border-radius:6px;color:#f4e9c7}
+ canvas[hidden],#status[hidden],#controls[hidden]{display:none}
+</style>
+</head>
+<body>
+<canvas id="preview" tabindex="0" aria-label="Modelo 3D. Usa las flechas para girar y más o menos para acercar o alejar."></canvas>
+<div id="status" role="status">Cargando modelo…</div>
+<div id="controls" hidden>
+  <button type="button" id="closer" aria-label="Acercar">+</button>
+  <button type="button" id="farther" aria-label="Alejar">−</button>
+  <button type="button" id="reset">Restablecer vista</button>
+</div>
+<script type="module" src="./model-preview.js?v=20261203-6"></script>
+</body>
+</html>

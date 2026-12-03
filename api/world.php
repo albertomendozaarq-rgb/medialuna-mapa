@@ -12,6 +12,9 @@
  *   POST world.php  action=save         guarda el borrador        (clave)
  *   POST world.php  action=publish      publica el borrador       (clave)
  *   POST world.php  action=restore      historial → borrador      (clave)
+ *   GET  world.php?masks=draft|published   dónde están las máscaras de suelo
+ *   GET  world.php?mask=draft&ch=a         máscara a|b|c (RGBA 1024², gzip)
+ *   POST world.php  action=save_masks   archivos a, b, c (gzip)   (clave)
  *
  * Si todavía no hay borrador ni publicado, responde 404 y el cliente usa
  * world/medialuna/objects.json del repositorio (la exportación inicial).
@@ -28,7 +31,38 @@ function doc_path($name) {
     return $DIR . '/' . ($name === 'draft' ? 'draft.json' : 'published.json');
 }
 
+function mask_path($doc, $ch) {
+    global $DIR;
+    return $DIR . '/masks/' . ($doc === 'draft' ? 'draft' : 'published') . "-$ch.rgba.gz";
+}
+function mask_doc($doc) {
+    // El borrador cae al publicado; si no hay ninguno, null (el cliente usa el repositorio).
+    if (file_exists(mask_path($doc, 'a'))) return $doc;
+    if ($doc === 'draft' && file_exists(mask_path('published', 'a'))) return 'published';
+    return null;
+}
+const MASK_BYTES = 1024 * 1024 * 4;
+
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    if (isset($_GET['masks'])) {
+        $doc = mask_doc($_GET['masks'] === 'draft' ? 'draft' : 'published');
+        if (!$doc) fail(404, 'Sin máscaras en el servidor todavía');
+        $t = filemtime(mask_path($doc, 'a'));
+        $out = ['ok' => true, 'doc' => $doc];
+        foreach (['a', 'b', 'c'] as $ch) $out[$ch] = "world.php?mask=$doc&ch=$ch&t=$t";
+        echo json_encode($out);
+        exit;
+    }
+    if (isset($_GET['mask'])) {
+        $ch = $_GET['ch'] ?? '';
+        if (!in_array($ch, ['a', 'b', 'c'], true)) fail(400, 'Canal inválido');
+        $f = mask_path($_GET['mask'] === 'draft' ? 'draft' : 'published', $ch);
+        if (!file_exists($f)) fail(404, 'No existe');
+        header('Content-Type: application/octet-stream');
+        header('Content-Length: ' . filesize($f));
+        readfile($f);
+        exit;
+    }
     if (isset($_GET['history'])) {
         $items = [];
         foreach (glob($DIR . '/history/published-*.json') ?: [] as $f) {
@@ -81,6 +115,22 @@ if ($action === 'save') {
     exit;
 }
 
+if ($action === 'save_masks') {
+    if (!is_dir($DIR . '/masks') && !mkdir($DIR . '/masks', 0755, true)) fail(500, 'No se pudo crear data/world/masks/');
+    $ok = [];
+    foreach (['a', 'b', 'c'] as $ch) {
+        if (!isset($_FILES[$ch]) || !is_uploaded_file($_FILES[$ch]['tmp_name'])) fail(400, "Falta la máscara $ch");
+        $gz = file_get_contents($_FILES[$ch]['tmp_name']);
+        if (strlen($gz) > 8 * 1024 * 1024) fail(413, 'Máscara demasiado grande');
+        $raw = @gzdecode($gz);
+        if ($raw === false || strlen($raw) !== MASK_BYTES) fail(400, "Máscara $ch inválida");
+        $ok[$ch] = $gz;
+    }
+    foreach ($ok as $ch => $gz) write_atomic(mask_path('draft', $ch), $gz);
+    echo json_encode(['ok' => true, 'savedAt' => date('c')]);
+    exit;
+}
+
 if ($action === 'publish') {
     $draft = doc_path('draft');
     if (!file_exists($draft)) fail(400, 'No hay borrador para publicar');
@@ -94,6 +144,20 @@ if ($action === 'publish') {
     $all = glob($DIR . '/history/published-*.json') ?: [];
     sort($all);
     foreach (array_slice($all, 0, max(0, count($all) - 60)) as $old) @unlink($old);
+    // Suelos pintados: el borrador pasa a publicado (con copia en el historial).
+    if (file_exists(mask_path('draft', 'a'))) {
+        foreach (['a', 'b', 'c'] as $ch) {
+            $gz = file_get_contents(mask_path('draft', $ch));
+            write_atomic($DIR . "/history/masks-$stamp-$ch.rgba.gz", $gz);
+            write_atomic(mask_path('published', $ch), $gz);
+        }
+        // Se conservan las últimas 20 versiones de suelos.
+        $m = glob($DIR . '/history/masks-*-a.rgba.gz') ?: [];
+        sort($m);
+        foreach (array_slice($m, 0, max(0, count($m) - 20)) as $old) {
+            foreach (['a', 'b', 'c'] as $ch) @unlink(str_replace('-a.rgba.gz', "-$ch.rgba.gz", $old));
+        }
+    }
     echo json_encode(['ok' => true, 'publishedAt' => $data['publishedAt'], 'version' => $stamp]);
     exit;
 }
@@ -104,6 +168,9 @@ if ($action === 'restore') {
     $src = $DIR . "/history/published-$v.json";
     if (!file_exists($src)) fail(404, 'Versión no encontrada');
     write_atomic(doc_path('draft'), file_get_contents($src));
+    if (file_exists($DIR . "/history/masks-$v-a.rgba.gz")) {
+        foreach (['a', 'b', 'c'] as $ch) write_atomic(mask_path('draft', $ch), file_get_contents($DIR . "/history/masks-$v-$ch.rgba.gz"));
+    }
     echo json_encode(['ok' => true, 'restored' => $v]);
     exit;
 }

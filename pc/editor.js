@@ -14,7 +14,9 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, eulerToQuat, quatToEuler } from './world-scene.js?v=20261203-3';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261203-4';
+import { createLighting } from './lighting.js?v=20261203-4';
+import TOOL_FILES from './tools/index.js?v=20261203-4';
 
 const WORLD = '../world/medialuna/';
 const API = '../api/world.php';
@@ -48,24 +50,23 @@ let needs = 3;
 const dirty = (n = 2) => { needs = Math.max(needs, n); };
 app.on('update', () => { if (needs > 0) { app.renderNextFrame = true; needs--; } });
 
-app.scene.ambientLight = new pc.Color(0.42, 0.44, 0.42);
 app.scene.fog.type = pc.FOG_LINEAR;
 app.scene.fog.color = new pc.Color(0.80, 0.85, 0.84);
 app.scene.fog.start = 700; app.scene.fog.end = 2400;
-const sun = new pc.Entity('sol');
-sun.addComponent('light', { type: 'directional', color: new pc.Color(1, 0.95, 0.86), intensity: 1.6, castShadows: false, shadowDistance: 420, shadowResolution: 2048, numCascades: 2 });
-sun.setEulerAngles(48, 32, 0);
-app.root.addChild(sun);
 const camera = new pc.Entity('camara');
 camera.addComponent('camera', { clearColor: new pc.Color(0.80, 0.85, 0.84), farClip: 4000, nearClip: 0.5, fov: 42 });
 app.root.addChild(camera);
 
 // ======================================================================= datos
-const loaded = await loadObjects(WORLD, 'draft', '../api/');
+const [loaded, masksUrls] = await Promise.all([loadObjects(WORLD, 'draft', '../api/'), masksFor('draft', '../api/')]);
 let objects = loaded.objects.map(o => structuredClone(o));
 $('#loading').textContent = `Cargando ${objects.length} elementos…`;
-const W = await createWorld(app, { worldBase: WORLD, objects, modbase: params.get('modbase') });
+const W = await createWorld(app, { worldBase: WORLD, objects, masksUrls, modbase: params.get('modbase') });
 const { catalog, heightAt, records } = W;
+// Sol, cielo y lámparas (la hora se guarda con el borrador).
+const lighting = createLighting(app, { camera, settings: loaded.meta?.environment || W.env.environment });
+lighting.sync(records.values());
+const sun = lighting.sun;
 let nextLegacyId = Math.max(0, ...objects.map(o => o.legacyId || 0)) + 1;
 
 // ======================================================================= cámara
@@ -105,6 +106,7 @@ for (const g of Object.values(gizmos)) {
 }
 if (gizmos.scale.uniform !== undefined) gizmos.scale.uniform = true;
 let tool = 'select';
+const tools = [];
 
 // ======================================================================= selección
 const selection = new Map(); // id -> pivot (entidad levantada)
@@ -127,6 +129,7 @@ function setSelection(ids) {
   }
   attachGizmo();
   refreshInspector();
+  for (const t of tools) t.onSelection?.(ctx, ids);
   dirty();
 }
 function moduleEntityOf(id) { return W.holder.findByName(id); }
@@ -135,11 +138,17 @@ function attachGizmo() {
   const nodes = [...selection.values()].filter(Boolean);
   if (nodes.length && gizmos[tool]) gizmos[tool].attach(nodes);
 }
+let activeTool = null; // herramienta personalizada activa (pc/tools)
 function setTool(t) {
-  tool = t;
+  const custom = tools.find(x => x.id === t) || null;
+  if (activeTool && activeTool !== custom) { activeTool.deactivate?.(ctx); activeTool.box.hidden = true; }
+  if (custom && custom !== activeTool) { placing = null; custom.box.hidden = false; custom.activate?.(ctx); }
+  activeTool = custom;
+  tool = custom ? 'select' : t;
   for (const [k, b] of Object.entries(toolButtons)) b.class[k === t ? 'add' : 'remove']('active');
   attachGizmo();
   $('#mode').textContent = placing ? `Colocar: ${nameOf(placing)} · clic en el terreno (Esc para terminar)` :
+    custom ? `${custom.name} · ${custom.help || ''}` :
     { select: 'Seleccionar · clic en un elemento (Mayús suma a la selección)', move: 'Mover · arrastra las flechas o planos', rotate: 'Rotar · arrastra los anillos', scale: 'Escalar · arrastra los cubos' }[t];
   dirty();
 }
@@ -153,8 +162,18 @@ function rayAt(e) {
   const from = camera.camera.screenToWorld(x, y, camera.camera.nearClip), to = camera.camera.screenToWorld(x, y, camera.camera.farClip);
   return { from, dir: to.clone().sub(from).normalize() };
 }
-canvas.addEventListener('pointerdown', e => { if (e.button === 0) down = { x: e.clientX, y: e.clientY, t: performance.now(), ray: rayAt(e) }; }, true);
+let toolDrag = false;
+const toolEvent = e => { const { from, dir } = rayAt(e); return { x: e.clientX, y: e.clientY, buttons: e.buttons, shiftKey: e.shiftKey, altKey: e.altKey, from, dir, hit: rayTerrain(from, dir), native: e }; };
+canvas.addEventListener('pointerdown', e => {
+  if (e.button === 0 && activeTool && !placing && activeTool.pointerDown?.(ctx, toolEvent(e))) {
+    toolDrag = true; canvas.setPointerCapture(e.pointerId); return;
+  }
+  if (e.button === 0) down = { x: e.clientX, y: e.clientY, t: performance.now(), ray: rayAt(e) };
+}, true);
+canvas.addEventListener('pointermove', e => { if (activeTool?.pointerMove && (toolDrag || e.buttons === 0)) activeTool.pointerMove(ctx, toolEvent(e)); });
+canvas.addEventListener('pointerleave', () => { if (!toolDrag) activeTool?.pointerMove?.(ctx, { hit: null, buttons: 0 }); });
 canvas.addEventListener('pointerup', e => {
+  if (toolDrag) { toolDrag = false; activeTool?.pointerUp?.(ctx, toolEvent(e)); return; }
   if (e.button !== 0 || !down) return;
   const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
   const { from, dir } = down.ray;
@@ -218,7 +237,7 @@ function commit(name, before, after) {
   history.add({ name, undo: () => { before.forEach(applyRecord); after0(); }, redo: () => { after.forEach(applyRecord); after0(); } });
   after0();
 }
-function after0() { refreshInspector(); attachGizmo(); dirty(3); unsaved = true; updateStatus(); }
+function after0() { refreshInspector(); attachGizmo(); lighting.sync(records.values()); for (const t of tools) t.onSelection?.(ctx, [...selection.keys()]); dirty(3); unsaved = true; updateStatus(); }
 
 let transformBefore = null;
 function beginTransform() { transformBefore = snapshot([...selection.keys()]); }
@@ -328,8 +347,13 @@ addButton('Publicar', () => publish(), 'Hace visible el borrador en el visualiza
 addButton('Ver como cliente', () => window.open('./', '_blank'), 'Abre el visualizador con lo publicado');
 void toolbar;
 
-// Panel izquierdo: catálogo y capas.
+// Panel izquierdo: herramientas de diseño, catálogo y capas.
 const left = $('#left');
+const toolsPanel = new Panel({ headerText: 'Herramientas de diseño', collapsible: true });
+left.append(toolsPanel.dom);
+const toolRow = document.createElement('div');
+toolRow.className = 'ml-tools';
+toolsPanel.content.dom.append(toolRow);
 const catPanel = new Panel({ headerText: 'Catálogo · clic y luego clic en el terreno', collapsible: true });
 left.append(catPanel.dom);
 const filter = new TextInput({ placeholder: 'Buscar…' });
@@ -361,6 +385,34 @@ for (const [layer, n] of Object.entries(layerCounts()).sort((a, b) => b[1] - a[1
   const input = new BooleanInput({ value: true });
   input.on('change', v => { if (v) hiddenLayers.delete(layer); else hiddenLayers.add(layer); W.setLayerVisible(layer, v); dirty(); });
   layerPanel.append(new LabelGroup({ text: `${layer} (${n})`, field: input }));
+}
+
+// Herramientas personalizadas: cada archivo de pc/tools/ (ver index.js).
+const saveHooks = [], pendingChecks = [];
+const ctx = {
+  app, pc, W, records, heightAt, camera, controls, lighting, terrain: W.terrainLayer, catalog,
+  ui: { Panel, Button, Label, LabelGroup, NumericInput, SelectInput, BooleanInput, TextInput, Container, VectorInput },
+  dirty, history, selection, setSelection, startPlacing, setField,
+  markUnsaved: () => { unsaved = true; updateStatus(); },
+  onSave: fn => saveHooks.push(fn), hasPending: fn => pendingChecks.push(fn),
+  post: (action, extra) => post(action, extra), flash: m => flash(m),
+};
+let toolAnchor = toolsPanel.dom;
+for (const file of TOOL_FILES) {
+  try {
+    const def = (await import(`./tools/${file.replace('./', '')}?v=20261203-4`)).default;
+    const t = Object.assign(Object.create(def), def);
+    const b = new Button({ text: `${def.icon || ''} ${def.name}`.trim(), size: 'small' });
+    b.dom.title = (def.help || def.name) + (def.key ? ` (${def.key.toUpperCase()})` : '');
+    b.on('click', () => setTool(activeTool === t ? 'select' : t.id));
+    toolRow.append(b.dom);
+    toolButtons[t.id] = b;
+    t.box = new Panel({ headerText: def.name, collapsible: true });
+    t.box.hidden = true;
+    t.panel?.call(t, { ...ctx, panel: t.box });
+    toolAnchor.after(t.box.dom); toolAnchor = t.box.dom;
+    tools.push(t);
+  } catch (err) { console.error('Herramienta', file, err); }
 }
 
 const qPanel = new Panel({ headerText: 'Calidad de trabajo', collapsible: true, collapsed: true });
@@ -416,6 +468,9 @@ fLabel.on('change', v => { if (!syncing) setField(o => { o.label = v; }, 'etique
 window.addEventListener('keydown', e => {
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
   const mod = e.metaKey || e.ctrlKey;
+  if (activeTool?.keyDown?.(ctx, e)) { e.preventDefault(); return; }
+  const byKey = !mod && tools.find(t => t.key === e.key.toLowerCase());
+  if (byKey) { setTool(activeTool === byKey ? 'select' : byKey.id); return; }
   if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? history.redo() : history.undo(); }
   else if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
   else if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelected(); }
@@ -461,9 +516,11 @@ async function post(action, extra = {}) {
   return d;
 }
 async function save() {
-  const data = { format: 'medialuna-world-objects', formatVersion: '1.0.0', objects: [...records.values()] };
+  const data = { format: 'medialuna-world-objects', formatVersion: '1.0.0', environment: lighting.serialize(), objects: [...records.values()] };
   const d = await post('save', { payload: new Blob([JSON.stringify(data)], { type: 'application/json' }) });
-  if (d) { unsaved = false; lastSaved = d.savedAt; flash(`Borrador guardado · ${d.objects} elementos`); }
+  let ok = !!d;
+  for (const hook of saveHooks) if (ok) ok = await hook();
+  if (ok) { unsaved = false; lastSaved = d.savedAt; flash(`Borrador guardado · ${d.objects} elementos${pendingChecks.length ? ' y suelos' : ''}`); }
   updateStatus();
 }
 async function publish() {
@@ -487,4 +544,4 @@ $('#loading').hidden = true;
 setTool('select');
 updateStatus();
 fit();
-globalThis.__mleditor = { get lastClick() { return lastClick; }, pickObject, app, W, records, selection, setSelection, history, save, publish, setTool, controls, camera, gizmos, startPlacing, placeAt, duplicateSelected, deleteSelected };
+globalThis.__mleditor = { tools, ctx, lighting, setActive: id => setTool(id), get lastClick() { return lastClick; }, pickObject, app, W, records, selection, setSelection, history, save, publish, setTool, controls, camera, gizmos, startPlacing, placeAt, duplicateSelected, deleteSelected };

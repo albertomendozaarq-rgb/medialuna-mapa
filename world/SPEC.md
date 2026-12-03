@@ -28,6 +28,8 @@ world/medialuna/
   terrain/
     heightmap.json        rejilla INEGI: dimensiones, límites, alturas (m)
     soils.json            12 materiales de suelo: nombre, colores, canal de máscara
+    masks/a.rgba.gz …     las mismas máscaras en binario exacto (gzip) para los motores
+    soils/00.jpg … 11.jpg texturas repetibles de cada suelo (512²)
     masks/a.png b.png c.png  máscaras de pintura 1024×1024 RGBA8, PNG sin pérdida (ver soils.json);
                           cada canal es el peso 0–255 de un suelo. Ojo: editarlas en programas que
                           premultiplican alfa altera los canales RGB.

@@ -14,7 +14,8 @@
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects } from './world-scene.js?v=20261203-3';
+import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261203-4';
+import { createLighting } from './lighting.js?v=20261203-4';
 
 const WORLD = '../world/medialuna/';
 const $ = s => document.querySelector(s);
@@ -66,21 +67,11 @@ const renderOriginal = app.render.bind(app);
 app.render = () => { framesRendered++; renderOriginal(); };
 
 // ---------------------------------------------------------------- escena
-app.scene.ambientLight = new pc.Color(0.42, 0.44, 0.42);
-app.scene.exposure = 1.05;
 app.scene.fog.type = pc.FOG_LINEAR;
 app.scene.fog.color = new pc.Color(0.80, 0.85, 0.84);
 app.scene.fog.start = 700;
 app.scene.fog.end = 2400;
 
-const sun = new pc.Entity('sol');
-sun.addComponent('light', {
-  type: 'directional', color: new pc.Color(1, 0.95, 0.86), intensity: 1.6,
-  castShadows: settings.shadows, shadowDistance: 420, shadowResolution: 2048, numCascades: 2,
-  shadowBias: 0.25, normalOffsetBias: 0.05, shadowType: pc.SHADOW_PCF3_32F,
-});
-sun.setEulerAngles(48, 32, 0);
-app.root.addChild(sun);
 
 const camera = new pc.Entity('camara');
 camera.addComponent('camera', { clearColor: new pc.Color(0.80, 0.85, 0.84), farClip: 4000, nearClip: 0.5, fov: 42 });
@@ -89,11 +80,17 @@ app.root.addChild(camera);
 // ---------------------------------------------------------------- datos
 // El visualizador del cliente muestra sólo lo PUBLICADO (api/world.php).
 const t0 = performance.now();
-const { objects, source } = await loadObjects(WORLD, 'published', '../api/');
+const [{ objects, source, meta }, masksUrls] = await Promise.all([loadObjects(WORLD, 'published', '../api/'), masksFor('published', '../api/')]);
 $('#loading').textContent = `Cargando ${objects.length} elementos…`;
-const W = await createWorld(app, { worldBase: WORLD, objects, modbase: params.get('modbase'),
+const W = await createWorld(app, { worldBase: WORLD, objects, masksUrls, modbase: params.get('modbase'),
   onProgress: f => { $('#loading').textContent = `Cargando ${objects.length} elementos… ${Math.round(f * 100)} %`; } });
 const { heightAt, env } = W;
+// Sol según la hora publicada (o la hora real del rancho) y lámparas.
+// ?hora=21 fuerza una hora para revisar la noche.
+const lighting = createLighting(app, { camera, settings: params.has('hora') ? { realTime: false, hour: +params.get('hora') } : (meta?.environment || env.environment), onChange: () => dirty(3) });
+lighting.sync(W.records.values());
+const sun = lighting.sun;
+sun.light.castShadows = settings.shadows;
 const world = { source };
 const stats = { get objectsPlaced() { return W.stats.objects; }, get missing() { return W.stats.missing; }, get instancedDraws() { return W.stats.batches; }, perObjectDraws: 0 };
 const loadMs = performance.now() - t0;

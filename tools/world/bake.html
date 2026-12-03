@@ -14,7 +14,7 @@ import * as T from 'three';
 import { GLTFExporter } from '/node_modules/three/examples/jsm/exporters/GLTFExporter.js';
 import { SPECIES, createPlant } from '/flora.js?v=20261202-4';
 import { PROPS, createUtility } from '/props.js?v=20261014-2';
-import { SOILS } from '/terrain.js?v=20261202-4';
+import { SOILS, soilTexture } from '/terrain.js?v=20261202-4';
 import { HEIGHT_GRID } from '/inegi-data.js';
 import { mergeStatic } from '/engine/merge-static.js?v=20261202-4';
 
@@ -106,6 +106,8 @@ globalThis.bakeType = async (type, seeds) => {
   const glb = await exporter.parseAsync(scene, { binary: true, onlyVisible: true });
   return { glb: toBase64(glb), triangles: Math.round(triangles), meshes, animated: animated.length > 0 };
 };
+// Texturas de suelo (512², repetibles) generadas por el mismo código del mapa.
+globalThis.bakeSoils = () => SOILS.map((_, i) => soilTexture(i).canvas.toDataURL('image/png').split(',')[1]);
 globalThis.bakeReady = true;
 </script>
 </body>

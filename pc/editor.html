@@ -28,6 +28,24 @@
  #loading[hidden]{display:none}
  .catalog-item{display:block;width:100%;text-align:left}
  .pcui-button.active{background:#4f6a3c!important;color:#fff!important}
+ .ml-tools{display:flex;flex-wrap:wrap;gap:4px;padding:6px}
+ .ml-tools .pcui-button{flex:1 1 45%;margin:0}
+ .ml-gallery{padding:4px 8px 8px}
+ .ml-gallery-title{color:#cdd6c2;font:600 11px system-ui;text-transform:uppercase;letter-spacing:.05em;margin:8px 0 4px;display:flex;justify-content:space-between}
+ .ml-gallery-title b{font-weight:600;color:#e9d9a8;text-transform:none}
+ .ml-gallery-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+ .ml-swatch{background:#20251f;border:2px solid #3a4238;border-radius:8px;padding:3px;cursor:pointer;color:#dfe5d6;font:11px/1.2 system-ui;text-align:center}
+ .ml-swatch span{display:block;height:44px;border-radius:5px;background-size:64px 64px}
+ .ml-swatch small{display:block;margin-top:3px;min-height:2.4em}
+ .ml-swatch:hover{border-color:#7b8f63}
+ .ml-swatch.active{border-color:#e2c48a;box-shadow:0 0 0 1px #e2c48a}
+ .ml-hour{padding:4px 8px}
+ .ml-hour input[type=range]{width:100%;accent-color:#e2c48a}
+ .ml-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+ .ml-chips button{background:#20251f;color:#dfe5d6;border:1px solid #3a4238;border-radius:12px;padding:3px 8px;font:11px system-ui;cursor:pointer}
+ .ml-chips button:hover{border-color:#7b8f63}
+ .ml-row{display:flex;align-items:center;justify-content:space-between;padding:4px 8px;color:#b9c2b0;font-size:12px}
+ .ml-row input[type=color]{width:60px;height:26px;border:0;background:none}
 </style>
 </head>
 <body>
@@ -39,6 +57,6 @@
   <div id="status"></div>
 </div>
 <div id="loading">Cargando editor…</div>
-<script type="module" src="./editor.js?v=20261203-2"></script>
+<script type="module" src="./editor.js?v=20261203-4"></script>
 </body>
 </html>

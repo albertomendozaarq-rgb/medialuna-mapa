@@ -2,18 +2,32 @@
 // ------------------------------------------------------------------------
 // Compartido por el visualizador (pc/index.html) y el editor (pc/editor.html).
 //
-//  · Terreno desde la topografía INEGI + color del suelo horneado.
+//  · Terreno INEGI con 12 suelos pintables (terrain-layer.js).
 //  · Especies procedurales: un LOTE por (tipo, variante). Cada lote dibuja
 //    todos sus ejemplares con instancing (una llamada por pieza).
 //  · Modelos GLB publicados: una entidad por ejemplar, en un lote estático.
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
 import * as pc from 'playcanvas';
+import { createTerrain } from './terrain-layer.js?v=20261203-4';
 
 export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';
 
 // Objetos: publicado / borrador del servidor; si no hay, la exportación
 // inicial del repositorio.
+// Máscaras de suelo guardadas en el servidor (borrador/publicado); si no hay,
+// las del repositorio.
+export async function masksFor(doc = 'published', apiBase = '../api/') {
+  try {
+    const r = await fetch(`${apiBase}world.php?masks=${doc}`, { cache: 'no-store' });
+    if (r.ok) {
+      const d = await r.json();
+      if (d && d.a && d.b && d.c) return { a: apiBase + d.a, b: apiBase + d.b, c: apiBase + d.c, source: doc };
+    }
+  } catch {}
+  return null;
+}
+
 export async function loadObjects(worldBase, doc = 'published', apiBase = '../api/') {
   try {
     const r = await fetch(`${apiBase}world.php?doc=${doc}`, { cache: 'no-store' });
@@ -26,7 +40,7 @@ export async function loadObjects(worldBase, doc = 'published', apiBase = '../ap
   return { objects, source: 'repositorio', meta: null };
 }
 
-export async function createWorld(app, { worldBase, objects, modbase = null, onProgress = () => {} }) {
+export async function createWorld(app, { worldBase, objects, modbase = null, masksUrls = null, onProgress = () => {} }) {
   const device = app.graphicsDevice;
   const getJSON = p => fetch(worldBase + p).then(r => { if (!r.ok) throw Error(`${p}: ${r.status}`); return r.json(); });
   const [catalog, heightmap, env] = await Promise.all(['catalog.json', 'terrain/heightmap.json', 'environment.json'].map(getJSON));
@@ -48,32 +62,9 @@ export async function createWorld(app, { worldBase, objects, modbase = null, onP
   });
 
   // ------------------------------------------------------------ terreno
-  const terrain = new pc.Entity('terreno');
-  {
-    const SX = (H.NX - 1) * 2 + 1, SZ = (H.NZ - 1) * 2 + 1;
-    const positions = [], uvs = [], indices = [];
-    for (let j = 0; j < SZ; j++) for (let i = 0; i < SX; i++) {
-      const u = i / (SX - 1), v = j / (SZ - 1), x = x0 + u * (x1 - x0), z = z0 + v * (z1 - z0);
-      positions.push(x, heightAt(x, z), z);
-      uvs.push(u, v); // fila 0 del PNG = z0 (PlayCanvas no voltea las imágenes)
-    }
-    for (let j = 0; j < SZ - 1; j++) for (let i = 0; i < SX - 1; i++) {
-      const a = j * SX + i, b = a + 1, c = a + SX, d = c + 1;
-      indices.push(a, c, b, b, c, d);
-    }
-    const mesh = new pc.Mesh(device);
-    mesh.setPositions(positions); mesh.setUvs(0, uvs); mesh.setIndices(indices);
-    mesh.setNormals(pc.calculateNormals(positions, indices));
-    mesh.update(pc.PRIMITIVE_TRIANGLES);
-    const mat = new pc.StandardMaterial();
-    mat.gloss = 0.08; mat.metalness = 0; mat.useMetalness = true;
-    const tex = await load(worldBase + 'terrain/albedo.png', 'texture', { srgb: true });
-    tex.anisotropy = 8;
-    mat.diffuseMap = tex;
-    mat.update();
-    terrain.addComponent('render', { meshInstances: [new pc.MeshInstance(mesh, mat)], castShadows: false, receiveShadows: true });
-    app.root.addChild(terrain);
-  }
+  // 12 suelos pintables con textura real (ver terrain-layer.js).
+  const terrainLayer = await createTerrain(app, { worldBase, heightmap: H, masksUrls });
+  const terrain = terrainLayer.entity;
 
   // ------------------------------------------------------------ objetos
   const instancingFormat = pc.VertexFormat.getDefaultInstancingFormat(device);
@@ -237,7 +228,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, onP
   if (modulesBatch) app.batcher.generate();
 
   return {
-    catalog, env, heightAt, terrain, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord,
+    catalog, env, heightAt, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord,
     lift, drop, setLayerVisible, pickSphere, keyOf, holder,
     regenerateModules: () => modulesBatch && app.batcher.generate(),
   };

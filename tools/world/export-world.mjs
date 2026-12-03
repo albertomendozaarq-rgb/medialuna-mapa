@@ -16,7 +16,7 @@
 //  6. world.json con conteos y sumas SHA-256 de todo
 import { readFile, writeFile, mkdir, readdir, stat, copyFile, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { join, resolve, dirname, relative } from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -63,6 +63,7 @@ page.on('pageerror', e => console.error('página:', e.message));
 await page.goto(`http://127.0.0.1:${port}/tools/world/bake.html`);
 await page.waitForFunction('globalThis.bakeReady === true', null, { timeout: 60000 });
 const meta = await page.evaluate('catalogMeta()');
+const soilTiles = await page.evaluate('bakeSoils()');
 
 await MeshoptEncoder.ready; await MeshoptDecoder.ready;
 const ioGlb = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
@@ -206,13 +207,17 @@ for (const k of ['a', 'b', 'c']) {
   } else bytes = Buffer.from(state[k] || '', 'base64');
   if (bytes.length !== RES * RES * 4) throw Error(`máscara ${k}: tamaño ${bytes.length}`);
   masks[k] = bytes;
+  // Copia binaria exacta (gzip) para los motores: un PNG con alfa puede
+  // perder los canales RGB al decodificarse premultiplicado en el navegador.
+  await writeOut(`terrain/masks/${k}.rgba.gz`, gzipSync(bytes, { level: 9 }));
   await writeOut(`terrain/masks/${k}.png`, await sharp(bytes, { raw: { width: RES, height: RES, channels: 4 } }).png().toBuffer());
 }
 const channels = ['a.r', 'a.g', 'a.b', 'a.a', 'b.r', 'b.g', 'b.b', 'b.a', 'c.r', 'c.g', 'c.b', 'c.a'];
+for (const [i, b64] of soilTiles.entries()) await writeOut(`terrain/soils/${String(i).padStart(2, '0')}.jpg`, await sharp(Buffer.from(b64, 'base64')).jpeg({ quality: 86, mozjpeg: true }).toBuffer());
 await writeOut('terrain/soils.json', {
   resolution: RES, uv: 'u = (x - x0) / (x1 - x0), v = (z - z0) / (z1 - z0); fila 0 = z0',
   blend: 'color = Σ peso_i · suelo_i / Σ peso_i (pesos 0–255 por canal)',
-  soils: meta.soils.map((s, i) => ({ ...s, channel: channels[i] })),
+  soils: meta.soils.map((s, i) => ({ ...s, channel: channels[i], tile: `soils/${String(i).padStart(2, '0')}.jpg`, tileMeters: 1 / [0.017, 0.017, 0.0136, 0.0221, 0.017, 0.017, 0.00765, 0.0136, 0.0187, 0.0068, 0.01275, 0.017][i] })),
 });
 // Albedo horneado: mezcla ponderada de los colores medios de cada suelo.
 const ALB = 2048, alb = Buffer.alloc(ALB * ALB * 3);

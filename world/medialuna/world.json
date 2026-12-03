@@ -2,7 +2,7 @@
  "format": "medialuna-world",
  "formatVersion": "1.0.0",
  "spec": "world/SPEC.md",
- "generatedAt": "2026-12-03T17:12:18.301Z",
+ "generatedAt": "2026-12-03T18:40:17.908Z",
  "source": {
   "app": "Media Luna (Three.js r170)",
   "stateVersion": 4,
@@ -344,17 +344,77 @@
    "bytes": 829610,
    "sha256": "11b6d88889fb15c2d9ac04e72e5e7ce0e355f2bc4090c21f2a927003dde45e57"
   },
+  "terrain/masks/a.rgba.gz": {
+   "bytes": 817766,
+   "sha256": "a943ed3974c969d977cca0c3d79726d7ea809c227431d4640ff277e2eb6786fa"
+  },
   "terrain/masks/b.png": {
    "bytes": 242012,
    "sha256": "22b23bc4d466db5525800c0b7d4a5de5137bad039a9ecee635f20afc4b529127"
+  },
+  "terrain/masks/b.rgba.gz": {
+   "bytes": 238550,
+   "sha256": "36affc986ce9f8fb61bd1e0c8ac53262271ce0235d08645d0d3d477709751898"
   },
   "terrain/masks/c.png": {
    "bytes": 178381,
    "sha256": "2e77b055adbab5f6ece7627e292ed23ef6bfceef2f0ec1712bf40234fa690e60"
   },
+  "terrain/masks/c.rgba.gz": {
+   "bytes": 176605,
+   "sha256": "9bef8b41df8d3d7d4c9a661279dba766663ff87f3d47b81c447eb359f53577ab"
+  },
   "terrain/soils.json": {
-   "bytes": 2671,
-   "sha256": "d141c6067d18ab5e3fc3eec58dcee94ddc653228560cc081d5359badf204727f"
+   "bytes": 3422,
+   "sha256": "afe2fc01528411a4e7d3f9de831a23c8141af55615665da1b2636eb2c762211f"
+  },
+  "terrain/soils/00.jpg": {
+   "bytes": 28519,
+   "sha256": "3150acba87d27c5e6b02cf5f0868694c4dcabb7d9bfb27a928a4e2f8d7a61114"
+  },
+  "terrain/soils/01.jpg": {
+   "bytes": 26479,
+   "sha256": "2358b33cde63f10c15417e6a2a38d5b7806ee3c7b9c0df081569e17154e9d1e6"
+  },
+  "terrain/soils/02.jpg": {
+   "bytes": 34767,
+   "sha256": "1122e7e7803fee729d801bad554607a55ad1f80a943eecfd938be11ddbc5bf40"
+  },
+  "terrain/soils/03.jpg": {
+   "bytes": 23330,
+   "sha256": "80c4e971d5623ce315eaa6f6bd312200cd50fcf73e7bdef6b3a9dfa885f7f3ff"
+  },
+  "terrain/soils/04.jpg": {
+   "bytes": 25119,
+   "sha256": "adb3b2568030fd93c0676c3c1f501c9b4b38d878c3ffa186852912b6c9fcbac6"
+  },
+  "terrain/soils/05.jpg": {
+   "bytes": 37196,
+   "sha256": "45240b8434b8df34431af8c99ba448ce01b6850aaa647c7ff956778cb46daf01"
+  },
+  "terrain/soils/06.jpg": {
+   "bytes": 35842,
+   "sha256": "e2e0a68a8ebfe75c0ad3099c42a8b78a118d579246ab3e47cac4f0da3c81184a"
+  },
+  "terrain/soils/07.jpg": {
+   "bytes": 34629,
+   "sha256": "2e27f2a57fb92283489cc33b119790af94ffb95b94a72dd36286a7f22ab424b6"
+  },
+  "terrain/soils/08.jpg": {
+   "bytes": 34383,
+   "sha256": "4749fb178b810cdf718aa04803010b2be161f3349406cf1d27b67df4abb85afd"
+  },
+  "terrain/soils/09.jpg": {
+   "bytes": 30310,
+   "sha256": "2f702da3861d28cdb5cd8cf9cb98540a3daca4228ca42b6b9922d52fa52fb247"
+  },
+  "terrain/soils/10.jpg": {
+   "bytes": 32134,
+   "sha256": "5429ba90646e0a07b43ce8243796f1f79392449e8c1cb53e402480f11e763aad"
+  },
+  "terrain/soils/11.jpg": {
+   "bytes": 36092,
+   "sha256": "e25128f9ffcdcbc3acc380dacc6e7006cb8de010fa296131ce2d9a0c5eb85a76"
   },
   "vegetation-areas.geojson": {
    "bytes": 201,

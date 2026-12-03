@@ -17,7 +17,9 @@
     137,
     71
    ],
-   "channel": "a.r"
+   "channel": "a.r",
+   "tile": "soils/00.jpg",
+   "tileMeters": 58.8235294117647
   },
   {
    "index": 1,
@@ -33,7 +35,9 @@
     159,
     99
    ],
-   "channel": "a.g"
+   "channel": "a.g",
+   "tile": "soils/01.jpg",
+   "tileMeters": 58.8235294117647
   },
   {
    "index": 2,
@@ -49,7 +53,9 @@
     143,
     103
    ],
-   "channel": "a.b"
+   "channel": "a.b",
+   "tile": "soils/02.jpg",
+   "tileMeters": 73.52941176470588
   },
   {
    "index": 3,
@@ -65,7 +71,9 @@
     179,
     149
    ],
-   "channel": "a.a"
+   "channel": "a.a",
+   "tile": "soils/03.jpg",
+   "tileMeters": 45.24886877828054
   },
   {
    "index": 4,
@@ -81,7 +89,9 @@
     157,
     133
    ],
-   "channel": "b.r"
+   "channel": "b.r",
+   "tile": "soils/04.jpg",
+   "tileMeters": 58.8235294117647
   },
   {
    "index": 5,
@@ -97,7 +107,9 @@
     113,
     64
    ],
-   "channel": "b.g"
+   "channel": "b.g",
+   "tile": "soils/05.jpg",
+   "tileMeters": 58.8235294117647
   },
   {
    "index": 6,
@@ -113,7 +125,9 @@
     155,
     164
    ],
-   "channel": "b.b"
+   "channel": "b.b",
+   "tile": "soils/06.jpg",
+   "tileMeters": 130.71895424836603
   },
   {
    "index": 7,
@@ -129,7 +143,9 @@
     203,
     158
    ],
-   "channel": "b.a"
+   "channel": "b.a",
+   "tile": "soils/07.jpg",
+   "tileMeters": 73.52941176470588
   },
   {
    "index": 8,
@@ -145,7 +161,9 @@
     146,
     115
    ],
-   "channel": "c.r"
+   "channel": "c.r",
+   "tile": "soils/08.jpg",
+   "tileMeters": 53.475935828877
   },
   {
    "index": 9,
@@ -161,7 +179,9 @@
     119,
     143
    ],
-   "channel": "c.g"
+   "channel": "c.g",
+   "tile": "soils/09.jpg",
+   "tileMeters": 147.05882352941177
   },
   {
    "index": 10,
@@ -177,7 +197,9 @@
     126,
     83
    ],
-   "channel": "c.b"
+   "channel": "c.b",
+   "tile": "soils/10.jpg",
+   "tileMeters": 78.43137254901961
   },
   {
    "index": 11,
@@ -193,7 +215,9 @@
     125,
     67
    ],
-   "channel": "c.a"
+   "channel": "c.a",
+   "tile": "soils/11.jpg",
+   "tileMeters": 58.8235294117647
   }
  ]
 }

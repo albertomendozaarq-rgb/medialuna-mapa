@@ -161,3 +161,9 @@ del florero. La base del florero queda fija. En un GLB propio, coloca la
 parte flexible bajo un nodo cuyo nombre empiece por `wind-pivot-` y
 ubica el origen de ese nodo en el punto de flexión. Los modelos con
 este nodo se animan una vez colocados en la escena.
+
+**Clima** está siempre visible en la barra superior. Selecciona Día, Noche,
+Hora real o ajusta la hora con la barra. Activa **Solo edición** para
+cambiar temporalmente la luz mientras trabajas. Al desactivarlo se restaura
+la hora del borrador. Los cambios hechos con **Solo edición** apagado se
+guardan con el borrador.

@@ -19,7 +19,7 @@ import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js';
 import { mountMarkers, storyData } from './story.js';
 import { MAX_WIND } from './wind.js';
 import { inspectGLB } from '../module-format.js';
-import { createLighting } from './lighting.js?v=20261204-2';
+import { createLighting } from './lighting.js?v=20261204-5';
 import TOOL_FILES from './tools/index.js?v=20261204-2';
 
 const WORLD = '../world/medialuna/';
@@ -69,7 +69,12 @@ const story = storyData(loaded.meta?.storytelling);
 const W = await createWorld(app, { worldBase: WORLD, objects, masksUrls, batchModules: false, windSettings: loaded.meta?.environment?.wind || loaded.meta?.wind, requestWindFrame: () => dirty(1), modbase: params.get('modbase') });
 const { catalog, heightAt, records } = W;
 // Sol, cielo y lámparas (la hora se guarda con el borrador).
-const lighting = createLighting(app, { camera, catalog: W.catalog, settings: loaded.meta?.environment || W.env.environment });
+let updateClimate = () => {};
+const lighting = createLighting(app, {
+  camera, catalog: W.catalog, settings: loaded.meta?.environment || W.env.environment,
+  onChange: () => { dirty(3); updateClimate(); },
+});
+let savedClimate = lighting.serialize();
 lighting.sync(records.values());
 const sun = lighting.sun;
 let nextLegacyId = Math.max(0, ...objects.map(o => o.legacyId || 0)) + 1;
@@ -519,6 +524,51 @@ $('#close-library').addEventListener('click', () => {
   setSidebar(null);
   railButtons.get(library).dom.focus();
 });
+const climate = document.createElement('fieldset');
+climate.id = 'climate';
+climate.innerHTML = `
+  <legend>Clima</legend>
+  <button type="button" data-hour="12">Día</button>
+  <button type="button" data-hour="21.5">Noche</button>
+  <button type="button" data-hour="real">Hora real</button>
+  <label><span class="visually-hidden">Hora del día</span><input type="range" min="0" max="23.75" step=".25"></label>
+  <output></output>
+  <label class="climate-preview"><input type="checkbox"> Solo edición</label>`;
+toolbar.append(climate);
+const hourSlider = climate.querySelector('[type=range]');
+const previewClimate = climate.querySelector('[type=checkbox]');
+const hourOutput = climate.querySelector('output');
+const hourButtons = climate.querySelectorAll('[data-hour]');
+updateClimate = () => {
+  const hour = lighting.hourNow();
+  const minutes = Math.round(hour * 60) % 1440;
+  const time = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  hourSlider.value = hour;
+  hourSlider.setAttribute('aria-valuetext', time);
+  hourOutput.textContent = time;
+  for (const button of hourButtons) {
+    const active = lighting.state.realTime ? button.dataset.hour === 'real' : Number(button.dataset.hour) === lighting.state.hour;
+    button.setAttribute('aria-pressed', String(active));
+  }
+};
+function rememberClimate() {
+  if (previewClimate.checked) return;
+  savedClimate = lighting.serialize();
+  unsaved = true;
+  updateStatus();
+}
+hourSlider.oninput = () => {
+  lighting.setHour(hourSlider.valueAsNumber);
+  rememberClimate();
+};
+for (const button of hourButtons) button.onclick = () => {
+  if (button.dataset.hour === 'real') lighting.setRealTime(true);
+  else lighting.setHour(Number(button.dataset.hour));
+  rememberClimate();
+};
+previewClimate.onchange = () => { if (!previewClimate.checked) lighting.restore(savedClimate); };
+updateClimate();
+
 addButton('Apoyar en terreno', snapToTerrain, 'Pone la selección sobre el suelo', 'T');
 addButton('Eliminar', deleteSelected, 'Eliminar la selección', 'Supr');
 addButton('Vista general', () => controls.reset(home.target, home.position), 'Volver a la vista general', 'H');
@@ -756,7 +806,7 @@ const ctx = {
 const toolIcons = { modelos: '⊕', suelos: '◩', iluminacion: '☼', numerales: '№', storytelling: '★', materiales: '◈' };
 for (const file of TOOL_FILES) {
   try {
-    const def = (await import(`./tools/${file.replace('./', '')}?v=20261204-2`)).default;
+    const def = (await import(`./tools/${file.replace('./', '')}?v=20261204-5`)).default;
     const t = Object.assign(Object.create(def), def);
     t.box = new Panel({ headerText: def.name, collapsible: false });
     t.panel?.call(t, { ...ctx, panel: t.box });
@@ -1037,7 +1087,7 @@ async function writeRequest(url, body) {
   return d;
 }
 async function save() {
-  const data = { format: 'medialuna-world-objects', formatVersion: '1.0.0', environment: { ...lighting.serialize(), wind: W.wind.serialize() }, storytelling: story, objects: [...records.values()] };
+  const data = { format: 'medialuna-world-objects', formatVersion: '1.0.0', environment: { ...savedClimate, wind: W.wind.serialize() }, storytelling: story, objects: [...records.values()] };
   const d = await post('save', { payload: new Blob([JSON.stringify(data)], { type: 'application/json' }) });
   let ok = !!d;
   for (const hook of saveHooks) if (ok) ok = await hook();

@@ -68,7 +68,7 @@ export function createLighting(app, { camera, catalog, settings = { realTime: tr
   moon.setEulerAngles(-58, 140, 0);
   app.root.addChild(moon);
 
-  const state = { realTime: settings.realTime !== false, hour: clamp(Number(settings.hour) || 12, 0, 24), night: 0 };
+  const state = { realTime: settings.realTime !== false, hour: clamp(Number.isFinite(settings.hour) ? settings.hour : 12, 0, 24), night: 0 };
   const fixtures = new Map(); // id → { entity, record }
 
   function date() {
@@ -160,7 +160,7 @@ export function createLighting(app, { camera, catalog, settings = { realTime: tr
     setHour(h) { state.hour = clamp(Number(h) || 0, 0, 24); state.realTime = false; apply(); },
     setRealTime(on) { state.realTime = !!on; apply(); },
     serialize: () => ({ realTime: state.realTime, hour: state.hour }),
-    restore(v) { if (v) { state.realTime = v.realTime !== false; state.hour = clamp(Number(v.hour) || 12, 0, 24); } apply(); },
+    restore(v) { if (v) { state.realTime = v.realTime !== false; state.hour = clamp(Number.isFinite(v.hour) ? v.hour : 12, 0, 24); } apply(); },
     hourNow: () => { const d = date(); return d.getHours() + d.getMinutes() / 60; },
   };
 }

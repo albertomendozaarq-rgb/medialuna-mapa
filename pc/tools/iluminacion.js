@@ -17,31 +17,10 @@ export default {
   name: 'Iluminación',
   icon: '💡',
   key: 'l',
-  help: 'Mueve la hora para ver el rancho de día o de noche. Elige una lámpara y haz clic en el terreno para colocarla; selecciona una lámpara para ajustar su luz.',
+  help: 'Elige una lámpara y haz clic en el terreno para colocarla; selecciona una lámpara para ajustar su luz.',
 
   panel(ctx) {
     const { ui: U, panel, lighting } = ctx;
-    // ---------------------------------------------------- hora
-    const hourBox = document.createElement('div');
-    hourBox.className = 'ml-hour';
-    hourBox.innerHTML = `<div class="ml-gallery-title">Hora del día <b></b></div>
-      <input type="range" min="0" max="24" step="0.25" aria-label="Hora del día">
-      <div class="ml-chips"><button data-h="6.75">Amanecer</button><button data-h="12">Mediodía</button><button data-h="18.6">Atardecer</button><button data-h="21.5">Noche</button><button data-h="now">Tiempo real</button></div>`;
-    panel.content.dom.append(hourBox);
-    const range = hourBox.querySelector('input'), out = hourBox.querySelector('b');
-    const show = () => {
-      const h = lighting.hourNow();
-      range.value = h;
-      out.textContent = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round(h % 1 * 60) % 60).padStart(2, '0')}${lighting.state.realTime ? ' · real' : ''}`;
-    };
-    const changed = () => { show(); ctx.markUnsaved(); ctx.dirty(3); };
-    range.oninput = () => { lighting.setHour(+range.value); changed(); };
-    hourBox.querySelectorAll('[data-h]').forEach(b => b.onclick = () => {
-      if (b.dataset.h === 'now') lighting.setRealTime(true); else lighting.setHour(+b.dataset.h);
-      changed();
-    });
-    show();
-
     // ---------------------------------------------------- galería
     const gal = document.createElement('div');
     gal.className = 'ml-gallery';

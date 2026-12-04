@@ -14,13 +14,13 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261204-6';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261204-8';
 import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js';
 import { mountMarkers, storyData } from './story.js';
 import { MAX_WIND } from './wind.js';
 import { inspectGLB } from '../module-format.js';
 import { createLighting } from './lighting.js?v=20261204-5';
-import TOOL_FILES from './tools/index.js?v=20261204-2';
+import TOOL_FILES from './tools/index.js?v=20261204-8';
 
 const WORLD = '../world/medialuna/';
 const API = '../api/world.php';
@@ -238,6 +238,7 @@ canvas.addEventListener('pointerdown', e => {
 }, true);
 canvas.addEventListener('pointermove', e => { if (activeTool?.pointerMove && (toolDrag || e.buttons === 0)) activeTool.pointerMove(ctx, toolEvent(e)); });
 canvas.addEventListener('pointerleave', () => { if (!toolDrag) activeTool?.pointerMove?.(ctx, { hit: null, buttons: 0 }); });
+canvas.addEventListener('pointercancel', () => { if (toolDrag) activeTool?.pointerCancel?.(); toolDrag = false; down = null; });
 canvas.addEventListener('pointerup', e => {
   if (toolDrag) { toolDrag = false; activeTool?.pointerUp?.(ctx, toolEvent(e)); return; }
   if (e.button !== 0 || !down) return;
@@ -306,6 +307,7 @@ function applyRecord(o) {
   const cur = records.get(o.id);
   Object.assign(cur, structuredClone(o));
   if (!Object.hasOwn(o, 'surfaces')) delete cur.surfaces;
+  if (!Object.hasOwn(o, 'motionRoute')) delete cur.motionRoute;
   const ent = selection.get(o.id);
   if (ent) { ent.setLocalPosition(...cur.position); ent.setLocalRotation(new pc.Quat(...cur.rotation.quaternion)); ent.setLocalScale(...cur.scale); }
   W.updateRecord(cur);
@@ -369,6 +371,9 @@ function duplicateSelected() {
     const legacyId = nextLegacyId++;
     const c = { ...o, id: `obj-${String(legacyId).padStart(6, '0')}`, legacyId, position: [o.position[0] + 2, o.position[1], o.position[2] + 2] };
     c.position[1] = +heightAt(c.position[0], c.position[2]).toFixed(4);
+    if (Array.isArray(c.motionRoute?.points)) {
+      c.motionRoute = { ...c.motionRoute, points: c.motionRoute.points.map(([x,z]) => [x+2,z+2]) };
+    }
     return c;
   });
   const doAdd = () => { for (const c of copies) W.addRecord(structuredClone(c)); after0(); };
@@ -905,10 +910,10 @@ const ctx = {
   onSave: fn => saveHooks.push(fn), hasPending: fn => pendingChecks.push(fn),
   post: (action, extra) => post(action, extra), flash: m => flash(m),
 };
-const toolIcons = { modelos: '⊕', suelos: '◩', iluminacion: '☼', numerales: '№', storytelling: '★', materiales: '◈' };
+const toolIcons = { animacion: '▶', modelos: '⊕', suelos: '◩', iluminacion: '☼', numerales: '№', storytelling: '★', materiales: '◈' };
 for (const file of TOOL_FILES) {
   try {
-    const def = (await import(`./tools/${file.replace('./', '')}?v=20261204-7`)).default;
+    const def = (await import(`./tools/${file.replace('./', '')}?v=20261204-8`)).default;
     const t = Object.assign(Object.create(def), def);
     t.box = new Panel({ headerText: def.name, collapsible: false });
     t.panel?.call(t, { ...ctx, panel: t.box });

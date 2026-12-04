@@ -1,0 +1,116 @@
+import * as pc from 'playcanvas';
+
+export const MAX_ROUTE_POINTS = 80;
+
+export function motionKind(record, catalog) {
+  const entry = catalog.procedural[record?.type] || catalog.modules[record?.type];
+  const category = entry?.category || record?.category;
+  if (category === 'vehicles') return 'vehicle';
+  if (category === 'people' || category === 'life') return 'person';
+  if (category === 'animals') return 'animal';
+  return null;
+}
+
+export function initialRoute(record, kind) {
+  return {
+    points: [[record.position[0], record.position[2]]],
+    speed: kind === 'vehicle' ? 12 : kind === 'person' ? 4 : 5,
+    smoothing: .7, mode: 'return', heading: ['suv', 'pickup'].includes(record.type) ? -90 : 0, enabled: true,
+  };
+}
+
+export function buildMotionPath(route) {
+  const points = Array.isArray(route?.points) ? route.points.slice(0, MAX_ROUTE_POINTS)
+    .filter(point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)) : [];
+  if (points.length < 2) return null;
+  const loop = route.mode === 'loop' && points.length > 2;
+  const tension = Number.isFinite(route.smoothing) ? pc.math.clamp(route.smoothing, 0, 1) : .7;
+  const samples = [{ x: points[0][0], z: points[0][1], distance: 0 }];
+  const at = i => points[loop ? (i + points.length) % points.length : pc.math.clamp(i, 0, points.length - 1)];
+  for (let i = 0; i < points.length - (loop ? 0 : 1); i++) {
+    const a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2);
+    const length = Math.hypot(c[0] - b[0], c[1] - b[1]);
+    if (length < .01) continue;
+    const steps = tension ? pc.math.clamp(Math.ceil(length / 2), 8, 32) : 1;
+    for (let k = 1; k <= steps; k++) {
+      const t = k / steps, t2 = t * t, t3 = t2 * t;
+      const coordinate = axis => {
+        const linear = (1 - t) * b[axis] + t * c[axis];
+        const curved = .5 * ((2 * b[axis]) + (c[axis] - a[axis]) * t +
+          (2 * a[axis] - 5 * b[axis] + 4 * c[axis] - d[axis]) * t2 +
+          (3 * b[axis] - a[axis] - 3 * c[axis] + d[axis]) * t3);
+        return linear + (curved - linear) * tension;
+      };
+      const x = coordinate(0), z = coordinate(1), last = samples.at(-1);
+      const delta = Math.hypot(x - last.x, z - last.z);
+      if (delta > .0001) samples.push({ x, z, distance: last.distance + delta });
+    }
+  }
+  const length = samples.at(-1).distance;
+  return length > .01 ? { samples, length, mode: loop ? 'loop' : route.mode === 'once' ? 'once' : 'return' } : null;
+}
+
+function pointAt(path, distance) {
+  const { samples } = path;
+  let lo = 0, hi = samples.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (samples[mid].distance < distance) lo = mid;
+    else hi = mid;
+  }
+  const a = samples[lo], b = samples[hi];
+  const t = pc.math.clamp((distance - a.distance) / (b.distance - a.distance), 0, 1);
+  return { x: pc.math.lerp(a.x, b.x, t), z: pc.math.lerp(a.z, b.z, t) };
+}
+
+export function routePose(path, traveled) {
+  const { mode, length } = path;
+  const phase = mode === 'once' ? Math.min(traveled, length) : traveled % (mode === 'loop' ? length : 2 * length);
+  const reverse = phase > length;
+  const distance = reverse ? 2 * length - phase : phase;
+  const position = pointAt(path, distance);
+  const look = Math.min(.4, length * .15);
+  const from = pointAt(path, mode === 'loop' ? (distance - look + length) % length : Math.max(0, distance - look));
+  const to = pointAt(path, mode === 'loop' ? (distance + look) % length : Math.min(length, distance + look));
+  return { ...position, yaw: Math.atan2(to.x - from.x, to.z - from.z) * pc.math.RAD_TO_DEG + (reverse ? 180 : 0),
+    finished: mode === 'once' && traveled >= length };
+}
+
+export function createRoutePlayer(entity, record, kind, heightAt) {
+  const route = record.motionRoute, path = buildMotionPath(route);
+  if (!path || !entity) return null;
+  const speed = pc.math.clamp(Number(route.speed) || 4, .5, 120) / 3.6;
+  const heading = Number.isFinite(route.heading) ? route.heading : 0;
+  const offset = record.position[1] - heightAt(record.position[0], record.position[2]);
+  const limbs = entity.find(node => /^gait-[xz]-(positive|negative)$/.test(node.name)).map(node => ({
+    node, rest: node.getLocalRotation().clone(),
+    axis: node.name.startsWith('gait-x-') ? pc.Vec3.RIGHT : pc.Vec3.FORWARD,
+    sign: node.name.endsWith('-positive') ? 1 : -1,
+  }));
+  const joint = new pc.Quat();
+  let distance = 0, finished = false, yaw;
+  return {
+    get finished() { return finished; },
+    step(dt) {
+      distance += dt * speed;
+      const pose = routePose(path, distance);
+      finished = pose.finished;
+      const gait = kind === 'vehicle' || finished ? 0 : Math.sin(distance * (kind === 'person' ? 11 : 8));
+      const bob = Math.abs(gait) * (kind === 'person' ? .045 : .035);
+      const targetYaw = pose.yaw + heading;
+      yaw = yaw === undefined || !dt ? targetYaw : yaw + ((((targetYaw - yaw) % 360 + 540) % 360) - 180) * Math.min(1, dt * 9);
+      entity.setLocalPosition(pose.x, heightAt(pose.x, pose.z) + offset + bob, pose.z);
+      entity.setLocalEulerAngles(0, yaw, 0);
+      for (const limb of limbs) {
+        const amplitude = kind === 'person' ? 23 : 19;
+        joint.setFromAxisAngle(limb.axis, gait * limb.sign * amplitude);
+        limb.node.setLocalRotation(joint.mul2(limb.rest, joint));
+      }
+    },
+    reset() {
+      entity.setLocalPosition(...record.position);
+      entity.setLocalRotation(new pc.Quat(...record.rotation.quaternion));
+      for (const limb of limbs) limb.node.setLocalRotation(limb.rest);
+    },
+  };
+}

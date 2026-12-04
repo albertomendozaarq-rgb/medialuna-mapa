@@ -173,3 +173,20 @@ el deslizador **Escala de la selección**. El porcentaje multiplica la
 escala de cada objeto y conserva su posición, rotación y proporciones.
 Cada ajuste del deslizador se puede deshacer en un paso. Con un solo
 objeto se mantienen los controles de escala en el visor.
+
+## Animación por rutas
+
+Selecciona un vehículo, una persona o un animal, abre **Animación** y pulsa
+**Trazar ruta**. El primer punto se ubica en el objeto. Añade puntos con clics
+sobre el terreno y arrastra los números para ajustar el recorrido. Puedes
+quitar un punto desde la lista. Cada edición se puede deshacer.
+
+Ajusta velocidad en km/h, suavizado y orientación. **Ida y vuelta** repite
+el recorrido, **Circuito cerrado** une sus extremos cuando hay tres puntos
+o más y **Una vez** termina en el último punto. **Previsualizar** reproduce
+la ruta en el editor. Guarda el borrador y publica para mostrarla al cliente.
+La ruta sigue la altura del terreno y queda guardada junto al objeto.
+
+Las personas básicas, el caballo, la yegua y los burros tienen movimiento
+articulado. Sus GLB se generan con `node tools/world/generate-motion-models.mjs`.
+Los demás modelos compatibles recorren la ruta con su geometría original.

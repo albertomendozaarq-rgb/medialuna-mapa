@@ -8,6 +8,7 @@
 //  · Modelos GLB publicados: una entidad por ejemplar, en un lote estático.
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
+import { createRoutePlayer, motionKind } from './motion-route.js';
 import { createWind, windPart } from './wind.js';
 import { applySurfaces } from './surfaces.js';
 import * as pc from 'playcanvas';
@@ -43,7 +44,7 @@ export async function loadObjects(worldBase, doc = 'published', apiBase = '../ap
   return { objects, source: 'repositorio', meta: null };
 }
 
-export async function createWorld(app, { worldBase, objects, modbase = null, masksUrls = null, batchModules = true, windSettings, requestWindFrame, onProgress = () => {} }) {
+export async function createWorld(app, { worldBase, objects, modbase = null, masksUrls = null, batchModules = true, windSettings, requestWindFrame, animateRoutes = false, onProgress = () => {} }) {
   const device = app.graphicsDevice;
   const getJSON = p => fetch(worldBase + p).then(r => { if (!r.ok) throw Error(`${p}: ${r.status}`); return r.json(); });
   const [catalog, heightmap, env] = await Promise.all([loadCatalog(worldBase), getJSON('terrain/heightmap.json'), getJSON('environment.json')]);
@@ -214,20 +215,39 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     }
   }
 
+  const articulatedTypes = new Set(['persona', 'sombrero', 'caballo', 'yegua', 'burrita', 'burrito']);
+  const articulatedModels = new Map();
+  async function prepareMotion(type) {
+    if (!articulatedTypes.has(type)) return null;
+    if (!articulatedModels.has(type)) {
+      const loading = load(`./motion-models/${type}.glb`, 'container').catch(error => {
+        articulatedModels.delete(type);
+        console.warn('Modelo articulado:', error);
+        return null;
+      });
+      articulatedModels.set(type, loading);
+    }
+    return articulatedModels.get(type);
+  }
+
   // Entidad independiente de un objeto (modelos GLB siempre; especies
   // cuando el editor las selecciona para moverlas).
-  function standaloneEntity(o) {
+  function standaloneEntity(o, articulated = null) {
     const pivot = new pc.Entity(o.id);
     pivot.setLocalPosition(...o.position);
     pivot.setLocalRotation(new pc.Quat(...o.rotation.quaternion));
     pivot.setLocalScale(...o.scale);
-    if (o.type.startsWith('mod:')) {
+    if (articulated) {
+      pivot.addChild(articulated.instantiateRenderEntity({ castShadows: true, receiveShadows: true }));
+    } else if (o.type.startsWith('mod:')) {
       const m = modules.get(o.type);
       if (!m) return pivot;
       const nz = m.normalization, wrap = new pc.Entity();
       wrap.setLocalEulerAngles(0, nz.yawDeg, 0);
       wrap.setLocalScale(nz.scale, nz.scale, nz.scale);
-      const model = m.container.instantiateRenderEntity({ castShadows: true, receiveShadows: true, batchGroupId: Object.keys(o.surfaces || {}).length ? -1 : modulesBatch?.id });
+      const moving = animateRoutes && o.motionRoute && o.motionRoute.enabled !== false;
+      const batchGroupId = moving || Object.keys(o.surfaces || {}).length ? -1 : modulesBatch?.id;
+      const model = m.container.instantiateRenderEntity({ castShadows: true, receiveShadows: true, batchGroupId });
       if (m.dynamic) model.setLocalPosition(model.getLocalPosition().clone().add(new pc.Vec3(...nz.offset)));
       else model.setLocalPosition(...nz.offset);
       wrap.addChild(model); pivot.addChild(wrap);
@@ -342,14 +362,53 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   jobs.forEach(j => j.then(() => onProgress(++done / jobs.length)));
   await Promise.all(jobs);
   for (const o of objects) addRecord(o, { rebuildNow: false });
+  const routePlayers = [];
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  if (animateRoutes) {
+    const animated = objects.filter(o => o.motionRoute?.points?.length >= 2 &&
+      o.motionRoute.enabled !== false && motionKind(o, catalog));
+    const models = await Promise.all(animated.map(o => prepareMotion(o.type)));
+    for (const [index, o] of animated.entries()) {
+      const kind = motionKind(o, catalog);
+      const isModule = o.type.startsWith('mod:');
+      if (!isModule && !batches.has(keyOf(o))) continue;
+      const entity = isModule ? moduleEntities.get(o.id) : standaloneEntity(o, models[index]);
+      const player = createRoutePlayer(entity, o, kind, heightAt);
+      if (!player) { if (!isModule) entity.destroy(); continue; }
+      if (!isModule) { lifted.add(o.id); holder.addChild(entity); }
+      routePlayers.push(player);
+    }
+  }
+  const updateRoutes = () => {
+    for (const player of routePlayers) {
+      if (reduceMotion.matches) player.reset();
+      else player.step(0);
+    }
+    if (routePlayers.length) requestWindFrame?.();
+  };
+  if (routePlayers.length) {
+    updateRoutes();
+    reduceMotion.addEventListener('change', updateRoutes);
+    app.once('destroy', () => reduceMotion.removeEventListener('change', updateRoutes));
+    app.on('update', dt => {
+      if (reduceMotion.matches || document.hidden) return;
+      let moved = false;
+      for (const player of routePlayers) {
+        if (player.finished) continue;
+        player.step(dt);
+        moved = true;
+      }
+      if (moved) requestWindFrame?.();
+    });
+  }
   for (const key of batches.keys()) rebuild(key);
   stats.batches = [...batches.values()].reduce((a, b) => a + b.entities.length, 0);
   if (modulesBatch) app.batcher.generate();
 
   return {
-    catalog, env, wind, heightAt, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord, updateScales,
+    catalog, env, wind, routePlayers, heightAt, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord, updateScales,
     lift, drop, setLayerVisible, pickSphere, keyOf, holder, loadType, inspectModel, changeRecords,
-    moduleEntityOf: id => moduleEntities.get(id),
+    moduleEntityOf: id => moduleEntities.get(id), prepareMotion,
     regenerateModules: () => modulesBatch && app.batcher.generate(),
   };
 }

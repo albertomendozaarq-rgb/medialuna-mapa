@@ -2,37 +2,86 @@ import { CATEGORIES, MAX_BYTES } from '../../module-format.js';
 
 export default {
   id: 'modelos',
-  name: 'Importar GLB',
-  help: 'Agrega un modelo al catálogo para colocarlo en el terreno.',
-  panel({ panel, importModel }) {
+  name: 'Modelos y reemplazos',
+  help: 'Importa GLB o reemplaza todas las instancias de un modelo.',
+  panel({ panel, records, catalog, importModel, replaceModels }) {
     const form = document.createElement('form');
     form.className = 'model-import';
     form.innerHTML = `
-      <label>Archivo GLB <input name="file" type="file" accept=".glb,model/gltf-binary" required></label>
-      <label>Nombre <input name="title" required maxlength="80"></label>
-      <label>Categoría <select name="category"></select></label>
-      <label>Altura en metros <input name="height" type="number" min="0.05" max="100" step="any" placeholder="Usar escala del archivo"></label>
+      <label>Operación <select name="action">
+        <option value="import">Cargar un GLB nuevo</option>
+        <option value="replace-file">Reemplazar todo con un GLB nuevo</option>
+        <option value="replace-model">Reemplazar todo con otro modelo</option>
+      </select></label>
+      <label hidden>Modelo a reemplazar <select name="source"></select></label>
+      <label hidden>Modelo de la biblioteca <select name="target"></select></label>
+      <fieldset class="import-fields">
+        <label>Archivo GLB <input name="file" type="file" accept=".glb,model/gltf-binary" required></label>
+        <label>Nombre <input name="title" required maxlength="40"></label>
+        <label>Categoría <select name="category"></select></label>
+        <label>Carpeta <input name="folder" maxlength="40" placeholder="Usar categoría"></label>
+        <label>Altura en metros <input name="height" type="number" min="0.05" max="100" step="any" placeholder="Usar escala del archivo"></label>
+      </fieldset>
+      <label>Capa <input name="layer" list="model-layers" maxlength="40"><datalist id="model-layers"></datalist></label>
       <button type="submit">Agregar y colocar</button>
       <p role="status"></p>`;
-    const { file, title, category, height } = form.elements;
-    for (const [id, name] of Object.entries(CATEGORIES)) category.add(new Option(name, id, id === 'buildings', id === 'buildings'));
-    file.addEventListener('change', () => {
-      title.value = file.files[0]?.name.replace(/\.glb$/i, '').slice(0, 80) || '';
-    });
+    const { action, source, target, file, title, category, folder, height, layer } = form.elements;
+    const fields = form.querySelector('fieldset');
     const submit = form.querySelector('button');
     const status = form.querySelector('[role=status]');
+    const layers = form.querySelector('datalist');
+    const labelFor = type => (catalog.procedural[type] || catalog.modules[type])?.name || type;
+    const byName = (a, b) => labelFor(a).localeCompare(labelFor(b), 'es');
+    const refresh = () => {
+      const current = source.value, destination = target.value;
+      const counts = new Map();
+      for (const o of records.values()) counts.set(o.type, (counts.get(o.type) || 0) + 1);
+      source.replaceChildren(new Option('Elige el modelo', ''), ...[...counts.keys()].sort(byName)
+        .map(type => new Option(`${labelFor(type)} (${counts.get(type)})`, type)));
+      const available = [...Object.keys(catalog.procedural), ...Object.keys(catalog.modules)]
+        .filter(type => !catalog.modules[type]?.missing && !catalog.modules[type]?.hidden).sort(byName);
+      target.replaceChildren(new Option('Elige el modelo', ''), ...available.map(type => new Option(labelFor(type), type)));
+      source.value = counts.has(current) ? current : '';
+      target.value = available.includes(destination) ? destination : '';
+      layers.replaceChildren(...[...new Set([...records.values()].map(o => o.layer))].sort().map(name => new Option(name)));
+    };
+    this.refreshModels = refresh;
+    const update = () => {
+      const replace = action.value !== 'import';
+      const existing = action.value === 'replace-model';
+      source.parentElement.hidden = !replace;
+      source.required = replace;
+      target.parentElement.hidden = !existing;
+      target.required = existing;
+      fields.hidden = fields.disabled = existing;
+      layer.placeholder = replace ? 'Conservar capas originales' : 'Usar capa de categoría';
+      submit.textContent = replace ? 'Reemplazar todas las instancias' : 'Agregar y colocar';
+      if (replace) refresh();
+    };
+    action.addEventListener('change', update);
+    for (const [id, name] of Object.entries(CATEGORIES)) category.add(new Option(name, id, id === 'buildings', id === 'buildings'));
+    file.addEventListener('change', () => {
+      title.value = file.files[0]?.name.replace(/\.glb$/i, '').slice(0, 40) || '';
+    });
     form.addEventListener('submit', async event => {
       event.preventDefault();
       submit.disabled = true;
-      status.textContent = 'Comprobando geometría y escala…';
+      status.textContent = 'Procesando modelo…';
       try {
+        if (action.value === 'replace-model') {
+          const count = await replaceModels(source.value, target.value, layer.value.trim());
+          status.textContent = `${count} instancias reemplazadas.`;
+          refresh();
+          return;
+        }
         const model = file.files[0];
         if (model.size > MAX_BYTES) throw new Error('El GLB supera el límite de 80 MB.');
         const result = await importModel(model, {
           name: title.value.trim(), category: category.value, height: height.valueAsNumber,
-        });
+          folder: folder.value.trim(), layer: layer.value.trim(),
+        }, action.value === 'replace-file' ? source.value : '');
         status.textContent = result ? '' : 'No se agregó el modelo.';
-        if (result) form.reset();
+        if (result) { form.reset(); update(); }
       } catch (error) {
         status.textContent = error.message;
       } finally {
@@ -40,5 +89,7 @@ export default {
       }
     });
     panel.content.dom.append(form);
+    update();
   },
+  activate() { this.refreshModels(); },
 };

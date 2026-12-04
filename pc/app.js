@@ -14,7 +14,7 @@
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261203-8';
+import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261204-1';
 import { createLighting } from './lighting.js?v=20261203-4';
 
 const WORLD = '../world/medialuna/';

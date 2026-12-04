@@ -48,15 +48,14 @@ pedir dibujo con `ctx.dirty()`, nada de claves en el código.
 
 ## Importar y colocar modelos GLB
 
-En **Herramientas de diseño → Importar GLB**, elige un archivo GLB 2 con
+En **Modelos y reemplazos → Cargar un GLB nuevo**, elige un archivo GLB 2 con
 texturas incluidas, indica su nombre y categoría y pulsa **Agregar y
 colocar**. La altura es opcional. Si se deja vacía se conservan las
 dimensiones del archivo. El editor centra el apoyo del modelo en el terreno
 y conserva las asignaciones originales de materiales. El servidor usa la
 clave de diseño para incorporar el archivo a la biblioteca. El modelo queda
-disponible para abrir su **Vista 3D** y volver a colocarlo. Las fichas recién
-importadas tienen vista 3D. La generación de miniaturas sigue el proceso
-por lotes del catálogo versionado.
+disponible para abrir su **Vista 3D** y volver a colocarlo. El editor genera y guarda una miniatura WebP al importar cuando el navegador
+puede renderizarla. Las miniaturas del catálogo versionado se regeneran por lotes.
 
 En **Biblioteca de objetos**, activa **Colocar en fila**, ajusta la
 separación en metros, elige un recurso y marca el inicio y el extremo en
@@ -97,3 +96,25 @@ Draco, KTX2 o esqueletos quedan fuera de este flujo.
   para preparar archivos antes de importarlos. Incorporar estadísticas
   en el editor antes de añadir reducción automática.
   [glTF Transform](https://github.com/donmccurdy/glTF-Transform) · [meshoptimizer](https://github.com/zeux/meshoptimizer)
+
+## Paneles flotantes y reemplazo de modelos
+
+La barra izquierda agrupa Transformar, Edición, Biblioteca, Modelos y
+reemplazos, Suelos y caminos, Iluminación, Capas y Calidad. Cada icono abre
+una ventana que se puede cerrar con el mismo icono. La biblioteca muestra
+una tira horizontal de miniaturas sobre el mapa. El nombre y el favorito
+van debajo de la imagen. El selector de carpeta filtra las fichas y la
+miniatura abre la vista 3D.
+
+En **Modelos y reemplazos**, elige un GLB nuevo o un modelo de la biblioteca.
+El selector de origen muestra cuántas instancias tiene cada recurso.
+El reemplazo conserva los identificadores, las posiciones, las rotaciones
+y las escalas. Conserva las capas existentes si el campo **Capa** se deja
+vacío. Una capa indicada se aplica a todo el lote. La edición queda en un
+solo paso del historial y se conserva al guardar el borrador. Los GLB nuevos
+admiten carpeta y capa y su miniatura se guarda con el recurso cuando el
+navegador puede generarla en WebP.
+
+El cuadro dorado identifica la selección. Los ejes X, Y y Z se marcan con
+rojo, verde y azul. **Mover** muestra flechas y planos, **Rotar** muestra
+anillos y el inspector admite giro numérico por eje.

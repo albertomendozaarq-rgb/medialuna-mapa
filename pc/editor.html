@@ -12,12 +12,31 @@
 }}</script>
 <style>
  html,body{margin:0;height:100%;overflow:hidden;background:#2a2f2b;font-family:system-ui,-apple-system,sans-serif}
- #layout{display:grid;grid-template-columns:clamp(150px,22vw,250px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;height:100%}
+ #layout{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;height:100%}
  #toolbar{grid-column:1/-1;display:flex;gap:4px;align-items:center;padding:6px 8px;background:#20251f;border-bottom:1px solid #3a4238;flex-wrap:wrap}
  #toolbar .brand{font:600 14px Georgia,serif;color:#e9e4cf;letter-spacing:.06em;margin-right:12px}
  #toolbar .sep{width:1px;height:22px;background:#3a4238;margin:0 6px}
  #toolbar .spacer{flex:1}
- #left{overflow:auto;background:#262c26;border-right:1px solid #3a4238}
+ #left{position:absolute;z-index:3;top:10px;left:10px;bottom:10px;display:flex;flex-direction:column;gap:4px;overflow:auto;padding:4px;background:#18231ee0;border:1px solid #637565;border-radius:9px;height:max-content;max-height:calc(100% - 28px)}
+ #left .pcui-button{display:grid;place-items:center;width:36px;min-width:36px;height:35px;line-height:1;margin:0;padding:0;font:19px system-ui;color:#e8f0e4;background:#27352e;border:1px solid #52685b;border-radius:6px}
+ #left .pcui-button[aria-expanded=true]{background:#546145;color:#fff}
+ #left-panels,#library{position:absolute;z-index:2;top:48px;left:65px;max-height:calc(100% - 58px);overflow:auto;box-sizing:border-box;color:#eaf0e4;background:#19251ee6;border:1px solid #647664;border-radius:9px;box-shadow:0 8px 26px #0c150d47}
+ #left-panels{width:min(280px,calc(100% - 75px))}
+ #left-panels > [hidden]{display:none!important}
+ #left-panels:empty,#left-panels[hidden],#library[hidden]{display:none}
+ #left-panels .pcui-panel{margin:0;background:transparent}
+ #left-panels .pcui-panel-content{background:#22322a80}
+ .command-group{padding:6px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ .command-group .pcui-button{margin:0}
+ .flyout-head{display:flex;align-items:center;justify-content:space-between;padding:7px 9px;gap:8px;font:600 12px system-ui}
+ .flyout-head button,.catalog-preview{border:1px solid #617064;border-radius:5px;background:#28352e;color:#eef0e5;cursor:pointer}
+ .flyout-head button{width:27px;height:25px}
+ #library{width:min(490px,calc(100% - 75px));background:#19251ed9}
+ .catalog-options{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;padding:0 7px}
+ .catalog-options .pcui-text-input{min-width:100px;flex:1;margin:0}
+ .catalog-options select{max-width:135px;color:#edf3ea;background:#27352e;border:1px solid #617064;border-radius:5px;padding:4px}
+ #axis-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+ #axis-labels span{position:absolute;font:700 12px system-ui;text-shadow:0 1px 3px #000;background:#17231cba;border-radius:4px;padding:1px 4px}
  #right{position:absolute;z-index:1;top:10px;right:10px;max-width:calc(100% - 20px);max-height:calc(100% - 20px);overflow:auto;box-sizing:border-box;border:1px solid #66705d;border-radius:7px;background:#202820cf;color:#edf0e4}
  #right[open]{width:285px}
  #right summary{position:sticky;top:0;z-index:1;padding:7px 10px;cursor:pointer;font:600 12px system-ui;background:#253025}
@@ -25,25 +44,29 @@
  #inspector-fields .pcui-label{color:#e5eadf}
  #view{position:relative;min-width:0;min-height:0}
  #view > canvas{display:block;width:100%;height:100%;touch-action:none}
- #library[hidden]{display:none}
- #library-toggle{border:1px solid #8f9c6c!important;color:#e8efda!important}
- #library{grid-column:1/-1;min-width:0;background:#262c26;border-top:1px solid #3a4238}
- #status{grid-column:1/-1;display:flex;gap:16px;padding:4px 10px;background:#20251f;color:#b9c2b0;font:12px ui-monospace,Menlo,monospace;border-top:1px solid #3a4238}
+ #status{grid-column:1/-1;display:flex;gap:4px 16px;flex-wrap:wrap;padding:4px 10px;background:#20251f;color:#b9c2b0;font:12px ui-monospace,Menlo,monospace;border-top:1px solid #3a4238}
  #status .warn{color:#e2c48a}
- #mode{position:absolute;left:10px;top:10px;max-width:calc(100% - 128px);background:#1d241ee6;color:#e8ecdf;padding:5px 10px;border-radius:6px;font-size:12px;pointer-events:none}
+ #mode{position:absolute;left:65px;top:10px;max-width:calc(100% - 180px);background:#1d241ee6;color:#e8ecdf;padding:5px 10px;border-radius:6px;font-size:12px;pointer-events:none}
  #loading{position:fixed;inset:0;display:grid;place-items:center;background:#2a2f2b;color:#e9e4cf;font:16px Georgia,serif;z-index:10}
  #loading[hidden]{display:none}
  .model-import,.placement-options{color:#dce6d9;font:12px system-ui;padding:7px}
  .model-import{display:grid;gap:8px}
  .model-import label{display:grid;gap:3px}
+ .model-import [hidden]{display:none!important}
+ .import-preview-frame{position:fixed;left:-1000px;top:0;width:320px;height:200px;border:0;pointer-events:none}
+ .import-fields{display:grid;gap:7px;min-width:0;margin:0;padding:0;border:0}
  .model-import input,.model-import select,.model-import button,.placement-options input[type=number]{min-width:0;background:#28352e;color:#eef0e5;border:1px solid #617064;border-radius:4px;padding:4px}
  .model-import p:empty{display:none}
  .placement-options{display:flex;align-items:center;gap:12px}
  .placement-options input[type=number]{width:65px}
- .catalog-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;max-height:min(27vh,220px);overflow:auto;padding:6px}
- .catalog-card{display:grid;grid-template-columns:1fr auto;background:#20251f;border:1px solid #3a4238;border-radius:6px;padding:4px;min-width:0}
- .catalog-preview{grid-column:1/-1;display:flex!important;flex-direction:column;align-items:stretch;gap:4px;margin:0!important;padding:4px!important;min-height:32px;text-align:center}
- .catalog-thumb{display:block;width:100%;height:88px;object-fit:contain;background:#303a32;border-radius:4px}
+ .catalog-list{display:grid!important;grid-auto-flow:column;grid-auto-columns:136px;grid-template-rows:auto;gap:6px;align-items:start;overflow-x:auto;padding:5px 8px 9px;scroll-snap-type:x proximity}
+ .catalog-card{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:3px;background:#233229e0;border:1px solid #506354;border-radius:6px;padding:4px;min-width:0;scroll-snap-align:start}
+ .catalog-preview{grid-column:1/-1;display:grid;place-items:center;width:100%;aspect-ratio:8/5;padding:0;overflow:hidden}
+ .catalog-preview.has-thumb .preview-label{display:none}
+ .catalog-thumb[hidden]{display:none}
+ .catalog-thumb{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;background:#303a32}
+ .catalog-card .pcui-button{margin:0;padding:0 4px}
+ .catalog-item{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  #model-preview{padding:0;border:1px solid #566052;border-radius:10px;background:#262c26;color:#eef0e5;width:min(720px,calc(100vw - 30px));max-width:none}
  #model-preview::backdrop{background:#111914bd}
  #model-preview header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px}
@@ -51,8 +74,6 @@
  #model-preview button{color:inherit;background:#343d34;border:1px solid #6b786b;border-radius:5px;padding:5px 9px;cursor:pointer}
  #preview-frame iframe{display:block;border:0;width:100%;height:min(55vh,450px)}
  #model-preview p{margin:0;padding:9px 14px;color:#cdd6c2;font-size:12px}
- .catalog-item{min-width:0;text-align:left}
- .catalog-details{grid-column:1/-1;white-space:normal!important;font-size:11px}
  .pcui-button.active{background:#4f6a3c!important;color:#fff!important}
  .ml-tools{display:flex;flex-wrap:wrap;gap:4px;padding:6px}
  .ml-tools .pcui-button{flex:1 1 45%;margin:0}
@@ -77,16 +98,27 @@
 <body>
 <div id="layout">
   <div id="toolbar"></div>
-  <div id="left"></div>
   <div id="view">
     <canvas id="app"></canvas>
+    <div id="axis-labels" aria-hidden="true"></div>
     <div id="mode"></div>
+    <nav id="left" aria-label="Herramientas de diseño"></nav>
+    <div id="left-panels" hidden></div>
+    <section id="library" aria-label="Biblioteca de objetos" hidden>
+      <header class="flyout-head">
+        Biblioteca de objetos
+        <div>
+          <button type="button" data-scroll-catalog="-1" aria-label="Modelos anteriores">‹</button>
+          <button type="button" data-scroll-catalog="1" aria-label="Más modelos">›</button>
+          <button type="button" id="close-library" aria-label="Cerrar biblioteca">×</button>
+        </div>
+      </header>
+    </section>
     <details id="right">
       <summary>Inspector</summary>
       <div id="inspector-fields"></div>
     </details>
   </div>
-  <section id="library" aria-label="Biblioteca de objetos" hidden></section>
   <div id="status"></div>
 </div>
 <dialog id="model-preview" aria-labelledby="preview-title">
@@ -98,6 +130,6 @@
   <p>Arrastra para girar. Usa la rueda o los botones para acercar y alejar.</p>
 </dialog>
 <div id="loading">Cargando editor…</div>
-<script type="module" src="./editor.js?v=20261203-8"></script>
+<script type="module" src="./editor.js?v=20261204-1"></script>
 </body>
 </html>

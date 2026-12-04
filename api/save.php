@@ -34,6 +34,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         readfile($manifestPath);
         exit;
     }
+    if (isset($_GET['thumbnail'])) {
+        $id = (string)$_GET['thumbnail'];
+        if (!preg_match('/^mod:[a-f0-9]{24}$/', $id)) { http_response_code(400); exit; }
+        $file = ml_read_path('data/modules/' . substr($id, 4) . '.webp');
+        if (!is_file($file)) { http_response_code(404); exit; }
+        header('Content-Type: image/webp');
+        header('Cache-Control: public, max-age=3600');
+        readfile($file);
+        exit;
+    }
     if (isset($_GET['module'])) {
         $id = (string)$_GET['module'];
         if (!preg_match('/^mod:[a-z0-9_-]{1,80}$/', $id)) { http_response_code(400); echo json_encode(['ok' => false, 'error' => 'Identificador de módulo inválido']); exit; }
@@ -137,6 +147,13 @@ if (isset($_GET['module'])) {
         echo json_encode(['ok' => false, 'error' => 'Ficha de módulo inválida']);
         exit;
     }
+    foreach (['folder', 'layer'] as $field) {
+        if (isset($meta[$field]) && (!is_string($meta[$field]) || strlen($meta[$field]) > 120 || preg_match('/[\x00-\x1F\x7F]/', $meta[$field]))) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Carpeta o capa inválida']);
+            exit;
+        }
+    }
     $tmp = $_FILES['glb']['tmp_name'];
     $header = file_get_contents($tmp, false, null, 0, 12);
     if ($header === false || strlen($header) !== 12 || substr($header, 0, 4) !== "glTF" || unpack('V', substr($header, 4, 4))[1] !== 2 || unpack('V', substr($header, 8, 4))[1] !== $size) {
@@ -157,6 +174,15 @@ if (isset($_GET['module'])) {
     if (!is_dir($moduleDir) && !mkdir($moduleDir, 0755, true)) { http_response_code(500); echo json_encode(['ok' => false, 'error' => 'No se pudo crear la biblioteca de módulos']); exit; }
     $target = $moduleDir . '/' . substr($meta['id'], 4) . '.glb';
     if (!file_exists($target) && !move_uploaded_file($tmp, $target)) { http_response_code(500); echo json_encode(['ok' => false, 'error' => 'No se pudo guardar el GLB en el servidor']); exit; }
+    $hasThumbnail = false;
+    $thumb = $_FILES['thumbnail'] ?? null;
+    if ($thumb && $thumb['error'] === UPLOAD_ERR_OK && $thumb['size'] <= 256 * 1024) {
+        $image = @getimagesize($thumb['tmp_name']);
+        if ($image && $image[0] === 320 && $image[1] === 200 && $image[2] === IMAGETYPE_WEBP) {
+            $thumbPath = $moduleDir . '/' . substr($meta['id'], 4) . '.webp';
+            $hasThumbnail = is_file($thumbPath) || move_uploaded_file($thumb['tmp_name'], $thumbPath);
+        }
+    }
     $manifestPath = $dataDir . '/modules.json';
     $lock = fopen($manifestPath . '.lock', 'c');
     if (!$lock || !flock($lock, LOCK_EX)) {
@@ -171,8 +197,18 @@ if (isset($_GET['module'])) {
         if (is_array($existing) && isset($existing['modules']) && is_array($existing['modules'])) $manifest = $existing;
     }
     $record = ['id' => $meta['id'], 'name' => trim($meta['name']), 'category' => $meta['category'], 'height' => (float)$meta['height'], 'yaw' => (float)($meta['yaw'] ?? 0), 'bytes' => $size];
+    foreach (['folder', 'layer'] as $field) {
+        if (!empty($meta[$field])) $record[$field] = trim($meta[$field]);
+    }
+    if ($hasThumbnail) $record['thumbnail'] = true;
     $updated = false;
-    foreach ($manifest['modules'] as $i => $module) if (($module['id'] ?? '') === $record['id']) { $manifest['modules'][$i] = $record; $updated = true; break; }
+    foreach ($manifest['modules'] as $i => $module) {
+        if (($module['id'] ?? '') !== $record['id']) continue;
+        $record = array_replace($module, $record);
+        $manifest['modules'][$i] = $record;
+        $updated = true;
+        break;
+    }
     if (!$updated) $manifest['modules'][] = $record;
     $manifestTmp = $manifestPath . '.tmp';
     if (file_put_contents($manifestTmp, json_encode($manifest, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)) === false || !rename($manifestTmp, $manifestPath)) {
@@ -182,7 +218,7 @@ if (isset($_GET['module'])) {
     }
     flock($lock, LOCK_UN);
     fclose($lock);
-    echo json_encode(['ok' => true, 'id' => $record['id'], 'bytes' => $size, 'updatedAt' => date('c')]);
+    echo json_encode(['ok' => true, 'id' => $record['id'], 'bytes' => $size, 'thumbnail' => $record['thumbnail'] ?? false, 'updatedAt' => date('c')]);
     exit;
 }
 

@@ -14,8 +14,8 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261203-8';
-import { moduleEntry, thumbnailFile } from './catalog-assets.js';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261204-1';
+import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js';
 import { inspectGLB } from '../module-format.js';
 import { createLighting } from './lighting.js?v=20261203-4';
 import TOOL_FILES from './tools/index.js?v=20261203-8';
@@ -63,7 +63,7 @@ app.root.addChild(camera);
 const [loaded, masksUrls] = await Promise.all([loadObjects(WORLD, 'draft', '../api/'), masksFor('draft', '../api/')]);
 let objects = loaded.objects.map(o => structuredClone(o));
 $('#loading').textContent = `Cargando ${objects.length} elementos…`;
-const W = await createWorld(app, { worldBase: WORLD, objects, masksUrls, modbase: params.get('modbase') });
+const W = await createWorld(app, { worldBase: WORLD, objects, masksUrls, batchModules: false, modbase: params.get('modbase') });
 const { catalog, heightAt, records } = W;
 // Sol, cielo y lámparas (la hora se guarda con el borrador).
 const lighting = createLighting(app, { camera, settings: loaded.meta?.environment || W.env.environment });
@@ -98,7 +98,8 @@ const gizmos = {
 };
 let gizmoBusy = false;
 for (const g of Object.values(gizmos)) {
-  g.size = 1.2;
+  g.size = 1.4;
+  g.coordSpace = 'world';
   g.on('render:update', () => dirty());
   // 'pointer:down' se emite en cualquier clic del lienzo; sólo un arrastre
   // sobre el gizmo empieza una transformación.
@@ -119,7 +120,10 @@ function setSelection(ids) {
   // Devolver al lote lo que deja de estar seleccionado.
   const keep = new Set(ids);
   const leaving = [...selection.keys()].filter(id => !keep.has(id));
-  for (const id of leaving) { selection.get(id).destroy(); selection.delete(id); }
+  for (const id of leaving) {
+    if (!records.get(id)?.type.startsWith('mod:')) selection.get(id)?.destroy();
+    selection.delete(id);
+  }
   W.drop(leaving.filter(id => !records.get(id)?.type.startsWith('mod:')));
   const entering = ids.filter(id => !selection.has(id) && records.has(id));
   W.lift(entering);
@@ -134,19 +138,57 @@ function setSelection(ids) {
   for (const t of tools) t.onSelection?.(ctx, ids);
   dirty();
 }
-function moduleEntityOf(id) { return W.holder.findByName(id); }
+function moduleEntityOf(id) { return W.moduleEntityOf(id); }
 function attachGizmo() {
   for (const g of Object.values(gizmos)) g.detach();
-  const nodes = [...selection.values()].filter(Boolean);
+  const nodes = [...selection.values()].filter(entity => entity?.enabled);
   if (nodes.length && gizmos[tool]) gizmos[tool].attach(nodes);
 }
+const axes = [
+  ['X', pc.Vec3.RIGHT, '#ff7573', new pc.Color(1, 0.23, 0.21)],
+  ['Y', pc.Vec3.UP, '#a9ee87', new pc.Color(0.43, 0.87, 0.27)],
+  ['Z', pc.Vec3.FORWARD.clone().mulScalar(-1), '#83bbff', new pc.Color(0.28, 0.57, 1)],
+].map(([name, vector, textColor, color]) => {
+  const label = document.createElement('span');
+  label.textContent = name;
+  label.style.color = textColor;
+  label.hidden = true;
+  $('#axis-labels').append(label);
+  return { vector, color, label };
+});
+const selectionColor = new pc.Color(1, 0.83, 0.36);
+const boxEdges = [[0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,6],[3,7],[4,5],[4,6],[5,7],[6,7]];
+app.on('prerender', () => {
+  const visible = [...selection.values()].filter(entity => entity?.enabled);
+  const pivot = visible[0]?.getPosition();
+  for (const { vector, color, label } of axes) {
+    label.hidden = true;
+    if (!pivot) continue;
+    const size = Math.max(0.6, camera.getPosition().distance(pivot) * 0.09);
+    const end = pivot.clone().add(vector.clone().mulScalar(size));
+    if (tool === 'select') app.drawLine(pivot, end, color, false);
+    const point = camera.camera.worldToScreen(end);
+    if (point.z <= 0) continue;
+    label.hidden = false;
+    label.style.transform = `translate(${point.x}px,${point.y}px)`;
+  }
+  for (const entity of visible.slice(0, 32)) {
+    const bounds = modelBounds(entity);
+    if (!bounds) continue;
+    const lo = bounds.getMin(), hi = bounds.getMax();
+    const points = Array.from({ length: 8 }, (_, i) =>
+      new pc.Vec3(i & 1 ? hi.x : lo.x, i & 2 ? hi.y : lo.y, i & 4 ? hi.z : lo.z));
+    for (const [a, b] of boxEdges) app.drawLine(points[a], points[b], selectionColor, false);
+  }
+});
 let activeTool = null; // herramienta personalizada activa (pc/tools)
-function setTool(t) {
+function setTool(t, keepPlacement = false) {
   placementRevision++;
   rowStart = null;
   const custom = tools.find(x => x.id === t) || null;
-  if (activeTool && activeTool !== custom) { activeTool.deactivate?.(ctx); activeTool.box.hidden = true; }
-  if (custom && custom !== activeTool) { placing = null; custom.box.hidden = false; custom.activate?.(ctx); }
+  if (activeTool && activeTool !== custom) { activeTool.deactivate?.(ctx); setSidebar(null); }
+  if (!keepPlacement) placing = null;
+  if (custom && custom !== activeTool) { placing = null; setSidebar(custom.box.dom); custom.activate?.(ctx); }
   activeTool = custom;
   tool = custom ? 'select' : t;
   for (const [k, b] of Object.entries(toolButtons)) b.class[k === t ? 'add' : 'remove']('active');
@@ -193,9 +235,18 @@ canvas.addEventListener('pointerup', e => {
 });
 function pickObject(from, dir) {
   let best = null, bestT = Infinity;
-  const oc = new pc.Vec3();
+  const oc = new pc.Vec3(), hit = new pc.Vec3(), ray = new pc.Ray(from, dir);
   for (const o of records.values()) {
     if (hiddenLayers.has(o.layer)) continue;
+    const module = o.type.startsWith('mod:') ? moduleEntityOf(o.id) : null;
+    if (module) {
+      const bounds = modelBounds(module);
+      if (bounds?.intersectsRay(ray, hit)) {
+        const distance = hit.distance(from);
+        if (distance < bestT) { bestT = distance; best = o.id; }
+      }
+      continue;
+    }
     const { center, radius } = W.pickSphere(o);
     oc.sub2(center, from);
     const t = oc.dot(dir);
@@ -246,17 +297,25 @@ function after0() { refreshLayers(); refreshInspector(); attachGizmo(); lighting
 let transformBefore = null;
 function beginTransform() { transformBefore = snapshot([...selection.keys()]); }
 function endTransform() {
-  const ids = [...selection.keys()];
-  for (const id of ids) {
-    const e = selection.get(id), o = records.get(id);
-    if (!e) continue;
+  const before = transformBefore;
+  transformBefore = null;
+  if (!before?.length) return;
+  const changed = (original, current, digits) =>
+    current.map((value, index) => Math.abs(original[index] - value) < 0.00001 ? original[index] : +value.toFixed(digits));
+  for (const previous of before) {
+    const e = selection.get(previous.id), o = records.get(previous.id);
+    if (!e || !o) continue;
     const p = e.getLocalPosition(), q = e.getLocalRotation(), s = e.getLocalScale();
-    o.position = [+p.x.toFixed(4), +p.y.toFixed(4), +p.z.toFixed(4)];
-    o.rotation = { quaternion: [q.x, q.y, q.z, q.w].map(v => +v.toFixed(7)), euler: quatToEuler([q.x, q.y, q.z, q.w]).map(v => +v.toFixed(4)) };
-    o.scale = [s.x, s.y, s.z].map(v => +v.toFixed(4));
-    W.updateRecord(o);
+    o.position = changed(previous.position, [p.x, p.y, p.z], 4);
+    const quaternion = changed(previous.rotation.quaternion, [q.x, q.y, q.z, q.w], 7);
+    if (quaternion.some((value, index) => value !== previous.rotation.quaternion[index])) {
+      o.rotation = { quaternion, euler: quatToEuler(quaternion).map(v => +v.toFixed(4)) };
+    }
+    o.scale = changed(previous.scale, [s.x, s.y, s.z], 4);
+    applyRecord(o);
   }
-  commit('transformar', transformBefore, snapshot(ids));
+  const after = snapshot(before.map(o => o.id));
+  if (JSON.stringify(before) !== JSON.stringify(after)) commit('transformar', before, after);
 }
 
 function setField(mutator, name) {
@@ -305,7 +364,7 @@ function placementHint() {
   return `Colocar ${nameOf(placing)} · ${action} · Esc para salir`;
 }
 const nameOf = type => (catalog.procedural[type] || catalog.modules[type])?.name || type;
-function startPlacing(type) { placing = type; setSelection([]); setTool('select'); }
+function startPlacing(type) { placing = type; setSelection([]); setTool('select', true); }
 async function placeAt(hit) {
   const type = placing;
   let points = [hit];
@@ -363,63 +422,94 @@ async function placeAt(hit) {
   history.add({ name: placed.length === 1 ? 'Colocar objeto' : 'Colocar fila', undo: doRemove, redo: doAdd });
 }
 function layerOfType(type) {
+  if (catalog.modules[type]?.layer) return catalog.modules[type].layer;
   for (const o of records.values()) if (o.type === type) return o.layer;
-  const cat = (catalog.procedural[type] || catalog.modules[type])?.category;
+  const entry = catalog.procedural[type] || catalog.modules[type];
+  const cat = entry?.category;
   return { vegetation: 'vegetacion', plants: 'vegetacion', animals: 'fauna', vehicles: 'vehiculos', buildings: 'edificios' }[cat] || cat || 'otros';
 }
 
 // ======================================================================= interfaz (pcui)
-const toolbar = new Container({ flex: true, flexDirection: 'row', class: 'tb' });
-$('#toolbar').append(Object.assign(document.createElement('span'), { className: 'brand', textContent: 'MEDIA LUNA · EDITOR' }));
+const toolbar = $('#toolbar');
+toolbar.append(Object.assign(document.createElement('span'), { className: 'brand', textContent: 'MEDIA LUNA · EDITOR' }));
+const left = $('#left'), flyouts = $('#left-panels'), library = $('#library');
 const toolButtons = {};
-const addButton = (text, onClick, title, key) => {
-  const b = new Button({ text, size: 'small' });
-  b.dom.title = title + (key ? ` (${key})` : '');
-  b.on('click', onClick);
-  $('#toolbar').append(b.dom);
-  return b;
-};
-const sep = () => $('#toolbar').append(Object.assign(document.createElement('span'), { className: 'sep' }));
-toolButtons.select = addButton('Seleccionar', () => setTool('select'), 'Seleccionar', 'Q');
-toolButtons.move = addButton('Mover', () => setTool('move'), 'Mover', 'W');
-toolButtons.rotate = addButton('Rotar', () => setTool('rotate'), 'Rotar', 'E');
-toolButtons.scale = addButton('Escalar', () => setTool('scale'), 'Escalar', 'R');
-sep();
-addButton('Deshacer', () => history.undo(), 'Deshacer', '⌘Z');
-addButton('Rehacer', () => history.redo(), 'Rehacer', '⌘⇧Z');
-sep();
-addButton('Duplicar', duplicateSelected, 'Duplicar la selección', '⌘D');
+const railButtons = new Map();
+let sidebar = null;
+function setSidebar(panel) {
+  sidebar = panel;
+  library.hidden = panel !== library;
+  flyouts.hidden = !panel || panel === library;
+  for (const node of flyouts.children) node.hidden = node !== panel;
+  for (const [node, button] of railButtons) button.dom.setAttribute('aria-expanded', String(node === panel));
+}
+function toggleSidebar(panel) {
+  if (activeTool) setTool('select');
+  setSidebar(sidebar === panel ? null : panel);
+}
+function addButton(label, action, title = label, key, parent = toolbar, icon) {
+  const button = new Button({ text: icon || label, size: 'small' });
+  button.dom.title = title + (key ? ` (${key})` : '');
+  if (icon) button.dom.setAttribute('aria-label', label);
+  button.on('click', action);
+  parent.append(button.dom);
+  return button;
+}
+function railButton(label, icon, panel, action = () => toggleSidebar(panel)) {
+  const button = addButton(label, action, label, null, left, icon);
+  if (!panel.id) panel.id = `herramienta-${railButtons.size + 1}`;
+  button.dom.setAttribute('aria-controls', panel.id);
+  button.dom.setAttribute('aria-expanded', 'false');
+  railButtons.set(panel, button);
+  return button;
+}
+function commandPanel(label, icon) {
+  const section = document.createElement('section');
+  section.hidden = true;
+  const header = document.createElement('header');
+  header.className = 'flyout-head';
+  header.textContent = label;
+  section.append(header);
+  const buttons = document.createElement('div');
+  buttons.className = 'command-group';
+  section.append(buttons);
+  flyouts.append(section);
+  railButton(label, icon, section);
+  return buttons;
+}
+const transformButtons = commandPanel('Transformar', '✥');
+toolButtons.select = addButton('Seleccionar', () => setTool('select'), 'Seleccionar', 'Q', transformButtons);
+toolButtons.move = addButton('Mover', () => setTool('move'), 'Mover en XYZ', 'W', transformButtons);
+toolButtons.rotate = addButton('Rotar', () => setTool('rotate'), 'Rotar en XYZ', 'E', transformButtons);
+toolButtons.scale = addButton('Escalar', () => setTool('scale'), 'Escalar', 'R', transformButtons);
+const editButtons = commandPanel('Edición', '↶');
+addButton('Deshacer', () => history.undo(), 'Deshacer', '⌘Z', editButtons);
+addButton('Rehacer', () => history.redo(), 'Rehacer', '⌘⇧Z', editButtons);
+addButton('Duplicar', duplicateSelected, 'Duplicar la selección', '⌘D', editButtons);
+railButton('Biblioteca de objetos', '▦', library);
+$('#close-library').addEventListener('click', () => {
+  setSidebar(null);
+  railButtons.get(library).dom.focus();
+});
 addButton('Apoyar en terreno', snapToTerrain, 'Pone la selección sobre el suelo', 'T');
 addButton('Eliminar', deleteSelected, 'Eliminar la selección', 'Supr');
 addButton('Vista general', () => controls.reset(home.target, home.position), 'Volver a la vista general', 'H');
-const library = $('#library');
-const libraryToggle = addButton('Biblioteca de objetos', () => {
-  library.hidden = !library.hidden;
-  libraryToggle.dom.setAttribute('aria-expanded', String(!library.hidden));
-  libraryToggle.class[library.hidden ? 'remove' : 'add']('active');
-}, 'Mostrar u ocultar la biblioteca de miniaturas y vistas 3D');
-libraryToggle.dom.id = 'library-toggle';
-libraryToggle.dom.setAttribute('aria-controls', 'library');
-libraryToggle.dom.setAttribute('aria-expanded', 'false');
-$('#toolbar').append(Object.assign(document.createElement('span'), { className: 'spacer' }));
+toolbar.append(Object.assign(document.createElement('span'), { className: 'spacer' }));
 addButton('Guardar borrador', () => save(), 'Guarda en el servidor sin mostrarlo al cliente', '⌘S');
 addButton('Publicar', () => publish(), 'Hace visible el borrador en el visualizador del cliente');
 addButton('Ver como cliente', () => window.open('./', '_blank'), 'Abre el visualizador con lo publicado');
-void toolbar;
 
-// Herramientas de diseño, biblioteca inferior y capas.
-const left = $('#left');
-const toolsPanel = new Panel({ headerText: 'Herramientas de diseño', collapsible: true });
-left.append(toolsPanel.dom);
-const toolRow = document.createElement('div');
-toolRow.className = 'ml-tools';
-toolsPanel.content.dom.append(toolRow);
 const catPanel = new Container();
 library.append(catPanel.dom);
-const filter = new TextInput({ placeholder: 'Buscar por nombre o categoría…' });
-catPanel.append(filter);
+const catalogOptions = new Container({ class: 'catalog-options' });
+catPanel.append(catalogOptions);
+const filter = new TextInput({ placeholder: 'Buscar modelo…' });
+catalogOptions.append(filter);
+const folders = document.createElement('select');
+folders.setAttribute('aria-label', 'Carpeta');
+catalogOptions.dom.append(folders);
 const favoritesOnly = new BooleanInput({ value: false });
-catPanel.append(new LabelGroup({ text: 'Solo favoritos', field: favoritesOnly }));
+catalogOptions.append(new LabelGroup({ text: 'Favoritos', field: favoritesOnly }));
 const placementOptions = document.createElement('div');
 placementOptions.className = 'placement-options';
 placementOptions.innerHTML = '<label><input type="checkbox"> Colocar en fila</label><label hidden>Separación (m) <input type="number" min="0.1" step="any" value="3" required></label>';
@@ -433,13 +523,19 @@ rowMode.addEventListener('change', () => {
 });
 const catList = new Container({ class: 'catalog-list' });
 catPanel.append(catList);
+for (const button of library.querySelectorAll('[data-scroll-catalog]')) {
+  button.addEventListener('click', () => catList.dom.scrollBy({
+    left: Number(button.dataset.scrollCatalog) * catList.dom.clientWidth * 0.8,
+    behavior: 'smooth',
+  }));
+}
 const CAT_ES = { vegetation: 'vegetación', plants: 'vegetación', buildings: 'edificios', playground: 'juegos', lighting: 'iluminación', decorations: 'decoración', ranch: 'rancho', animals: 'animales', life: 'personas', people: 'personas', vehicles: 'vehículos', water: 'agua', markers: 'señalización', services: 'servicios' };
 const favoriteKey = 'ml-catalog-favorites';
 const favorites = new Set();
 try {
   for (const type of JSON.parse(localStorage.getItem(favoriteKey) || '[]')) favorites.add(type);
 } catch { /* El catálogo también funciona con el almacenamiento deshabilitado. */ }
-const number = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 1 });
+const folderOf = entry => entry.folder || CAT_ES[entry.category] || entry.category || 'otros';
 const searchKey = value => value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
 
 
@@ -469,16 +565,48 @@ window.addEventListener('message', event => {
   if (event.source === previewFrame?.contentWindow && event.origin === location.origin && event.data === 'ml-close-preview') preview.close();
 });
 
+const legacyImages = new Map();
+let imageQueue = Promise.resolve();
+const legacyImageObserver = new IntersectionObserver(entries => {
+  for (const { target, isIntersecting } of entries) {
+    if (!isIntersecting) continue;
+    legacyImageObserver.unobserve(target);
+    const type = target.dataset.model;
+    imageQueue = imageQueue.then(async () => {
+      if (!target.isConnected) return;
+      let url = legacyImages.get(type);
+      if (!legacyImages.has(type)) {
+        const response = await fetch(catalog.modules[type].server);
+        if (!response.ok) throw new Error('Modelo sin miniatura');
+        const data = await renderImportPreview(await response.blob(), false);
+        url = data?.thumbnail ? URL.createObjectURL(data.thumbnail) : null;
+        legacyImages.set(type, url);
+      }
+      if (url && target.isConnected) {
+        const image = target.querySelector('img');
+        image.hidden = false;
+        image.src = url;
+      }
+    }).catch(() => { legacyImages.set(type, null); });
+  }
+}, { root: catList.dom });
+
 function renderCatalog() {
+  legacyImageObserver.disconnect();
   catList.clear();
   const catalogEntries = [...Object.entries(catalog.procedural), ...Object.entries(catalog.modules)]
   .filter(([, entry]) => !entry.missing && !entry.hidden)
   .sort(([a, left], [b, right]) => (left.name || a).localeCompare(right.name || b, 'es'));
   const query = searchKey(filter.value || '');
+  const folder = folders.value;
+  const names = [...new Set(catalogEntries.map(([, entry]) => folderOf(entry)))].sort((a, b) => a.localeCompare(b, 'es'));
+  folders.replaceChildren(new Option('Todas las carpetas', ''), ...names.map(name => new Option(name, name)));
+  folders.value = names.includes(folder) ? folder : '';
   for (const [type, entry] of catalogEntries) {
+    if (folders.value && folders.value !== folderOf(entry)) continue;
     if (favoritesOnly.value && !favorites.has(type)) continue;
     const name = entry.name || type;
-    const category = CAT_ES[entry.category] || entry.category || 'otros';
+    const category = folderOf(entry);
     if (!searchKey(`${name} ${category} ${type}`).includes(query)) continue;
     const card = new Container({ class: 'catalog-card' });
     const image = document.createElement('img');
@@ -489,20 +617,30 @@ function renderCatalog() {
     image.width = 320;
     image.height = 200;
     const thumbnail = thumbnailFile(type, entry);
-    const inspect = new Button({ text: 'Vista 3D', size: 'small', class: 'catalog-preview' });
-    inspect.dom.setAttribute('aria-label', `Vista 3D de ${name}`);
-    inspect.on('click', () => openPreview(type, name, inspect.dom));
-    if (thumbnail) {
-      image.addEventListener('error', () => image.remove(), { once: true });
-      image.src = `./thumbnails/${thumbnail}`;
-      inspect.dom.prepend(image);
+    const inspect = document.createElement('button');
+    inspect.type = 'button';
+    inspect.className = 'catalog-preview';
+    inspect.setAttribute('aria-label', `Vista 3D de ${name}`);
+    inspect.title = 'Vista 3D';
+    inspect.innerHTML = '<span class="preview-label">Vista 3D</span>';
+    inspect.addEventListener('click', () => openPreview(type, name, inspect));
+    if (thumbnail || entry.thumbnail || entry.dynamic) {
+      image.addEventListener('load', () => { image.hidden = false; inspect.classList.add('has-thumb'); });
+      image.addEventListener('error', () => { image.hidden = true; inspect.classList.remove('has-thumb'); });
+      image.hidden = true;
+      inspect.prepend(image);
+      if (thumbnail || entry.thumbnail) {
+        image.hidden = false;
+        inspect.classList.add('has-thumb');
+        image.src = entry.thumbnail || `./thumbnails/${thumbnail}`;
+      }
+      else {
+        inspect.dataset.model = type;
+        legacyImageObserver.observe(inspect);
+      }
     }
-    const details = [category];
-    if (entry.heightM) details.push(`${number.format(entry.heightM)} m de altura`);
-    if (entry.bytes) details.push(`${number.format(entry.bytes / 1024)} KiB`);
-    if (entry.triangles != null) details.push(`${number.format(entry.triangles)} triángulos en el archivo`);
     const place = new Button({ text: name, size: 'small', class: 'catalog-item' });
-    place.dom.title = 'Seleccionar para colocar en el terreno';
+    place.dom.title = `Colocar ${name} · ${folderOf(entry)}`;
     place.on('click', () => startPlacing(type));
     const favorite = new Button({ size: 'small', class: 'catalog-favorite' });
     const updateFavorite = () => {
@@ -519,21 +657,22 @@ function renderCatalog() {
       if (favoritesOnly.value) renderCatalog();
       else updateFavorite();
     });
-    card.append(inspect);
+    card.dom.append(inspect);
     card.append(place);
     card.append(favorite);
-    card.append(new Label({ text: details.join(' · '), class: 'catalog-details' }));
     catList.append(card);
   }
   if (!catList.dom.firstElementChild) catList.append(new Label({ text: 'Sin resultados' }));
 }
 filter.dom.addEventListener('input', renderCatalog);
 favoritesOnly.on('change', renderCatalog);
+folders.addEventListener('change', renderCatalog);
 renderCatalog();
 
 const hiddenLayers = new Set();
-const layerPanel = new Panel({ headerText: 'Capas', collapsible: true });
-left.append(layerPanel.dom);
+const layerPanel = new Panel({ headerText: 'Capas', collapsible: false });
+flyouts.append(layerPanel.dom);
+railButton('Capas', '▱', layerPanel.dom);
 const layerCounts = () => { const c = Object.create(null); for (const o of records.values()) c[o.layer] = (c[o.layer] || 0) + 1; return c; };
 const layerControls = new Map();
 function refreshLayers() {
@@ -546,6 +685,7 @@ function refreshLayers() {
         if (visible) hiddenLayers.delete(layer);
         else hiddenLayers.add(layer);
         W.setLayerVisible(layer, visible);
+        if (!visible) setSelection([...selection.keys()].filter(id => records.get(id)?.layer !== layer));
         dirty();
       });
       group = new LabelGroup({ text: layer, field: input });
@@ -567,31 +707,31 @@ const saveHooks = [], pendingChecks = [];
 const ctx = {
   app, pc, W, records, heightAt, camera, controls, lighting, terrain: W.terrainLayer, catalog,
   ui: { Panel, Button, Label, LabelGroup, NumericInput, SelectInput, BooleanInput, TextInput, Container, VectorInput },
-  dirty, history, selection, setSelection, startPlacing, setField, importModel,
+  dirty, history, selection, setSelection, startPlacing, setField, importModel, replaceModels,
   markUnsaved: () => { unsaved = true; updateStatus(); },
   onSave: fn => saveHooks.push(fn), hasPending: fn => pendingChecks.push(fn),
   post: (action, extra) => post(action, extra), flash: m => flash(m),
 };
-let toolAnchor = toolsPanel.dom;
+const toolIcons = { modelos: '⊕', suelos: '◩', iluminacion: '☼' };
 for (const file of TOOL_FILES) {
   try {
-    const def = (await import(`./tools/${file.replace('./', '')}?v=20261203-4`)).default;
+    const def = (await import(`./tools/${file.replace('./', '')}?v=20261204-1`)).default;
     const t = Object.assign(Object.create(def), def);
-    const b = new Button({ text: `${def.icon || ''} ${def.name}`.trim(), size: 'small' });
-    b.dom.title = (def.help || def.name) + (def.key ? ` (${def.key.toUpperCase()})` : '');
-    b.on('click', () => setTool(activeTool === t ? 'select' : t.id));
-    toolRow.append(b.dom);
-    toolButtons[t.id] = b;
-    t.box = new Panel({ headerText: def.name, collapsible: true });
-    t.box.hidden = true;
+    t.box = new Panel({ headerText: def.name, collapsible: false });
     t.panel?.call(t, { ...ctx, panel: t.box });
-    toolAnchor.after(t.box.dom); toolAnchor = t.box.dom;
+    flyouts.append(t.box.dom);
+    toolButtons[t.id] = railButton(def.name, toolIcons[t.id] || '◇', t.box.dom, () => {
+      if (activeTool === t) setTool('select');
+      else setTool(t.id);
+    });
     tools.push(t);
   } catch (err) { console.error('Herramienta', file, err); }
 }
 
-const qPanel = new Panel({ headerText: 'Calidad de trabajo', collapsible: true, collapsed: true });
-left.append(qPanel.dom);
+const qPanel = new Panel({ headerText: 'Calidad de trabajo', collapsible: false });
+flyouts.append(qPanel.dom);
+railButton('Calidad de trabajo', '⚙', qPanel.dom);
+setSidebar(null);
 const shadows = new BooleanInput({ value: false });
 shadows.on('change', v => { sun.light.castShadows = v; dirty(); });
 qPanel.append(new LabelGroup({ text: 'Sombras', field: shadows }));
@@ -604,10 +744,10 @@ const inspector = new Container();
 $('#inspector-fields').append(inspector.dom);
 const fType = new Label({ text: '—' }), fId = new Label({ text: '—' });
 const fPos = new VectorInput({ dimensions: 3, precision: 2 });
-const fRot = new NumericInput({ precision: 1, step: 5 });
+const fRot = new VectorInput({ dimensions: 3, precision: 1, step: 5 });
 const fScale = new NumericInput({ precision: 2, step: 0.05, min: 0.05 });
 const fTitle = new TextInput(), fLabel = new TextInput();
-for (const [t, f] of [['Tipo', fType], ['ID', fId], ['Posición (m)', fPos], ['Giro Y (°)', fRot], ['Escala', fScale], ['Título', fTitle], ['Etiqueta', fLabel]])
+for (const [t, f] of [['Tipo', fType], ['ID', fId], ['Posición (m)', fPos], ['Giro XYZ (°)', fRot], ['Escala', fScale], ['Título', fTitle], ['Etiqueta', fLabel]])
   inspector.append(new LabelGroup({ text: t, field: f }));
 const help = new Label({ text: 'Selecciona un elemento con clic. Mayús+clic suma a la selección. Botón derecho gira la vista, arrastre desplaza, rueda acerca.' });
 help.style.whiteSpace = 'normal';
@@ -624,16 +764,19 @@ function refreshInspector() {
   fId.text = o.id;
   const p = e ? e.getLocalPosition() : new pc.Vec3(...o.position);
   fPos.value = [p.x, p.y, p.z];
-  const eul = e ? e.getLocalEulerAngles() : new pc.Vec3(0, o.rotation.euler[1] * 180 / Math.PI, 0);
-  fRot.value = +eul.y.toFixed(1);
+  const eul = e ? e.getLocalEulerAngles() : new pc.Quat(...o.rotation.quaternion).getEulerAngles();
+  fRot.value = [eul.x, eul.y, eul.z].map(value => +value.toFixed(1));
   fScale.value = e ? e.getLocalScale().x : o.scale[0];
   fTitle.value = o.title || ''; fLabel.value = o.label || '';
   syncing = false;
 }
 fPos.on('change', v => { if (!syncing && selection.size === 1) setField(o => { o.position = v.map(n => +n.toFixed(4)); }, 'posición'); });
-fRot.on('change', v => {
-  if (syncing) return;
-  setField(o => { const eu = [o.rotation.euler[0], v * Math.PI / 180, o.rotation.euler[2]]; o.rotation = { euler: eu.map(n => +n.toFixed(4)), quaternion: eulerToQuat(eu).map(n => +n.toFixed(7)) }; }, 'giro');
+fRot.on('change', values => {
+  if (syncing || !values.every(Number.isFinite)) return;
+  const q = new pc.Quat().setFromEulerAngles(...values);
+  const quaternion = [q.x, q.y, q.z, q.w];
+  const rotation = { quaternion: quaternion.map(n => +n.toFixed(7)), euler: quatToEuler(quaternion).map(n => +n.toFixed(4)) };
+  setField(o => { o.rotation = rotation; }, 'giro XYZ');
 });
 fScale.on('change', v => { if (!syncing) setField(o => { o.scale = [v, v, v]; }, 'escala'); });
 fTitle.on('change', v => { if (!syncing) setField(o => { o.title = v; }, 'título'); });
@@ -650,7 +793,7 @@ window.addEventListener('keydown', e => {
   else if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
   else if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelected(); }
   else if (e.key === 'Delete' || e.key === 'Backspace') deleteSelected();
-  else if (e.key === 'Escape') { placing = null; setSelection([]); setTool('select'); }
+  else if (e.key === 'Escape') { placing = null; setSelection([]); setTool('select'); setSidebar(null); }
   else if (!mod && e.key === 'q') setTool('select');
   else if (!mod && e.key === 'w') setTool('move');
   else if (!mod && e.key === 'e') setTool('rotate');
@@ -678,25 +821,101 @@ function askToken() {
     box.querySelector('form').onsubmit = ev => { ev.preventDefault(); box.remove(); resolve(input.value); };
   });
 }
-async function importModel(file, fields) {
+async function replaceModels(source, target, layer) {
+  if (!source || !target || source === target) throw new Error('Elige dos modelos distintos.');
+  await W.loadType(target);
+  const originals = [...records.values()].filter(record => record.type === source).map(record => structuredClone(record));
+  if (!originals.length) throw new Error('Ese modelo ya no tiene instancias en el mapa.');
+  const entry = catalog.procedural[target] || catalog.modules[target];
+  const replacements = originals.map(original => {
+    const changed = { ...original, type: target, category: entry.category || original.category, layer: layer || original.layer };
+    if (entry.variants) {
+      const seed = original.procedural?.seed ?? original.legacyId ?? 0;
+      changed.procedural = { seed, variant: Math.abs(seed) % entry.variants.length };
+    } else delete changed.procedural;
+    return changed;
+  });
+  const ids = new Set(originals.map(record => record.id));
+  function apply(remove, add) {
+    const selected = [...selection.keys()];
+    setSelection(selected.filter(id => !ids.has(id)));
+    W.changeRecords(remove, false);
+    W.changeRecords(structuredClone(add), true);
+    setSelection(selected.filter(id => !hiddenLayers.has(records.get(id)?.layer)));
+    after0();
+  }
+  apply(originals, replacements);
+  history.add({
+    name: 'Reemplazar modelos',
+    undo: () => apply(replacements, originals),
+    redo: () => apply(originals, replacements),
+  });
+  flash(`${originals.length} elementos reemplazados · guarda el borrador para conservarlos`);
+  return originals.length;
+}
+
+async function renderImportPreview(file, measureFallback = true) {
+  const url = URL.createObjectURL(file);
+  const frame = document.createElement('iframe');
+  frame.src = './model-preview.html?' + new URLSearchParams({ local: url });
+  frame.className = 'import-preview-frame';
+  frame.tabIndex = -1;
+  frame.setAttribute('aria-hidden', 'true');
+  try {
+    const data = await new Promise(resolve => {
+      const finish = value => {
+        window.removeEventListener('message', receive);
+        clearTimeout(timeout);
+        resolve(value);
+      };
+      const receive = event => {
+        if (event.source === frame.contentWindow && event.origin === location.origin &&
+            event.data?.kind === 'ml-import-preview') finish(event.data.error ? null : event.data);
+      };
+      const timeout = setTimeout(() => finish(null), 25000);
+      window.addEventListener('message', receive);
+      document.body.append(frame);
+    });
+    if (!data?.height) return measureFallback ? W.inspectModel(file) : null;
+    const thumbnail = data.thumbnail?.startsWith('data:image/webp;') ? await fetch(data.thumbnail).then(r => r.blob()) : null;
+    return { height: data.height, thumbnail };
+  } finally {
+    frame.remove();
+    URL.revokeObjectURL(url);
+  }
+}
+
+async function importModel(file, fields, source = '') {
   if (!fields.name) throw new Error('Escribe un nombre para el modelo.');
   const buffer = await file.arrayBuffer();
   inspectGLB(buffer);
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', buffer));
   const id = 'mod:' + Array.from(digest.slice(0, 12), byte => byte.toString(16).padStart(2, '0')).join('');
-  if (!catalog.modules[id] || catalog.modules[id].missing) {
-    const measured = await W.inspectModel(file);
-    const height = Number.isFinite(fields.height) ? fields.height : measured.height;
+  if (source === id) throw new Error('El archivo ya es el modelo que quieres sustituir.');
+  const existing = catalog.modules[id];
+  if (!existing || existing.missing || (existing.dynamic && !existing.thumbnail) || (fields.folder && fields.folder !== existing.folder) || (fields.layer && fields.layer !== existing.layer)) {
+    const measured = await renderImportPreview(file);
+    const height = existing && !existing.missing ? existing.heightM : Number.isFinite(fields.height) ? fields.height : measured.height;
     if (height < 0.05 - 0.00001 || height > 100) throw new Error('Indica una altura entre 0.05 y 100 m.');
-    const record = { ...fields, id, height: Math.max(0.05, height), yaw: 0, bytes: file.size };
+    const record = {
+      ...fields, id, height: Math.max(0.05, height), yaw: existing?.yawDeg || 0, bytes: file.size,
+      folder: fields.folder || existing?.folder, layer: fields.layer || existing?.layer,
+    };
     const body = new FormData();
     body.append('meta', new Blob([JSON.stringify(record)], { type: 'application/json' }), 'modulo.json');
     body.append('glb', file, id.slice(4) + '.glb');
+    if (measured.thumbnail) body.append('thumbnail', measured.thumbnail, 'miniatura.webp');
     const saved = await writeRequest('../api/save.php?module=1', body);
     if (!saved) return false;
     if (saved.id !== id) throw new Error('El servidor devolvió otro identificador para el modelo.');
-    catalog.modules[id] = moduleEntry(record);
+    record.thumbnail = saved.thumbnail;
+    catalog.modules[id] = existing && !existing.dynamic && !existing.missing
+      ? { ...existing, folder: record.folder, layer: record.layer } : moduleEntry(record);
     renderCatalog();
+  }
+  if (source) {
+    await replaceModels(source, id, fields.layer);
+    return true;
   }
   if (activeTool?.id === 'modelos') {
     if (rowMode.checked) {
@@ -754,4 +973,4 @@ $('#loading').hidden = true;
 setTool('select');
 updateStatus();
 fit();
-globalThis.__mleditor = { tools, ctx, lighting, setActive: id => setTool(id), get lastClick() { return lastClick; }, pickObject, app, W, records, selection, setSelection, history, save, publish, setTool, controls, camera, gizmos, startPlacing, placeAt, duplicateSelected, deleteSelected };
+globalThis.__mleditor = { tools, ctx, lighting, setActive: id => setTool(id), get lastClick() { return lastClick; }, pickObject, app, W, records, selection, setSelection, history, save, publish, replaceModels, setTool, controls, camera, gizmos, startPlacing, placeAt, duplicateSelected, deleteSelected };

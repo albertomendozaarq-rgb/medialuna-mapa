@@ -7,9 +7,10 @@ const params = new URLSearchParams(location.search);
 const canvas = document.querySelector('#preview');
 const status = document.querySelector('#status');
 const type = params.get('type');
+const local = params.get('local');
 
 async function loadModel(app, url) {
-  const asset = new pc.Asset(type, 'container', { url });
+  const asset = new pc.Asset(type || 'GLB', 'container', { url, filename: local ? 'model.glb' : undefined });
   app.assets.add(asset);
   await new Promise((resolve, reject) => {
     asset.once('load', resolve);
@@ -20,15 +21,20 @@ async function loadModel(app, url) {
 }
 
 async function showModel() {
-  const catalog = await loadCatalog(world);
+  if (local && (window.parent === window || !local.startsWith(`blob:${location.origin}/`))) {
+    throw new Error('Archivo local fuera del editor');
+  }
+  const catalog = local ? { procedural: {}, modules: {} } : await loadCatalog(world);
   const procedural = Object.hasOwn(catalog.procedural, type) ? catalog.procedural[type] : null;
   const module = Object.hasOwn(catalog.modules, type) ? catalog.modules[type] : null;
-  const url = procedural ? world + procedural.file :
-    module?.server && !module.hidden && !module.missing ? moduleUrl(type, module, params.get('modbase')) : null;
+  const url = local || (procedural ? world + procedural.file :
+    module?.server && !module.hidden && !module.missing ? moduleUrl(type, module, params.get('modbase')) : null);
   if (!url) throw new Error('Entrada de catálogo no disponible');
 
-  const device = await pc.createGraphicsDevice(canvas, { deviceTypes: [pc.DEVICETYPE_WEBGL2], antialias: true });
-  device.maxPixelRatio = Math.min(devicePixelRatio, 1.5);
+  const device = await pc.createGraphicsDevice(canvas, {
+    deviceTypes: [pc.DEVICETYPE_WEBGL2], antialias: true, preserveDrawingBuffer: !!local,
+  });
+  device.maxPixelRatio = local ? 1 : Math.min(devicePixelRatio, 1.5);
   const app = new pc.AppBase(canvas);
   const options = new pc.AppOptions();
   options.graphicsDevice = device;
@@ -45,7 +51,7 @@ async function showModel() {
       const first = model.findByName(procedural.variants[0]?.node || 'variant-0');
       if (!first) throw new Error('Variante no disponible');
       for (const child of first.parent.children) child.enabled = child === first;
-    } else {
+    } else if (module) {
       pivot.setLocalEulerAngles(0, module.normalization?.yawDeg || module.yawDeg || 0, 0);
     }
     app.root.syncHierarchy();
@@ -103,6 +109,13 @@ async function showModel() {
       camera.lookAt(center);
       app.render();
     }
+    if (local) {
+      draw();
+      const thumbnail = canvas.toDataURL('image/webp', 0.82);
+      window.parent.postMessage({ kind: 'ml-import-preview', height: bounds.halfExtents.y * 2, thumbnail }, location.origin);
+      app.destroy();
+      return;
+    }
     const orbit = (x, y) => {
       yaw += x;
       pitch = pc.math.clamp(pitch + y, -1.5, 1.5);
@@ -159,6 +172,7 @@ document.addEventListener('keydown', event => {
 });
 showModel().catch(error => {
   console.error(error);
+  if (local) window.parent.postMessage({ kind: 'ml-import-preview', error: true }, location.origin);
   status.textContent = 'No se pudo abrir este modelo.';
   document.body.dataset.preview = 'error';
 });

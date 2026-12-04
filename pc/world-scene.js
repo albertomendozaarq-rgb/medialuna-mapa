@@ -41,7 +41,7 @@ export async function loadObjects(worldBase, doc = 'published', apiBase = '../ap
   return { objects, source: 'repositorio', meta: null };
 }
 
-export async function createWorld(app, { worldBase, objects, modbase = null, masksUrls = null, onProgress = () => {} }) {
+export async function createWorld(app, { worldBase, objects, modbase = null, masksUrls = null, batchModules = true, onProgress = () => {} }) {
   const device = app.graphicsDevice;
   const getJSON = p => fetch(worldBase + p).then(r => { if (!r.ok) throw Error(`${p}: ${r.status}`); return r.json(); });
   const [catalog, heightmap, env] = await Promise.all([loadCatalog(worldBase), getJSON('terrain/heightmap.json'), getJSON('environment.json')]);
@@ -107,7 +107,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   const records = new Map();   // id de objeto -> registro World Data
   const lifted = new Set();    // ids sacados de su lote (selección del editor)
   const moduleEntities = new Map(); // id de objeto -> entidad (modelos GLB)
-  const modulesBatch = app.batcher ? app.batcher.addGroup('modelos', false, 400) : null;
+  const modulesBatch = batchModules && app.batcher ? app.batcher.addGroup('modelos', false, 400) : null;
   const assetLoads = new Map();
   const layerHidden = new Set();
   const stats = { batches: 0, objects: 0, missing: 0 };
@@ -235,8 +235,14 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     if (!o) return;
     records.delete(id);
     lifted.delete(id);
-    if (moduleEntities.has(id)) { moduleEntities.get(id).destroy(); moduleEntities.delete(id); }
-    else { batches.get(keyOf(o))?.members.delete(id); if (rebuildNow) rebuild(keyOf(o)); }
+    if (moduleEntities.has(id)) {
+      moduleEntities.get(id).destroy();
+      moduleEntities.delete(id);
+    } else {
+      const batch = batches.get(keyOf(o));
+      if (!batch?.members.delete(id)) { stats.missing--; return; }
+      if (rebuildNow) rebuild(keyOf(o));
+    }
     stats.objects--;
   }
 
@@ -294,6 +300,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   return {
     catalog, env, heightAt, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord,
     lift, drop, setLayerVisible, pickSphere, keyOf, holder, loadType, inspectModel, changeRecords,
+    moduleEntityOf: id => moduleEntities.get(id),
     regenerateModules: () => modulesBatch && app.batcher.generate(),
   };
 }

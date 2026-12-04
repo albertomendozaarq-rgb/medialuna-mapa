@@ -17,7 +17,12 @@ export async function loadCatalog(worldBase) {
     if (!Array.isArray(manifest.modules)) return catalog;
     for (const record of manifest.modules) {
       if (!/^mod:[a-z0-9_-]{1,80}$/.test(record.id) || !(record.height > 0)) continue;
-      if (catalog.modules[record.id] && !catalog.modules[record.id].missing) continue;
+      const baked = catalog.modules[record.id];
+      if (baked && !baked.missing) {
+        if (record.folder) baked.folder = record.folder;
+        if (record.layer) baked.layer = record.layer;
+        continue;
+      }
       catalog.modules[record.id] = moduleEntry(record);
     }
   } catch (error) {
@@ -30,6 +35,8 @@ export function moduleEntry(record) {
   return {
     name: record.name, category: record.category, heightM: record.height,
     yawDeg: record.yaw || 0, bytes: record.bytes, dynamic: true,
+    folder: record.folder, layer: record.layer,
+    thumbnail: record.thumbnail === true ? '../api/save.php?thumbnail=' + encodeURIComponent(record.id) : null,
     server: '../api/save.php?module=' + encodeURIComponent(record.id),
   };
 }

@@ -298,6 +298,19 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     } else if (!lifted.has(o.id)) rebuild(keyOf(o));
   }
 
+  function updateScales(scales) {
+    const changed = new Set();
+    for (const [id, scale] of scales) {
+      const record = records.get(id);
+      if (!record) continue;
+      record.scale = [...scale];
+      const module = moduleEntities.get(id);
+      if (module) module.setLocalScale(...scale);
+      else if (!lifted.has(id)) changed.add(keyOf(record));
+    }
+    changed.forEach(rebuild);
+  }
+
   function lift(ids) {
     const keys = new Set();
     for (const id of ids) { const o = records.get(id); if (o && !o.type.startsWith('mod:')) { lifted.add(id); keys.add(keyOf(o)); } }
@@ -334,7 +347,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   if (modulesBatch) app.batcher.generate();
 
   return {
-    catalog, env, wind, heightAt, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord,
+    catalog, env, wind, heightAt, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord, updateScales,
     lift, drop, setLayerVisible, pickSphere, keyOf, holder, loadType, inspectModel, changeRecords,
     moduleEntityOf: id => moduleEntities.get(id),
     regenerateModules: () => modulesBatch && app.batcher.generate(),

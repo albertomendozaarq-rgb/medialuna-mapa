@@ -14,7 +14,7 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261204-4';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261204-6';
 import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js';
 import { mountMarkers, storyData } from './story.js';
 import { MAX_WIND } from './wind.js';
@@ -125,6 +125,7 @@ const selHolder = new pc.Entity('seleccion');
 app.root.addChild(selHolder);
 
 function setSelection(ids, compact = false) {
+  finishGroupScale();
   // Devolver al lote lo que deja de estar seleccionado.
   const keep = new Set(ids);
   const leaving = [...selection.keys()].filter(id => !keep.has(id));
@@ -134,7 +135,8 @@ function setSelection(ids, compact = false) {
   }
   W.drop(leaving.filter(id => !records.get(id)?.type.startsWith('mod:')));
   const entering = ids.filter(id => records.has(id) && (!selection.has(id) || (!compact && selection.get(id) === null)));
-  const lifted = compact ? entering.slice(0, 24) : entering;
+  const remainingPreviews = Math.max(0, 24 - [...selection.values()].filter(Boolean).length);
+  const lifted = compact ? entering.slice(0, remainingPreviews) : entering;
   W.lift(lifted);
   const highlighted = new Set(lifted);
   for (const id of entering) {
@@ -144,6 +146,7 @@ function setSelection(ids, compact = false) {
     selection.set(id, e || moduleEntityOf(id) || null);
   }
   attachGizmo();
+  resetGroupScale();
   refreshInspector();
   for (const t of tools) t.onSelection?.(ctx, ids);
   dirty();
@@ -152,6 +155,7 @@ function moduleEntityOf(id) { return W.moduleEntityOf(id); }
 function attachGizmo() {
   for (const g of Object.values(gizmos)) g.detach();
   const nodes = [...selection.values()].filter(entity => entity?.enabled);
+  if (tool === 'scale' && selection.size > 1) return;
   if (nodes.length && gizmos[tool]) gizmos[tool].attach(nodes);
 }
 const axes = [
@@ -193,6 +197,7 @@ app.on('prerender', () => {
 });
 let activeTool = null; // herramienta personalizada activa (pc/tools)
 function setTool(t, keepPlacement = false) {
+  finishGroupScale();
   placementRevision++;
   rowStart = null;
   const custom = tools.find(x => x.id === t) || null;
@@ -201,12 +206,14 @@ function setTool(t, keepPlacement = false) {
   if (custom && custom !== activeTool) { placing = null; setSidebar(custom.box.dom); custom.activate?.(ctx); }
   activeTool = custom;
   tool = custom ? 'select' : t;
-  if (gizmos[tool] && [...selection.values()].some(entity => !entity)) setSelection([...selection.keys()]);
+  if (tool === 'scale' && selection.size > 1) setSidebar(transformButtons.parentElement);
+  if (gizmos[tool] && (tool !== 'scale' || selection.size === 1) && [...selection.values()].some(entity => !entity)) setSelection([...selection.keys()]);
   for (const [k, b] of Object.entries(toolButtons)) b.class[k === t ? 'add' : 'remove']('active');
   attachGizmo();
+  resetGroupScale();
   $('#mode').textContent = placing ? placementHint() :
     custom ? `${custom.name} · ${custom.help || ''}` :
-    { select: 'Seleccionar · clic en un elemento (Mayús suma a la selección)', move: 'Mover · arrastra las flechas o planos', rotate: 'Rotar · arrastra los anillos', scale: 'Escalar · arrastra los cubos' }[t];
+    { select: 'Seleccionar · clic en un elemento (Mayús suma a la selección)', move: 'Mover · arrastra las flechas o planos', rotate: 'Rotar · arrastra los anillos', scale: selection.size > 1 ? 'Escalar selección · ajusta el deslizador' : 'Escalar · arrastra los cubos' }[t];
   dirty();
 }
 
@@ -306,7 +313,7 @@ function commit(name, before, after) {
   history.add({ name, undo: () => { before.forEach(applyRecord); after0(); }, redo: () => { after.forEach(applyRecord); after0(); } });
   after0();
 }
-function after0() { refreshLayers(); refreshInspector(); attachGizmo(); lighting.sync(records.values()); for (const t of tools) t.onSelection?.(ctx, [...selection.keys()]); dirty(3); unsaved = true; updateStatus(); }
+function after0(preserveGroupScale = false) { if (!preserveGroupScale) resetGroupScale(); refreshLayers(); refreshInspector(); attachGizmo(); lighting.sync(records.values()); for (const t of tools) t.onSelection?.(ctx, [...selection.keys()]); dirty(3); unsaved = true; updateStatus(); }
 
 let transformBefore = null;
 function beginTransform() { transformBefore = snapshot([...selection.keys()]); }
@@ -506,6 +513,66 @@ toolButtons.select = addButton('Seleccionar', () => setTool('select'), 'Seleccio
 toolButtons.move = addButton('Mover', () => setTool('move'), 'Mover en XYZ', 'W', transformButtons);
 toolButtons.rotate = addButton('Rotar', () => setTool('rotate'), 'Rotar en XYZ', 'E', transformButtons);
 toolButtons.scale = addButton('Escalar', () => setTool('scale'), 'Escalar', 'R', transformButtons);
+const groupScalePanel = document.createElement('div');
+groupScalePanel.className = 'group-scale wide-command';
+groupScalePanel.hidden = true;
+groupScalePanel.innerHTML = `
+  <label>Escala de la selección <output>100%</output>
+    <input type="range" min="25" max="300" step="1" value="100" aria-label="Escala de la selección">
+  </label>
+  <small></small>`;
+transformButtons.append(groupScalePanel);
+const groupScaleSlider = groupScalePanel.querySelector('input');
+const groupScaleValue = groupScalePanel.querySelector('output');
+let scaleBaseline = new Map();
+let scaleBefore = null;
+
+function selectedScales() {
+  return new Map([...selection.keys()].map(id => [id, [...records.get(id).scale]]));
+}
+
+function resetGroupScale() {
+  const visible = tool === 'scale' && selection.size > 1;
+  groupScalePanel.hidden = !visible;
+  scaleBaseline = visible ? selectedScales() : new Map();
+  groupScaleSlider.value = '100';
+  groupScaleSlider.setAttribute('aria-valuetext', '100%');
+  groupScaleValue.textContent = '100%';
+  groupScalePanel.querySelector('small').textContent = `${selection.size} objetos · cada uno conserva su posición`;
+}
+
+function applyGroupScales(scales) {
+  W.updateScales(scales);
+  for (const [id, scale] of scales) {
+    const entity = selection.get(id);
+    if (entity && !records.get(id)?.type.startsWith('mod:')) entity.setLocalScale(...scale);
+  }
+  refreshInspector();
+  dirty(2);
+}
+
+groupScaleSlider.oninput = () => {
+  if (!scaleBaseline.size) return;
+  scaleBefore ||= selectedScales();
+  const percent = groupScaleSlider.valueAsNumber;
+  const factor = percent / 100;
+  groupScaleValue.textContent = `${percent}%`;
+  groupScaleSlider.setAttribute('aria-valuetext', groupScaleValue.textContent);
+  applyGroupScales(new Map([...scaleBaseline].map(([id, scale]) =>
+    [id, factor === 1 ? scale : scale.map(axis => axis * factor)])));
+};
+
+function finishGroupScale() {
+  const before = scaleBefore;
+  if (!before) return;
+  scaleBefore = null;
+  const after = selectedScales();
+  if ([...before].every(([id, scale]) => scale.every((axis, i) => axis === after.get(id)?.[i]))) return;
+  const restore = values => { applyGroupScales(values); after0(); };
+  history.add({ name: 'Escalar selección', undo: () => restore(before), redo: () => restore(after) });
+  after0(true);
+}
+groupScaleSlider.onchange = finishGroupScale;
 const similarButton = addButton('Seleccionar similares', selectSimilar, 'Seleccionar todos los objetos del mismo modelo', null, transformButtons);
 similarButton.dom.classList.add('wide-command');
 function selectSimilar() {
@@ -1087,6 +1154,7 @@ async function writeRequest(url, body) {
   return d;
 }
 async function save() {
+  finishGroupScale();
   const data = { format: 'medialuna-world-objects', formatVersion: '1.0.0', environment: { ...savedClimate, wind: W.wind.serialize() }, storytelling: story, objects: [...records.values()] };
   const d = await post('save', { payload: new Blob([JSON.stringify(data)], { type: 'application/json' }) });
   let ok = !!d;

@@ -167,3 +167,9 @@ Hora real o ajusta la hora con la barra. Activa **Solo edición** para
 cambiar temporalmente la luz mientras trabajas. Al desactivarlo se restaura
 la hora del borrador. Los cambios hechos con **Solo edición** apagado se
 guardan con el borrador.
+
+En **Transformar → Escalar**, una selección de varios objetos muestra
+el deslizador **Escala de la selección**. El porcentaje multiplica la
+escala de cada objeto y conserva su posición, rotación y proporciones.
+Cada ajuste del deslizador se puede deshacer en un paso. Con un solo
+objeto se mantienen los controles de escala en el visor.

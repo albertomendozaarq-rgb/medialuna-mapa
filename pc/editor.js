@@ -14,9 +14,10 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261204-2';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261204-4';
 import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js';
 import { mountMarkers, storyData } from './story.js';
+import { MAX_WIND } from './wind.js';
 import { inspectGLB } from '../module-format.js';
 import { createLighting } from './lighting.js?v=20261204-2';
 import TOOL_FILES from './tools/index.js?v=20261204-2';
@@ -65,7 +66,7 @@ const [loaded, masksUrls] = await Promise.all([loadObjects(WORLD, 'draft', '../a
 let objects = loaded.objects.map(o => structuredClone(o));
 $('#loading').textContent = `Cargando ${objects.length} elementos…`;
 const story = storyData(loaded.meta?.storytelling);
-const W = await createWorld(app, { worldBase: WORLD, objects, masksUrls, batchModules: false, modbase: params.get('modbase') });
+const W = await createWorld(app, { worldBase: WORLD, objects, masksUrls, batchModules: false, windSettings: loaded.meta?.environment?.wind || loaded.meta?.wind, requestWindFrame: () => dirty(1), modbase: params.get('modbase') });
 const { catalog, heightAt, records } = W;
 // Sol, cielo y lámparas (la hora se guarda con el borrador).
 const lighting = createLighting(app, { camera, catalog: W.catalog, settings: loaded.meta?.environment || W.env.environment });
@@ -771,6 +772,33 @@ for (const file of TOOL_FILES) {
 const qPanel = new Panel({ headerText: 'Calidad de trabajo', collapsible: false });
 flyouts.append(qPanel.dom);
 railButton('Calidad de trabajo', '⚙', qPanel.dom);
+const windPanel = new Panel({ headerText: 'Viento', collapsible: false });
+const windControls = document.createElement('div');
+windControls.className = 'ml-hour';
+windControls.innerHTML = `<div class="ml-gallery-title">Oeste → Este <output></output></div>
+  <label>Velocidad del viento <input type="range" min="0" max="${MAX_WIND}" step="1"></label>`;
+windPanel.content.dom.append(windControls);
+flyouts.append(windPanel.dom);
+railButton('Viento', '≈', windPanel.dom);
+const windSlider = windControls.querySelector('input');
+const windValue = windControls.querySelector('output');
+function applyWind(speed) {
+  W.wind.setSpeed(speed);
+  windSlider.value = W.wind.speed;
+  windValue.textContent = `${W.wind.speed} km/h`;
+  windSlider.setAttribute('aria-valuetext', windValue.textContent);
+}
+applyWind(W.wind.speed);
+let previousWind = W.wind.speed;
+windSlider.oninput = () => applyWind(windSlider.valueAsNumber);
+windSlider.onchange = () => {
+  const before = previousWind, after = W.wind.speed;
+  if (before === after) return;
+  const change = speed => { previousWind = speed; applyWind(speed); unsaved = true; updateStatus(); };
+  history.add({ name: 'Velocidad del viento', undo: () => change(before), redo: () => change(after) });
+  change(after);
+};
+
 setSidebar(null);
 const shadows = new BooleanInput({ value: false });
 shadows.on('change', v => { sun.light.castShadows = v; dirty(); });
@@ -1009,7 +1037,7 @@ async function writeRequest(url, body) {
   return d;
 }
 async function save() {
-  const data = { format: 'medialuna-world-objects', formatVersion: '1.0.0', environment: lighting.serialize(), storytelling: story, objects: [...records.values()] };
+  const data = { format: 'medialuna-world-objects', formatVersion: '1.0.0', environment: { ...lighting.serialize(), wind: W.wind.serialize() }, storytelling: story, objects: [...records.values()] };
   const d = await post('save', { payload: new Blob([JSON.stringify(data)], { type: 'application/json' }) });
   let ok = !!d;
   for (const hook of saveHooks) if (ok) ok = await hook();

@@ -8,6 +8,7 @@
 //  · Modelos GLB publicados: una entidad por ejemplar, en un lote estático.
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
+import { createWind, windPart } from './wind.js';
 import { applySurfaces } from './surfaces.js';
 import * as pc from 'playcanvas';
 import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js';
@@ -42,7 +43,7 @@ export async function loadObjects(worldBase, doc = 'published', apiBase = '../ap
   return { objects, source: 'repositorio', meta: null };
 }
 
-export async function createWorld(app, { worldBase, objects, modbase = null, masksUrls = null, batchModules = true, onProgress = () => {} }) {
+export async function createWorld(app, { worldBase, objects, modbase = null, masksUrls = null, batchModules = true, windSettings, requestWindFrame, onProgress = () => {} }) {
   const device = app.graphicsDevice;
   const getJSON = p => fetch(worldBase + p).then(r => { if (!r.ok) throw Error(`${p}: ${r.status}`); return r.json(); });
   const [catalog, heightmap, env] = await Promise.all([loadCatalog(worldBase), getJSON('terrain/heightmap.json'), getJSON('environment.json')]);
@@ -116,6 +117,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   const instancingFormat = pc.VertexFormat.getDefaultInstancingFormat(device);
   const holder = new pc.Entity('objetos');
   app.root.addChild(holder);
+  const wind = createWind(app, windSettings ?? env.environment?.wind, requestWindFrame);
   const batches = new Map();   // "tipo|variante" -> { parts, members:Set(id), entities:[] }
   const modules = new Map();   // id de tipo -> { container, entry }
   const records = new Map();   // id de objeto -> registro World Data
@@ -137,10 +139,14 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       if (!variant) continue;
       const inv = variant.getWorldTransform().clone().invert();
       const parts = [];
-      for (const r of variant.findComponents('render'))
-        for (const mi of r.meshInstances)
-          parts.push({ mesh: mi.mesh, material: mi.material, local: new pc.Mat4().mul2(inv, r.entity.getWorldTransform()), aabb: mi.aabb.clone() });
-      batches.set(`${type}|${n}`, { type, variant: n, parts, members: new Set(), entities: [] });
+      for (const r of variant.findComponents('render')) {
+        const local = new pc.Mat4().mul2(inv, r.entity.getWorldTransform());
+        const response = windPart(type, entry, variant, r.entity, local, inv);
+        for (const mi of r.meshInstances) {
+          parts.push({ mesh: mi.mesh, material: mi.material, local, aabb: mi.aabb.clone(), wind: response });
+        }
+      }
+      batches.set(`${type}|${n}`, { type, variant: n, parts, members: new Set(), entities: [], windParts: [] });
     }
     // La raíz no se agrega a la escena ni se destruye: comparte mallas.
   }
@@ -181,13 +187,24 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     if (!b) return;
     for (const e of b.entities) e.destroy();
     b.entities = [];
+    for (const part of b.windParts) wind.parts.delete(part);
+    b.windParts = [];
     const list = [...b.members].filter(id => !lifted.has(id) && !layerHidden.has(records.get(id)?.layer)).map(id => records.get(id));
     if (!list.length) return;
     const mats = list.map(objectMatrix);
     for (const part of b.parts) {
       const data = new Float32Array(mats.length * 16);
-      mats.forEach((m, i) => data.set(new pc.Mat4().mul2(m, part.local).data, i * 16));
-      const vb = new pc.VertexBuffer(device, instancingFormat, mats.length, { data });
+      const rest = mats.map(m => new pc.Mat4().mul2(m, part.local));
+      rest.forEach((m, i) => data.set(m.data, i * 16));
+      const vb = new pc.VertexBuffer(device, instancingFormat, mats.length, {
+        data, usage: part.wind ? pc.BUFFER_DYNAMIC : pc.BUFFER_STATIC,
+      });
+      if (part.wind) {
+        const dynamic = { buffer: vb, data, rest, degrees: part.wind.degrees,
+          pivots: mats.map(matrix => matrix.transformPoint(part.wind.pivot)) };
+        b.windParts.push(dynamic);
+        wind.parts.add(dynamic);
+      }
       const inst = new pc.MeshInstance(part.mesh, part.material);
       inst.setInstancing(vb, false);
       const e = new pc.Entity();
@@ -214,6 +231,9 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       if (m.dynamic) model.setLocalPosition(model.getLocalPosition().clone().add(new pc.Vec3(...nz.offset)));
       else model.setLocalPosition(...nz.offset);
       wrap.addChild(model); pivot.addChild(wrap);
+      if (wind.addModel(model)) {
+        for (const render of model.findComponents('render')) render.batchGroupId = -1;
+      }
     } else {
       const b = batches.get(keyOf(o));
       for (const part of b?.parts || []) {
@@ -314,7 +334,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   if (modulesBatch) app.batcher.generate();
 
   return {
-    catalog, env, heightAt, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord,
+    catalog, env, wind, heightAt, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord,
     lift, drop, setLayerVisible, pickSphere, keyOf, holder, loadType, inspectModel, changeRecords,
     moduleEntityOf: id => moduleEntities.get(id),
     regenerateModules: () => modulesBatch && app.batcher.generate(),

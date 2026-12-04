@@ -147,3 +147,17 @@ con `node tools/world/generate-fixtures.mjs`. El editor permite ajustar
 color, intensidad, alcance y altura del emisor, así como el cono de los
 reflectores. También permite añadir emisión a un modelo propio y abrir
 el reemplazo de las luminarias seleccionadas.
+
+## Viento de oeste a este
+
+Abre **Viento** en la barra lateral y ajusta la velocidad de 0 a 60 km/h.
+El valor inicial es 12 km/h y 0 deja los modelos en reposo. El borrador y
+la vista publicada usan el valor de `environment.wind`. La animación
+respeta la preferencia de movimiento reducido del navegador.
+
+Responden al viento las especies con perfil de flexión, por ejemplo las
+hojas de majagua y eucalipto, el maguey, la lavanda, el formio y las flores
+del florero. La base del florero queda fija. En un GLB propio, coloca la
+parte flexible bajo un nodo cuyo nombre empiece por `wind-pivot-` y
+ubica el origen de ese nodo en el punto de flexión. Los modelos con
+este nodo se animan una vez colocados en la escena.

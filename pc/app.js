@@ -14,7 +14,7 @@
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261204-2';
+import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261204-4';
 import { createLighting } from './lighting.js?v=20261204-2';
 
 import { mountStoryVisitor, storyData } from './story.js';
@@ -84,7 +84,7 @@ app.root.addChild(camera);
 const t0 = performance.now();
 const [{ objects, source, meta }, masksUrls] = await Promise.all([loadObjects(WORLD, 'published', '../api/'), masksFor('published', '../api/')]);
 $('#loading').textContent = `Cargando ${objects.length} elementos…`;
-const W = await createWorld(app, { worldBase: WORLD, objects, masksUrls, modbase: params.get('modbase'),
+const W = await createWorld(app, { worldBase: WORLD, objects, masksUrls, windSettings: meta?.environment?.wind || meta?.wind, requestWindFrame: () => dirty(1), modbase: params.get('modbase'),
   onProgress: f => { $('#loading').textContent = `Cargando ${objects.length} elementos… ${Math.round(f * 100)} %`; } });
 const { heightAt, env } = W;
 // Sol según la hora publicada (o la hora real del rancho) y lámparas.
@@ -166,4 +166,4 @@ carga <b>${(loadMs / 1000).toFixed(1)} s</b> · resolución <b>${device.width}×
 }
 setInterval(() => { if (!hud.matches(':hover')) renderHud(); }, 1000);
 renderHud();
-globalThis.__mlpc = { app, stats, settings, world, loadMs, camera, controls, heightAt, framesRendered: () => framesRendered, drawCalls: () => drawCalls };
+globalThis.__mlpc = { app, stats, settings, world, wind: W.wind, loadMs, camera, controls, heightAt, framesRendered: () => framesRendered, drawCalls: () => drawCalls };

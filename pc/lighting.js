@@ -44,7 +44,7 @@ function solar(date) {
   return { elevation, azimuth };
 }
 
-export function createLighting(app, { camera, settings = { realTime: true, hour: 12 }, onChange = () => {} }) {
+export function createLighting(app, { camera, catalog, settings = { realTime: true, hour: 12 }, onChange = () => {} }) {
   const scene = app.scene;
   scene.clusteredLightingEnabled = true;
   const ls = scene.lighting;
@@ -99,7 +99,12 @@ export function createLighting(app, { camera, settings = { realTime: true, hour:
   }
 
   // ------------------------------------------------------------ lámparas
-  function cfgOf(o) { return validLight(o.light) ? o.light : lightDefaults(o.type); }
+  const fixtureOf = type => catalog?.procedural[type];
+  const isFixture = o => FIXTURE_TYPES.has(o.type) || !!fixtureOf(o.type)?.light || validLight(o.light);
+  const defaultsOf = type => ({ ...(fixtureOf(type)?.light || lightDefaults(type)) });
+  function cfgOf(o) { return validLight(o.light) ? o.light : defaultsOf(o.type); }
+  const emitterOf = (type, cfg) => Number.isFinite(cfg.emitterHeight)
+    ? clamp(cfg.emitterHeight, 0, 50) : fixtureOf(type)?.emitterHeight ?? HEIGHT[type] ?? 1.5;
   function updateFixture(f) {
     const o = f.record, cfg = cfgOf(o), e = f.entity;
     const kind = cfg.kind === 'spot' ? 'spot' : 'omni';
@@ -110,7 +115,7 @@ export function createLighting(app, { camera, settings = { realTime: true, hour:
     e.light.intensity = cfg.intensity / 9 * state.night;
     e.light.range = cfg.distance;
     e.enabled = state.night > 0.04 && f.visible !== false;
-    const s = o.scale?.[1] ?? 1, h = (HEIGHT[o.type] ?? 1.5) * s;
+    const s = o.scale?.[1] ?? 1, h = emitterOf(o.type, cfg) * s;
     e.setPosition(o.position[0], o.position[1] + h, o.position[2]);
     if (kind === 'spot') {
       e.light.outerConeAngle = cfg.angle;
@@ -124,7 +129,7 @@ export function createLighting(app, { camera, settings = { realTime: true, hour:
   function sync(records) {
     const seen = new Set();
     for (const o of records) {
-      if (!FIXTURE_TYPES.has(o.type)) continue;
+      if (!isFixture(o)) continue;
       seen.add(o.id);
       let f = fixtures.get(o.id);
       if (!f) {
@@ -151,7 +156,7 @@ export function createLighting(app, { camera, settings = { realTime: true, hour:
 
   apply();
   return {
-    sun, moon, state, sync, apply, setFixtureVisible, fixtures,
+    sun, moon, state, sync, apply, setFixtureVisible, fixtures, isFixture, defaultsOf, emitterOf,
     setHour(h) { state.hour = clamp(Number(h) || 0, 0, 24); state.realTime = false; apply(); },
     setRealTime(on) { state.realTime = !!on; apply(); },
     serialize: () => ({ realTime: state.realTime, hour: state.hour }),

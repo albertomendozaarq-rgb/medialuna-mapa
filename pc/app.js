@@ -14,8 +14,10 @@
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261204-1';
-import { createLighting } from './lighting.js?v=20261203-4';
+import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261204-2';
+import { createLighting } from './lighting.js?v=20261204-2';
+
+import { mountStoryVisitor, storyData } from './story.js';
 
 const WORLD = '../world/medialuna/';
 const $ = s => document.querySelector(s);
@@ -87,7 +89,7 @@ const W = await createWorld(app, { worldBase: WORLD, objects, masksUrls, modbase
 const { heightAt, env } = W;
 // Sol según la hora publicada (o la hora real del rancho) y lámparas.
 // ?hora=21 fuerza una hora para revisar la noche.
-const lighting = createLighting(app, { camera, settings: params.has('hora') ? { realTime: false, hour: +params.get('hora') } : (meta?.environment || env.environment), onChange: () => dirty(3) });
+const lighting = createLighting(app, { camera, catalog: W.catalog, settings: params.has('hora') ? { realTime: false, hour: +params.get('hora') } : (meta?.environment || env.environment), onChange: () => dirty(3) });
 lighting.sync(W.records.values());
 const sun = lighting.sun;
 sun.light.castShadows = settings.shadows;
@@ -125,6 +127,7 @@ app.on('update', () => {
   if (moved) { lastCam.set(m); dirty(); }
 });
 
+mountStoryVisitor(app, camera, canvas, controls, storyData(meta?.storytelling), W.records, dirty);
 $('#loading').hidden = true;
 dirty(4);
 

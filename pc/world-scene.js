@@ -8,6 +8,7 @@
 //  · Modelos GLB publicados: una entidad por ejemplar, en un lote estático.
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
+import { applySurfaces } from './surfaces.js';
 import * as pc from 'playcanvas';
 import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js';
 import { createTerrain } from './terrain-layer.js?v=20261203-4';
@@ -97,6 +98,19 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   // 12 suelos pintables con textura real (ver terrain-layer.js).
   const terrainLayer = await createTerrain(app, { worldBase, heightmap: H, masksUrls });
   const terrain = terrainLayer.entity;
+  const surfaceTextures = new Map();
+  function textureFor(index) {
+    const soil = terrainLayer.soils[index];
+    if (!soil) return;
+    if (!surfaceTextures.has(index)) {
+      const request = load(worldBase + 'terrain/' + soil.tile, 'texture').then(texture => {
+        app.once('update', () => { app.renderNextFrame = true; });
+        return texture;
+      }).catch(error => { surfaceTextures.delete(index); throw error; });
+      surfaceTextures.set(index, request);
+    }
+    return surfaceTextures.get(index);
+  }
 
   // ------------------------------------------------------------ objetos
   const instancingFormat = pc.VertexFormat.getDefaultInstancingFormat(device);
@@ -196,7 +210,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       const nz = m.normalization, wrap = new pc.Entity();
       wrap.setLocalEulerAngles(0, nz.yawDeg, 0);
       wrap.setLocalScale(nz.scale, nz.scale, nz.scale);
-      const model = m.container.instantiateRenderEntity({ castShadows: true, receiveShadows: true, batchGroupId: modulesBatch?.id });
+      const model = m.container.instantiateRenderEntity({ castShadows: true, receiveShadows: true, batchGroupId: Object.keys(o.surfaces || {}).length ? -1 : modulesBatch?.id });
       if (m.dynamic) model.setLocalPosition(model.getLocalPosition().clone().add(new pc.Vec3(...nz.offset)));
       else model.setLocalPosition(...nz.offset);
       wrap.addChild(model); pivot.addChild(wrap);
@@ -210,6 +224,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
         pivot.addChild(e);
       }
     }
+    applySurfaces(pivot, o.surfaces, textureFor);
     return pivot;
   }
 
@@ -259,6 +274,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     if (moduleEntities.has(o.id)) {
       const e = moduleEntities.get(o.id);
       e.setLocalPosition(...o.position); e.setLocalRotation(new pc.Quat(...o.rotation.quaternion)); e.setLocalScale(...o.scale);
+      applySurfaces(e, o.surfaces, textureFor);
     } else if (!lifted.has(o.id)) rebuild(keyOf(o));
   }
 

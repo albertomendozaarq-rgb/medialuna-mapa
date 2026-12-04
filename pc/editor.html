@@ -17,21 +17,24 @@
  #toolbar .brand{font:600 14px Georgia,serif;color:#e9e4cf;letter-spacing:.06em;margin-right:12px}
  #toolbar .sep{width:1px;height:22px;background:#3a4238;margin:0 6px}
  #toolbar .spacer{flex:1}
- #left{position:absolute;z-index:3;top:10px;left:10px;bottom:10px;display:flex;flex-direction:column;gap:4px;overflow:auto;padding:4px;background:#18231ee0;border:1px solid #637565;border-radius:9px;height:max-content;max-height:calc(100% - 28px)}
- #left .pcui-button{display:grid;place-items:center;width:36px;min-width:36px;height:35px;line-height:1;margin:0;padding:0;font:19px system-ui;color:#e8f0e4;background:#27352e;border:1px solid #52685b;border-radius:6px}
- #left .pcui-button[aria-expanded=true]{background:#546145;color:#fff}
- #left-panels,#library{position:absolute;z-index:2;top:48px;left:65px;max-height:calc(100% - 58px);overflow:auto;box-sizing:border-box;color:#eaf0e4;background:#19251ee6;border:1px solid #647664;border-radius:9px;box-shadow:0 8px 26px #0c150d47}
- #left-panels{width:min(280px,calc(100% - 75px))}
+ #left{position:absolute;z-index:3;top:10px;left:10px;bottom:10px;display:flex;flex-direction:column;gap:4px;overflow:auto;padding:4px;background:#18231ee0;border:1px solid #637565;border-radius:9px;height:max-content;max-height:calc(100% - 28px);width:133px;box-sizing:border-box}
+ #left .rail-button{display:flex;flex:0 0 auto;align-items:center;gap:6px;width:100%;min-height:35px;text-align:left;margin:0;padding:4px 5px;font:600 11px system-ui;color:#e8f0e4;background:#27352e;border:1px solid #52685b;border-radius:6px;cursor:pointer}
+ .rail-icon{flex:0 0 19px;text-align:center;font:700 17px system-ui;color:#c9dfa9}
+ #left .rail-button:hover,#left .rail-button:focus-visible{border-color:#e2c48a}
+ #left .rail-button[aria-expanded=true]{background:#546145;color:#fff}
+ #left-panels,#library{position:absolute;z-index:2;top:48px;left:153px;max-height:calc(100% - 58px);overflow:auto;box-sizing:border-box;color:#eaf0e4;background:#19251ee6;border:1px solid #647664;border-radius:9px;box-shadow:0 8px 26px #0c150d47}
+ #left-panels{width:min(280px,calc(100% - 163px))}
  #left-panels > [hidden]{display:none!important}
  #left-panels:empty,#left-panels[hidden],#library[hidden]{display:none}
  #left-panels .pcui-panel{margin:0;background:transparent}
  #left-panels .pcui-panel-content{background:#22322a80}
  .command-group{padding:6px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
  .command-group .pcui-button{margin:0}
+ .command-group .wide-command{grid-column:1/-1}
  .flyout-head{display:flex;align-items:center;justify-content:space-between;padding:7px 9px;gap:8px;font:600 12px system-ui}
  .flyout-head button,.catalog-preview{border:1px solid #617064;border-radius:5px;background:#28352e;color:#eef0e5;cursor:pointer}
  .flyout-head button{width:27px;height:25px}
- #library{width:min(490px,calc(100% - 75px));background:#19251ed9}
+ #library{width:min(490px,calc(100% - 163px));background:#19251ed9}
  .catalog-options{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;padding:0 7px}
  .catalog-options .pcui-text-input{min-width:100px;flex:1;margin:0}
  .catalog-options select{max-width:135px;color:#edf3ea;background:#27352e;border:1px solid #617064;border-radius:5px;padding:4px}
@@ -46,7 +49,7 @@
  #view > canvas{display:block;width:100%;height:100%;touch-action:none}
  #status{grid-column:1/-1;display:flex;gap:4px 16px;flex-wrap:wrap;padding:4px 10px;background:#20251f;color:#b9c2b0;font:12px ui-monospace,Menlo,monospace;border-top:1px solid #3a4238}
  #status .warn{color:#e2c48a}
- #mode{position:absolute;left:65px;top:10px;max-width:calc(100% - 180px);background:#1d241ee6;color:#e8ecdf;padding:5px 10px;border-radius:6px;font-size:12px;pointer-events:none}
+ #mode{position:absolute;left:153px;top:10px;max-width:calc(100% - 255px);background:#1d241ee6;color:#e8ecdf;padding:5px 10px;border-radius:6px;font-size:12px;pointer-events:none}
  #loading{position:fixed;inset:0;display:grid;place-items:center;background:#2a2f2b;color:#e9e4cf;font:16px Georgia,serif;z-index:10}
  #loading[hidden]{display:none}
  .model-import,.placement-options{color:#dce6d9;font:12px system-ui;padding:7px}
@@ -83,6 +86,7 @@
  .ml-gallery-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
  .ml-swatch{background:#20251f;border:2px solid #3a4238;border-radius:8px;padding:3px;cursor:pointer;color:#dfe5d6;font:11px/1.2 system-ui;text-align:center}
  .ml-swatch span{display:block;height:44px;border-radius:5px;background-size:64px 64px}
+ .ml-swatch img{width:100%;height:100%;object-fit:contain}
  .ml-swatch small{display:block;margin-top:3px;min-height:2.4em}
  .ml-swatch:hover{border-color:#7b8f63}
  .ml-swatch.active{border-color:#e2c48a;box-shadow:0 0 0 1px #e2c48a}
@@ -94,6 +98,7 @@
  .ml-row{display:flex;align-items:center;justify-content:space-between;padding:4px 8px;color:#b9c2b0;font-size:12px}
  .ml-row input[type=color]{width:60px;height:26px;border:0;background:none}
 </style>
+<link rel="stylesheet" href="./story.css?v=20261204-2">
 </head>
 <body>
 <div id="layout">
@@ -130,6 +135,6 @@
   <p>Arrastra para girar. Usa la rueda o los botones para acercar y alejar.</p>
 </dialog>
 <div id="loading">Cargando editor…</div>
-<script type="module" src="./editor.js?v=20261204-1"></script>
+<script type="module" src="./editor.js?v=20261204-2"></script>
 </body>
 </html>

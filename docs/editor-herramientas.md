@@ -118,3 +118,32 @@ navegador puede generarla en WebP.
 El cuadro dorado identifica la selección. Los ejes X, Y y Z se marcan con
 rojo, verde y azul. **Mover** muestra flechas y planos, **Rotar** muestra
 anillos y el inspector admite giro numérico por eje.
+
+## Selección, numerales y acabados
+
+**Modo diseño** valida la clave al inicio de la edición. **Transformar →
+Seleccionar similares** selecciona todas las instancias de los modelos
+seleccionados, incluso en capas ocultas. **Eliminar** actúa sobre todo el
+grupo y se puede deshacer. El panel de reemplazos admite todo el tipo o,
+si se usa un modelo de la biblioteca, solamente la selección.
+
+**Storytelling** guarda mascotas con nombre, historia e imagen GIF, WebP,
+PNG o JPEG de hasta 8 MiB. GIF y WebP animados conservan su animación.
+**Numerar lugares** vincula el numeral con la selección actual o permite
+marcar un punto en el terreno. Configura número, nombre, texto, color,
+tamaño, opacidad y mascota. Al publicar el borrador, la vista del cliente
+acerca la cámara y abre «¿Sabías que?». Se respeta la preferencia de
+movimiento reducido.
+
+**Materiales** permite elegir una superficie del GLB desde la lista o con
+un clic en el modelo seleccionado. Incluye 21 acabados y las 12 texturas
+del terreno del rancho. Cada instancia conserva su color, rugosidad,
+reflectancia, metalización y escala UV. Las superficies editables son
+las separaciones de malla y material que trae el GLB.
+
+**Iluminación** incluye una baliza urbana, un farol de plaza, un poste vial
+de brazo y un poste rural de madera. Los GLB se generan desde la raíz
+con `node tools/world/generate-fixtures.mjs`. El editor permite ajustar
+color, intensidad, alcance y altura del emisor, así como el cono de los
+reflectores. También permite añadir emisión a un modelo propio y abrir
+el reemplazo de las luminarias seleccionadas.

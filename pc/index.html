@@ -12,6 +12,7 @@
  header{position:fixed;left:12px;top:12px;display:flex;gap:10px;align-items:center;background:#f6f3e8ee;padding:8px 12px;border-radius:10px;box-shadow:0 6px 20px #0002}
  header strong{font:600 15px Georgia,serif;letter-spacing:.04em}
  header small{color:#6b7265}
+ header a{color:#334f38;font-weight:650}
  #hud{position:fixed;right:12px;top:12px;width:250px;background:#1d241ef0;color:#e8ecdf;border-radius:10px;padding:10px 12px;font:11.5px/1.5 ui-monospace,Menlo,monospace}
  #hud b{color:#fff}#hud .e{color:#e2c48a}
  #hud label{display:flex;justify-content:space-between;gap:8px;margin-top:4px;font-family:system-ui,sans-serif}
@@ -21,13 +22,14 @@
  #hint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:#f6f3e8e6;padding:6px 12px;border-radius:999px;font-size:12px;white-space:nowrap}
  @media(max-width:700px){#hud{top:auto;bottom:52px;right:8px;left:8px;width:auto}#hint{font-size:11px}}
 </style>
+<link rel="stylesheet" href="./story.css?v=20261204-2">
 </head>
 <body>
 <canvas id="app"></canvas>
-<header><strong>MEDIA LUNA</strong><small>Motor PlayCanvas · vista de migración</small></header>
+<header><strong>MEDIA LUNA</strong><a href="./editor.html?modo=diseno">Modo diseño</a></header>
 <div id="hud" aria-label="Rendimiento"></div>
 <div id="hint">Arrastra para mover · botón derecho gira · rueda acerca · flechas/WASD mueven</div>
 <div id="loading">Cargando Media Luna World Data…</div>
-<script type="module" src="./app.js?v=20261204-1"></script>
+<script type="module" src="./app.js?v=20261204-2"></script>
 </body>
 </html>

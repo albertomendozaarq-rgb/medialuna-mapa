@@ -44,6 +44,19 @@ function mask_doc($doc) {
 const MASK_BYTES = 1024 * 1024 * 4;
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    if (isset($_GET['mascot'])) {
+        $asset = (string)$_GET['mascot'];
+        if (!preg_match('/^[a-f0-9]{64}\.(gif|webp|png|jpg)$/', $asset)) fail(400, 'Imagen inválida');
+        $file = $DIR . '/mascots/' . $asset;
+        if (!is_file($file)) fail(404, 'Imagen no encontrada');
+        $extension = pathinfo($asset, PATHINFO_EXTENSION);
+        header('Content-Type: image/' . ($extension === 'jpg' ? 'jpeg' : $extension));
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: public, max-age=31536000, immutable');
+        readfile($file);
+        exit;
+    }
+
     if (isset($_GET['masks'])) {
         $doc = mask_doc($_GET['masks'] === 'draft' ? 'draft' : 'published');
         if (!$doc) fail(404, 'Sin máscaras en el servidor todavía');
@@ -96,6 +109,22 @@ $action = $_POST['action'] ?? '';
 function write_atomic($path, $data) {
     $tmp = $path . '.tmp';
     if (file_put_contents($tmp, $data) === false || !rename($tmp, $path)) fail(500, 'No se pudo escribir en el servidor (permisos de data/)');
+}
+
+if ($action === 'upload_mascot') {
+    $image = $_FILES['image'] ?? null;
+    if (!$image || $image['error'] !== UPLOAD_ERR_OK || $image['size'] > 8 * 1024 * 1024) fail(400, 'Carga una imagen de hasta 8 MiB');
+    $tmp = $image['tmp_name'];
+    $info = @getimagesize($tmp);
+    $formats = [IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp', IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg'];
+    if (!$info || !isset($formats[$info[2]]) || $info[0] > 4096 || $info[1] > 4096) fail(400, 'Formato o dimensiones de imagen inválidos');
+    $asset = hash_file('sha256', $tmp) . '.' . $formats[$info[2]];
+    $folder = $DIR . '/mascots';
+    if (!is_dir($folder) && !mkdir($folder, 0755, true) && !is_dir($folder)) fail(500, 'No se pudo crear la galería');
+    $file = $folder . '/' . $asset;
+    if (!is_file($file) && !move_uploaded_file($tmp, $file)) fail(500, 'No se pudo guardar la imagen');
+    echo json_encode(['ok' => true, 'asset' => $asset]);
+    exit;
 }
 
 if ($action === 'save') {

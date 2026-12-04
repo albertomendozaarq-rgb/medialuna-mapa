@@ -11,6 +11,10 @@ export async function loadCatalog(worldBase) {
   if (!response.ok) throw new Error(`Catálogo: ${response.status}`);
   const catalog = await response.json();
   try {
+    const fixtures = await fetch('./fixtures/catalog.json');
+    if (fixtures.ok) Object.assign(catalog.procedural, await fixtures.json());
+  } catch (error) { console.warn('Catálogo de luminarias:', error); }
+  try {
     const remote = await fetch('../api/save.php?modules=1', { cache: 'no-store' });
     if (!remote.ok) return catalog;
     const manifest = await remote.json();

@@ -14,11 +14,12 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261204-1';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261204-2';
 import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js';
+import { mountMarkers, storyData } from './story.js';
 import { inspectGLB } from '../module-format.js';
-import { createLighting } from './lighting.js?v=20261203-4';
-import TOOL_FILES from './tools/index.js?v=20261203-8';
+import { createLighting } from './lighting.js?v=20261204-2';
+import TOOL_FILES from './tools/index.js?v=20261204-2';
 
 const WORLD = '../world/medialuna/';
 const API = '../api/world.php';
@@ -63,10 +64,11 @@ app.root.addChild(camera);
 const [loaded, masksUrls] = await Promise.all([loadObjects(WORLD, 'draft', '../api/'), masksFor('draft', '../api/')]);
 let objects = loaded.objects.map(o => structuredClone(o));
 $('#loading').textContent = `Cargando ${objects.length} elementos…`;
+const story = storyData(loaded.meta?.storytelling);
 const W = await createWorld(app, { worldBase: WORLD, objects, masksUrls, batchModules: false, modbase: params.get('modbase') });
 const { catalog, heightAt, records } = W;
 // Sol, cielo y lámparas (la hora se guarda con el borrador).
-const lighting = createLighting(app, { camera, settings: loaded.meta?.environment || W.env.environment });
+const lighting = createLighting(app, { camera, catalog: W.catalog, settings: loaded.meta?.environment || W.env.environment });
 lighting.sync(records.values());
 const sun = lighting.sun;
 let nextLegacyId = Math.max(0, ...objects.map(o => o.legacyId || 0)) + 1;
@@ -116,7 +118,7 @@ const selection = new Map(); // id -> pivot (entidad levantada)
 const selHolder = new pc.Entity('seleccion');
 app.root.addChild(selHolder);
 
-function setSelection(ids) {
+function setSelection(ids, compact = false) {
   // Devolver al lote lo que deja de estar seleccionado.
   const keep = new Set(ids);
   const leaving = [...selection.keys()].filter(id => !keep.has(id));
@@ -125,13 +127,15 @@ function setSelection(ids) {
     selection.delete(id);
   }
   W.drop(leaving.filter(id => !records.get(id)?.type.startsWith('mod:')));
-  const entering = ids.filter(id => !selection.has(id) && records.has(id));
-  W.lift(entering);
+  const entering = ids.filter(id => records.has(id) && (!selection.has(id) || (!compact && selection.get(id) === null)));
+  const lifted = compact ? entering.slice(0, 24) : entering;
+  W.lift(lifted);
+  const highlighted = new Set(lifted);
   for (const id of entering) {
     const o = records.get(id);
-    const e = o.type.startsWith('mod:') ? null : W.standaloneEntity(o);
-    if (e) selHolder.addChild(e);
-    selection.set(id, e || moduleEntityOf(id));
+    const e = !o.type.startsWith('mod:') && highlighted.has(id) ? W.standaloneEntity(o) : null;
+    if (e) { e.enabled = !hiddenLayers.has(o.layer); selHolder.addChild(e); }
+    selection.set(id, e || moduleEntityOf(id) || null);
   }
   attachGizmo();
   refreshInspector();
@@ -191,6 +195,7 @@ function setTool(t, keepPlacement = false) {
   if (custom && custom !== activeTool) { placing = null; setSidebar(custom.box.dom); custom.activate?.(ctx); }
   activeTool = custom;
   tool = custom ? 'select' : t;
+  if (gizmos[tool] && [...selection.values()].some(entity => !entity)) setSelection([...selection.keys()]);
   for (const [k, b] of Object.entries(toolButtons)) b.class[k === t ? 'add' : 'remove']('active');
   attachGizmo();
   $('#mode').textContent = placing ? placementHint() :
@@ -226,6 +231,8 @@ canvas.addEventListener('pointerup', e => {
   down = null;
   lastClick = { moved, gizmoBusy, placing };
   if (moved > 5 || gizmoBusy) return;
+  if (!e.shiftKey && activeTool?.clickScene?.(ctx, e)) return;
+  if (activeTool?.clickTerrain?.(ctx, rayTerrain(from, dir))) return;
   if (placing) { const hit = rayTerrain(from, dir); if (hit) placeAt(hit); return; }
   const id = pickObject(from, dir);
   lastClick.picked = id; lastClick.from = [from.x, from.y, from.z]; lastClick.dir = [dir.x, dir.y, dir.z];
@@ -283,6 +290,7 @@ const snapshot = ids => ids.map(id => structuredClone(records.get(id)));
 function applyRecord(o) {
   const cur = records.get(o.id);
   Object.assign(cur, structuredClone(o));
+  if (!Object.hasOwn(o, 'surfaces')) delete cur.surfaces;
   const ent = selection.get(o.id);
   if (ent) { ent.setLocalPosition(...cur.position); ent.setLocalRotation(new pc.Quat(...cur.rotation.quaternion)); ent.setLocalScale(...cur.scale); }
   W.updateRecord(cur);
@@ -334,8 +342,8 @@ function deleteSelected() {
   if (!ids.length) return;
   const removed = snapshot(ids);
   setSelection([]);
-  const doRemove = () => { for (const o of removed) W.removeRecord(o.id); after0(); };
-  const doAdd = () => { for (const o of removed) W.addRecord(structuredClone(o)); after0(); };
+  const doRemove = () => { setSelection([]); W.changeRecords(removed, false); after0(); };
+  const doAdd = () => { W.changeRecords(structuredClone(removed), true); after0(); };
   doRemove();
   history.add({ name: 'eliminar', undo: doAdd, redo: doRemove });
 }
@@ -426,7 +434,7 @@ function layerOfType(type) {
   for (const o of records.values()) if (o.type === type) return o.layer;
   const entry = catalog.procedural[type] || catalog.modules[type];
   const cat = entry?.category;
-  return { vegetation: 'vegetacion', plants: 'vegetacion', animals: 'fauna', vehicles: 'vehiculos', buildings: 'edificios' }[cat] || cat || 'otros';
+  return { vegetation: 'vegetacion', plants: 'vegetacion', animals: 'fauna', vehicles: 'vehiculos', buildings: 'edificios', lighting: 'iluminacion' }[cat] || cat || 'otros';
 }
 
 // ======================================================================= interfaz (pcui)
@@ -456,7 +464,17 @@ function addButton(label, action, title = label, key, parent = toolbar, icon) {
   return button;
 }
 function railButton(label, icon, panel, action = () => toggleSidebar(panel)) {
-  const button = addButton(label, action, label, null, left, icon);
+  const element = document.createElement('button');
+  element.className = 'rail-button';
+  element.type = 'button';
+  const symbol = document.createElement('span');
+  symbol.className = 'rail-icon';
+  symbol.setAttribute('aria-hidden', 'true');
+  symbol.textContent = icon;
+  element.append(symbol, document.createTextNode(label));
+  element.addEventListener('click', action);
+  left.append(element);
+  const button = { dom: element, class: element.classList };
   if (!panel.id) panel.id = `herramienta-${railButtons.size + 1}`;
   button.dom.setAttribute('aria-controls', panel.id);
   button.dom.setAttribute('aria-expanded', 'false');
@@ -482,6 +500,15 @@ toolButtons.select = addButton('Seleccionar', () => setTool('select'), 'Seleccio
 toolButtons.move = addButton('Mover', () => setTool('move'), 'Mover en XYZ', 'W', transformButtons);
 toolButtons.rotate = addButton('Rotar', () => setTool('rotate'), 'Rotar en XYZ', 'E', transformButtons);
 toolButtons.scale = addButton('Escalar', () => setTool('scale'), 'Escalar', 'R', transformButtons);
+const similarButton = addButton('Seleccionar similares', selectSimilar, 'Seleccionar todos los objetos del mismo modelo', null, transformButtons);
+similarButton.dom.classList.add('wide-command');
+function selectSimilar() {
+  const types = new Set([...selection.keys()].map(id => records.get(id)?.type));
+  if (!types.size) { flash('Primero selecciona un objeto en el mapa.', true); return; }
+  setTool('select');
+  setSelection([...records.values()].filter(o => types.has(o.type)).map(o => o.id), true);
+  flash(`${selection.size} elementos similares seleccionados`);
+}
 const editButtons = commandPanel('Edición', '↶');
 addButton('Deshacer', () => history.undo(), 'Deshacer', '⌘Z', editButtons);
 addButton('Rehacer', () => history.redo(), 'Rehacer', '⌘⇧Z', editButtons);
@@ -495,6 +522,7 @@ addButton('Apoyar en terreno', snapToTerrain, 'Pone la selección sobre el suelo
 addButton('Eliminar', deleteSelected, 'Eliminar la selección', 'Supr');
 addButton('Vista general', () => controls.reset(home.target, home.position), 'Volver a la vista general', 'H');
 toolbar.append(Object.assign(document.createElement('span'), { className: 'spacer' }));
+const designButton = addButton('Modo diseño', authenticateDesign, 'Validar clave de diseño');
 addButton('Guardar borrador', () => save(), 'Guarda en el servidor sin mostrarlo al cliente', '⌘S');
 addButton('Publicar', () => publish(), 'Hace visible el borrador en el visualizador del cliente');
 addButton('Ver como cliente', () => window.open('./', '_blank'), 'Abre el visualizador con lo publicado');
@@ -703,19 +731,31 @@ function refreshLayers() {
 refreshLayers();
 
 // Herramientas personalizadas: cada archivo de pc/tools/ (ver index.js).
+function changeStory(name, patch) {
+  const initial = structuredClone(story);
+  const next = structuredClone({ ...story, ...patch });
+  const apply = value => {
+    Object.assign(story, structuredClone(value));
+    for (const t of tools) t.onStoryChange?.();
+    after0();
+  };
+  apply(next);
+  history.add({ name, undo: () => apply(initial), redo: () => apply(next) });
+}
 const saveHooks = [], pendingChecks = [];
 const ctx = {
-  app, pc, W, records, heightAt, camera, controls, lighting, terrain: W.terrainLayer, catalog,
+  app, pc, W, records, heightAt, camera, controls, lighting, terrain: W.terrainLayer, catalog, story, changeStory,
   ui: { Panel, Button, Label, LabelGroup, NumericInput, SelectInput, BooleanInput, TextInput, Container, VectorInput },
   dirty, history, selection, setSelection, startPlacing, setField, importModel, replaceModels,
+  openReplacement: () => { setTool('modelos'); activeTool?.openReplace?.(); },
   markUnsaved: () => { unsaved = true; updateStatus(); },
   onSave: fn => saveHooks.push(fn), hasPending: fn => pendingChecks.push(fn),
   post: (action, extra) => post(action, extra), flash: m => flash(m),
 };
-const toolIcons = { modelos: '⊕', suelos: '◩', iluminacion: '☼' };
+const toolIcons = { modelos: '⊕', suelos: '◩', iluminacion: '☼', numerales: '№', storytelling: '★', materiales: '◈' };
 for (const file of TOOL_FILES) {
   try {
-    const def = (await import(`./tools/${file.replace('./', '')}?v=20261204-1`)).default;
+    const def = (await import(`./tools/${file.replace('./', '')}?v=20261204-2`)).default;
     const t = Object.assign(Object.create(def), def);
     t.box = new Panel({ headerText: def.name, collapsible: false });
     t.panel?.call(t, { ...ctx, panel: t.box });
@@ -805,6 +845,30 @@ window.addEventListener('beforeunload', e => { if (unsaved) { e.preventDefault()
 
 // ======================================================================= servidor
 let token = sessionStorage.getItem('ml-admin-token') || '';
+let authInProgress = null;
+function showDesignState() {
+  designButton.text = token ? 'Diseño activo' : 'Modo diseño';
+  designButton.dom.setAttribute('aria-pressed', String(!!token));
+}
+showDesignState();
+async function authenticateDesign() {
+  if (authInProgress) return authInProgress;
+  authInProgress = (async () => {
+    const entered = await askToken();
+    if (!entered) return false;
+    try {
+      const response = await fetch('../api/save.php?auth=1', { method: 'POST', headers: { 'X-Admin-Token': entered } });
+      const result = await response.json();
+      if (!response.ok || !result.ok) { flash('Clave incorrecta o acceso no disponible.', true); return false; }
+      token = entered;
+      sessionStorage.setItem('ml-admin-token', token);
+      showDesignState();
+      flash('Modo diseño activo');
+      return true;
+    } catch { flash('No se pudo validar la clave.', true); return false; }
+  })();
+  try { return await authInProgress; } finally { authInProgress = null; }
+}
 let lastSaved = loaded.meta?.savedAt || null, lastPublished = loaded.meta?.publishedAt || null;
 function askToken() {
   return new Promise(resolve => {
@@ -821,10 +885,10 @@ function askToken() {
     box.querySelector('form').onsubmit = ev => { ev.preventDefault(); box.remove(); resolve(input.value); };
   });
 }
-async function replaceModels(source, target, layer) {
+async function replaceModels(source, target, layer, scope) {
   if (!source || !target || source === target) throw new Error('Elige dos modelos distintos.');
   await W.loadType(target);
-  const originals = [...records.values()].filter(record => record.type === source).map(record => structuredClone(record));
+  const originals = [...records.values()].filter(record => record.type === source && (!scope || scope.has(record.id))).map(record => structuredClone(record));
   if (!originals.length) throw new Error('Ese modelo ya no tiene instancias en el mapa.');
   const entry = catalog.procedural[target] || catalog.modules[target];
   const replacements = originals.map(original => {
@@ -833,6 +897,7 @@ async function replaceModels(source, target, layer) {
       const seed = original.procedural?.seed ?? original.legacyId ?? 0;
       changed.procedural = { seed, variant: Math.abs(seed) % entry.variants.length };
     } else delete changed.procedural;
+    delete changed.surfaces;
     return changed;
   });
   const ids = new Set(originals.map(record => record.id));
@@ -841,7 +906,7 @@ async function replaceModels(source, target, layer) {
     setSelection(selected.filter(id => !ids.has(id)));
     W.changeRecords(remove, false);
     W.changeRecords(structuredClone(add), true);
-    setSelection(selected.filter(id => !hiddenLayers.has(records.get(id)?.layer)));
+    setSelection(selected, selected.length > 32);
     after0();
   }
   apply(originals, replacements);
@@ -935,16 +1000,16 @@ async function post(action, extra = {}) {
   return writeRequest(API, body);
 }
 async function writeRequest(url, body) {
-  if (!token) { token = await askToken(); if (!token) return null; }
+  if (!token && !await authenticateDesign()) return null;
   const r = await fetch(url, { method: 'POST', headers: { 'X-Admin-Token': token }, body });
   const d = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
-  if (r.status === 401) { token = ''; sessionStorage.removeItem('ml-admin-token'); flash('Clave incorrecta', true); return null; }
+  if (r.status === 401) { token = ''; sessionStorage.removeItem('ml-admin-token'); showDesignState(); flash('Clave incorrecta', true); return null; }
   if (!d.ok) { flash(d.error || 'Error del servidor', true); return null; }
   sessionStorage.setItem('ml-admin-token', token);
   return d;
 }
 async function save() {
-  const data = { format: 'medialuna-world-objects', formatVersion: '1.0.0', environment: lighting.serialize(), objects: [...records.values()] };
+  const data = { format: 'medialuna-world-objects', formatVersion: '1.0.0', environment: lighting.serialize(), storytelling: story, objects: [...records.values()] };
   const d = await post('save', { payload: new Blob([JSON.stringify(data)], { type: 'application/json' }) });
   let ok = !!d;
   for (const hook of saveHooks) if (ok) ok = await hook();
@@ -969,8 +1034,13 @@ function updateStatus() {
   $('#status-message').textContent = flashMsg;
 }
 
+mountMarkers(app, camera, canvas, story, records, marker => {
+  setTool('numerales');
+  activeTool?.selectMarker?.(marker.id);
+});
 $('#loading').hidden = true;
 setTool('select');
 updateStatus();
 fit();
+if (params.get('modo') === 'diseno' && !token) void authenticateDesign();
 globalThis.__mleditor = { tools, ctx, lighting, setActive: id => setTool(id), get lastClick() { return lastClick; }, pickObject, app, W, records, selection, setSelection, history, save, publish, replaceModels, setTool, controls, camera, gizmos, startPlacing, placeAt, duplicateSelected, deleteSelected };

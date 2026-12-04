@@ -1,0 +1,86 @@
+{
+  "posteMadera": {
+    "name": "Poste rural de madera",
+    "category": "lighting",
+    "heightM": 4.55,
+    "emitterHeight": 4.25,
+    "light": {
+      "kind": "spot",
+      "intensity": 65,
+      "distance": 45,
+      "color": "#ffe0a7",
+      "angle": 55,
+      "penumbra": 0.42
+    },
+    "file": "../../pc/fixtures/posteMadera.glb",
+    "variants": [
+      {
+        "node": "variant-0"
+      }
+    ],
+    "bytes": 15668,
+    "sha256": "0620be17111a6cef764e12d8649bba7fca245c5e814cf8f83742660d1a9d5330"
+  },
+  "farolPlaza": {
+    "name": "Farol de plaza",
+    "category": "lighting",
+    "heightM": 3.15,
+    "emitterHeight": 2.92,
+    "light": {
+      "kind": "point",
+      "intensity": 35,
+      "distance": 26,
+      "color": "#ffe0a7"
+    },
+    "file": "../../pc/fixtures/farolPlaza.glb",
+    "variants": [
+      {
+        "node": "variant-0"
+      }
+    ],
+    "bytes": 24924,
+    "sha256": "e468973a393d56ee7a7864a2412923f90a27195fa42d1276e93d27013537fe08"
+  },
+  "posteVial": {
+    "name": "Poste vial de brazo",
+    "category": "lighting",
+    "heightM": 5.25,
+    "emitterHeight": 4.95,
+    "light": {
+      "kind": "spot",
+      "intensity": 82,
+      "distance": 53,
+      "color": "#ffe0a7",
+      "angle": 55,
+      "penumbra": 0.42
+    },
+    "file": "../../pc/fixtures/posteVial.glb",
+    "variants": [
+      {
+        "node": "variant-0"
+      }
+    ],
+    "bytes": 14692,
+    "sha256": "147d0f0b65bfe6d6491fb5e2a654f9c05fd6e2ccabe65c75f3e00eec6a2c989e"
+  },
+  "balizaUrbana": {
+    "name": "Baliza urbana",
+    "category": "lighting",
+    "heightM": 0.92,
+    "emitterHeight": 0.75,
+    "light": {
+      "kind": "point",
+      "intensity": 12,
+      "distance": 11,
+      "color": "#ffe0a7"
+    },
+    "file": "../../pc/fixtures/balizaUrbana.glb",
+    "variants": [
+      {
+        "node": "variant-0"
+      }
+    ],
+    "bytes": 7984,
+    "sha256": "6f342d245d14975f9a29fad50f3b167ce6ed74919ea120cd507b180f11c8aa16"
+  }
+}

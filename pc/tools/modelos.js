@@ -4,7 +4,7 @@ export default {
   id: 'modelos',
   name: 'Modelos y reemplazos',
   help: 'Importa GLB o reemplaza todas las instancias de un modelo.',
-  panel({ panel, records, catalog, importModel, replaceModels }) {
+  panel({ panel, records, catalog, selection, importModel, replaceModels }) {
     const form = document.createElement('form');
     form.className = 'model-import';
     form.innerHTML = `
@@ -15,6 +15,7 @@ export default {
       </select></label>
       <label hidden>Modelo a reemplazar <select name="source"></select></label>
       <label hidden>Modelo de la biblioteca <select name="target"></select></label>
+      <label hidden><span><input type="checkbox" name="onlySelected"> Solo objetos seleccionados</span></label>
       <fieldset class="import-fields">
         <label>Archivo GLB <input name="file" type="file" accept=".glb,model/gltf-binary" required></label>
         <label>Nombre <input name="title" required maxlength="40"></label>
@@ -25,7 +26,7 @@ export default {
       <label>Capa <input name="layer" list="model-layers" maxlength="40"><datalist id="model-layers"></datalist></label>
       <button type="submit">Agregar y colocar</button>
       <p role="status"></p>`;
-    const { action, source, target, file, title, category, folder, height, layer } = form.elements;
+    const { action, source, target, onlySelected, file, title, category, folder, height, layer } = form.elements;
     const fields = form.querySelector('fieldset');
     const submit = form.querySelector('button');
     const status = form.querySelector('[role=status]');
@@ -41,7 +42,9 @@ export default {
       const available = [...Object.keys(catalog.procedural), ...Object.keys(catalog.modules)]
         .filter(type => !catalog.modules[type]?.missing && !catalog.modules[type]?.hidden).sort(byName);
       target.replaceChildren(new Option('Elige el modelo', ''), ...available.map(type => new Option(labelFor(type), type)));
-      source.value = counts.has(current) ? current : '';
+      const selectedTypes = new Set([...selection.keys()].map(id => records.get(id)?.type));
+      const selected = selectedTypes.size === 1 ? [...selectedTypes][0] : '';
+      source.value = counts.has(current) ? current : counts.has(selected) ? selected : '';
       target.value = available.includes(destination) ? destination : '';
       layers.replaceChildren(...[...new Set([...records.values()].map(o => o.layer))].sort().map(name => new Option(name)));
     };
@@ -53,10 +56,17 @@ export default {
       source.required = replace;
       target.parentElement.hidden = !existing;
       target.required = existing;
+      onlySelected.parentElement.parentElement.hidden = !existing;
       fields.hidden = fields.disabled = existing;
       layer.placeholder = replace ? 'Conservar capas originales' : 'Usar capa de categoría';
       submit.textContent = replace ? 'Reemplazar todas las instancias' : 'Agregar y colocar';
       if (replace) refresh();
+    };
+    this.openReplace = () => {
+      source.value = '';
+      action.value = 'replace-model';
+      onlySelected.checked = selection.size > 0;
+      update();
     };
     action.addEventListener('change', update);
     for (const [id, name] of Object.entries(CATEGORIES)) category.add(new Option(name, id, id === 'buildings', id === 'buildings'));
@@ -69,7 +79,7 @@ export default {
       status.textContent = 'Procesando modelo…';
       try {
         if (action.value === 'replace-model') {
-          const count = await replaceModels(source.value, target.value, layer.value.trim());
+          const count = await replaceModels(source.value, target.value, layer.value.trim(), onlySelected.checked ? new Set(selection.keys()) : null);
           status.textContent = `${count} instancias reemplazadas.`;
           refresh();
           return;

@@ -1,0 +1,12 @@
+.map-markers{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.map-markers button{position:absolute;top:0;left:0;pointer-events:auto;cursor:pointer;width:var(--marker-size);height:var(--marker-size);border-radius:50%;border:2px solid #fff2bf;background:var(--marker-color);color:#fff;text-shadow:0 1px 3px #000;font:bold calc(var(--marker-size) * .4) system-ui;padding:0;box-shadow:0 2px 8px #0009}
+.story-dialog{width:min(450px,85vw);max-height:85vh;background:#27352a;color:#eef1de;border:1px solid #8b9970;border-radius:12px;padding:20px;font:15px system-ui}
+.story-dialog::backdrop{background:#0d160e74}
+.story-dialog form{float:right}
+.story-dialog figure{margin:0}
+.story-dialog img{width:100%;height:min(180px,30vh);object-fit:contain}
+.story-dialog p{white-space:pre-wrap}
+.story-dialog strong{color:#ead6a1}
+.story-mascots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px}
+.story-mascots button{overflow:hidden;background:#26362b;color:#fff;border:1px solid #617064;border-radius:5px;font:11px system-ui}
+.story-mascots img{width:100%;height:52px;object-fit:contain;display:block}

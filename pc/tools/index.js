@@ -6,6 +6,9 @@
 // Ver docs/editor-herramientas.md.
 export default [
   './modelos.js',
+  './numerales.js',
+  './storytelling.js',
   './suelos.js',
+  './materiales.js',
   './iluminacion.js',
 ];

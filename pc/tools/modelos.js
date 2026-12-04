@@ -33,7 +33,10 @@ export default {
     const layers = form.querySelector('datalist');
     const labelFor = type => (catalog.procedural[type] || catalog.modules[type])?.name || type;
     const byName = (a, b) => labelFor(a).localeCompare(labelFor(b), 'es');
-    const refresh = () => {
+    const typesInSelection = () => new Set([...selection.keys()].map(id => records.get(id)?.type).filter(Boolean));
+    const selectionKey = () => [...typesInSelection()].sort().join('|');
+    let previousSelection = '';
+    const refresh = (preferSelection = false) => {
       const current = source.value, destination = target.value;
       const counts = new Map();
       for (const o of records.values()) counts.set(o.type, (counts.get(o.type) || 0) + 1);
@@ -42,13 +45,24 @@ export default {
       const available = [...Object.keys(catalog.procedural), ...Object.keys(catalog.modules)]
         .filter(type => !catalog.modules[type]?.missing && !catalog.modules[type]?.hidden).sort(byName);
       target.replaceChildren(new Option('Elige el modelo', ''), ...available.map(type => new Option(labelFor(type), type)));
-      const selectedTypes = new Set([...selection.keys()].map(id => records.get(id)?.type));
+      const selectedTypes = typesInSelection();
       const selected = selectedTypes.size === 1 ? [...selectedTypes][0] : '';
-      source.value = counts.has(current) ? current : counts.has(selected) ? selected : '';
+      source.value = preferSelection ? selected : counts.has(current) ? current : selected;
+      previousSelection = selectionKey();
       target.value = available.includes(destination) ? destination : '';
       layers.replaceChildren(...[...new Set([...records.values()].map(o => o.layer))].sort().map(name => new Option(name)));
     };
-    this.refreshModels = refresh;
+    this.refreshModels = () => {
+      if (typesInSelection().size === 1 && action.value === 'import') {
+        action.value = 'replace-model';
+        onlySelected.checked = true;
+        update();
+      }
+      refresh(true);
+    };
+    this.syncSource = () => {
+      if (!panel.dom.hidden && selectionKey() !== previousSelection) refresh(true);
+    };
     const update = () => {
       const replace = action.value !== 'import';
       const existing = action.value === 'replace-model';
@@ -102,4 +116,5 @@ export default {
     update();
   },
   activate() { this.refreshModels(); },
+  onSelection() { this.syncSource(); },
 };

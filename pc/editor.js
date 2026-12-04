@@ -147,6 +147,8 @@ function setSelection(ids, compact = false) {
   }
   attachGizmo();
   resetGroupScale();
+  refreshSelectedModel();
+  if (!library.hidden) revealSelectedInCatalog();
   refreshInspector();
   for (const t of tools) t.onSelection?.(ctx, ids);
   dirty();
@@ -463,6 +465,7 @@ function setSidebar(panel) {
   flyouts.hidden = !panel || panel === library;
   for (const node of flyouts.children) node.hidden = node !== panel;
   for (const [node, button] of railButtons) button.dom.setAttribute('aria-expanded', String(node === panel));
+  if (panel === library) revealSelectedInCatalog();
 }
 function toggleSidebar(panel) {
   if (activeTool) setTool('select');
@@ -737,24 +740,54 @@ const legacyImageObserver = new IntersectionObserver(entries => {
   }
 }, { root: catList.dom });
 
+function selectedTypes() {
+  return new Set([...selection.keys()].map(id => records.get(id)?.type).filter(Boolean));
+}
+
+const selectedModelButton = $('#selected-model');
+selectedModelButton.onclick = () => {
+  if (activeTool) setTool('select');
+  setSidebar(library);
+};
+
+function refreshSelectedModel() {
+  const names = [...selectedTypes()].map(nameOf);
+  selectedModelButton.hidden = names.length === 0;
+  if (!names.length) return;
+  const name = names[0] + (names.length > 1 ? ` (+${names.length - 1} modelos)` : '');
+  selectedModelButton.textContent = name;
+  selectedModelButton.title = `${names.join(', ')} · Ver en biblioteca`;
+  selectedModelButton.setAttribute('aria-label', `Ver en biblioteca: ${name}`);
+}
+
+function revealSelectedInCatalog() {
+  renderCatalog();
+  if (selection.size) catList.dom.scrollLeft = 0;
+}
+
 function renderCatalog() {
   legacyImageObserver.disconnect();
   catList.clear();
-  const catalogEntries = [...Object.entries(catalog.procedural), ...Object.entries(catalog.modules)]
-  .filter(([, entry]) => !entry.missing && !entry.hidden)
-  .sort(([a, left], [b, right]) => (left.name || a).localeCompare(right.name || b, 'es'));
+  const selected = selectedTypes();
+  const entries = new Map([...Object.entries(catalog.procedural), ...Object.entries(catalog.modules)]);
+  for (const type of selected) if (!entries.has(type)) entries.set(type, { missing: true });
+  const catalogEntries = [...entries].filter(([type, entry]) => selected.has(type) || (!entry.missing && !entry.hidden))
+    .sort(([a, left], [b, right]) => Number(selected.has(b)) - Number(selected.has(a)) ||
+      (left.name || a).localeCompare(right.name || b, 'es'));
   const query = searchKey(filter.value || '');
   const folder = folders.value;
   const names = [...new Set(catalogEntries.map(([, entry]) => folderOf(entry)))].sort((a, b) => a.localeCompare(b, 'es'));
   folders.replaceChildren(new Option('Todas las carpetas', ''), ...names.map(name => new Option(name, name)));
   folders.value = names.includes(folder) ? folder : '';
   for (const [type, entry] of catalogEntries) {
-    if (folders.value && folders.value !== folderOf(entry)) continue;
-    if (favoritesOnly.value && !favorites.has(type)) continue;
     const name = entry.name || type;
-    const category = folderOf(entry);
-    if (!searchKey(`${name} ${category} ${type}`).includes(query)) continue;
+    const matchesFilters = (!folders.value || folders.value === folderOf(entry)) &&
+      (!favoritesOnly.value || favorites.has(type)) &&
+      searchKey(`${name} ${folderOf(entry)} ${type}`).includes(query);
+    if (!selected.has(type) && !matchesFilters) continue;
     const card = new Container({ class: 'catalog-card' });
+    card.dom.dataset.type = type;
+    if (selected.has(type)) card.dom.classList.add('map-selected');
     const image = document.createElement('img');
     image.className = 'catalog-thumb';
     image.alt = '';
@@ -769,6 +802,7 @@ function renderCatalog() {
     inspect.setAttribute('aria-label', `Vista 3D de ${name}`);
     inspect.title = 'Vista 3D';
     inspect.innerHTML = '<span class="preview-label">Vista 3D</span>';
+    if (entry.missing) { inspect.disabled = true; inspect.textContent = 'Modelo no disponible'; }
     inspect.addEventListener('click', () => openPreview(type, name, inspect));
     if (thumbnail || entry.thumbnail || entry.dynamic) {
       image.addEventListener('load', () => { image.hidden = false; inspect.classList.add('has-thumb'); });
@@ -787,6 +821,7 @@ function renderCatalog() {
     }
     const place = new Button({ text: name, size: 'small', class: 'catalog-item' });
     place.dom.title = `Colocar ${name} · ${folderOf(entry)}`;
+    place.enabled = !entry.missing;
     place.on('click', () => startPlacing(type));
     const favorite = new Button({ size: 'small', class: 'catalog-favorite' });
     const updateFavorite = () => {
@@ -873,7 +908,7 @@ const ctx = {
 const toolIcons = { modelos: '⊕', suelos: '◩', iluminacion: '☼', numerales: '№', storytelling: '★', materiales: '◈' };
 for (const file of TOOL_FILES) {
   try {
-    const def = (await import(`./tools/${file.replace('./', '')}?v=20261204-5`)).default;
+    const def = (await import(`./tools/${file.replace('./', '')}?v=20261204-7`)).default;
     const t = Object.assign(Object.create(def), def);
     t.box = new Panel({ headerText: def.name, collapsible: false });
     t.panel?.call(t, { ...ctx, panel: t.box });

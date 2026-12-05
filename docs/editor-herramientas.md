@@ -190,3 +190,9 @@ La ruta sigue la altura del terreno y queda guardada junto al objeto.
 Las personas básicas, el caballo, la yegua y los burros tienen movimiento
 articulado. Sus GLB se generan con `node tools/world/generate-motion-models.mjs`.
 Los demás modelos compatibles recorren la ruta con su geometría original.
+
+Al trazar, una línea punteada conecta el último nodo con el cursor. La
+línea continua muestra el recorrido guardado y se actualiza mientras
+arrastras un nodo, incluidos **Inicio** y **Fin**. Elige **Curva suave**,
+**Esquina** o **Tramo recto al siguiente** en el selector de tipo de nodo.
+**Insertar punto después** añade un nodo entre dos puntos ya trazados.

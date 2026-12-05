@@ -51,6 +51,11 @@
  .catalog-options .pcui-text-input{min-width:100px;flex:1;margin:0}
  .catalog-options select{max-width:135px;color:#edf3ea;background:#27352e;border:1px solid #617064;border-radius:5px;padding:4px}
  .route-points{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+ .route-points svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+ #app.tracing-route{cursor:crosshair}
+ .route-wire,.route-guide{fill:none;stroke:#ffde78;stroke-width:1.5;filter:drop-shadow(0 0 2px #1a2115)}
+ .route-guide{stroke-dasharray:4 4}
+ .route-instructions{font:12px/1.4 system-ui;color:#e7c473;margin:0}
  .route-points span{position:absolute;top:0;left:0;padding:2px 5px;border-radius:8px;border:1px solid #e7c473;background:#253128;color:#ffe6a9;font:700 12px system-ui}
  .route-points span.active{background:#e7c473;color:#20251f}
  .route-object{font-size:12px;line-height:1.3;margin:0}
@@ -155,6 +160,6 @@
   <p>Arrastra para girar. Usa la rueda o los botones para acercar y alejar.</p>
 </dialog>
 <div id="loading">Cargando editor…</div>
-<script type="module" src="./editor.js?v=20261204-8"></script>
+<script type="module" src="./editor.js?v=20261204-9"></script>
 </body>
 </html>

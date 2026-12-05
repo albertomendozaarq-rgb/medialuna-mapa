@@ -31,15 +31,20 @@ export function buildMotionPath(route) {
     const a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2);
     const length = Math.hypot(c[0] - b[0], c[1] - b[1]);
     if (length < .01) continue;
-    const steps = tension ? pc.math.clamp(Math.ceil(length / 2), 8, 32) : 1;
+    const next = (i + 1) % points.length;
+    const startType = route.nodeTypes?.[i], endType = route.nodeTypes?.[next];
+    const smoothing = startType === 'straight' ? 0 : tension;
+    const steps = smoothing ? pc.math.clamp(Math.ceil(length / 2), 8, 32) : 1;
     for (let k = 1; k <= steps; k++) {
       const t = k / steps, t2 = t * t, t3 = t2 * t;
       const coordinate = axis => {
         const linear = (1 - t) * b[axis] + t * c[axis];
-        const curved = .5 * ((2 * b[axis]) + (c[axis] - a[axis]) * t +
-          (2 * a[axis] - 5 * b[axis] + 4 * c[axis] - d[axis]) * t2 +
-          (3 * b[axis] - a[axis] - 3 * c[axis] + d[axis]) * t3);
-        return linear + (curved - linear) * tension;
+        const delta = c[axis] - b[axis];
+        const outgoing = startType === 'corner' ? delta : .5 * (c[axis] - a[axis]);
+        const incoming = endType === 'corner' ? delta : .5 * (d[axis] - b[axis]);
+        const curved = (2*t3 - 3*t2 + 1)*b[axis] + (t3 - 2*t2 + t)*outgoing +
+          (-2*t3 + 3*t2)*c[axis] + (t3 - t2)*incoming;
+        return linear + (curved - linear) * smoothing;
       };
       const x = coordinate(0), z = coordinate(1), last = samples.at(-1);
       const delta = Math.hypot(x - last.x, z - last.z);

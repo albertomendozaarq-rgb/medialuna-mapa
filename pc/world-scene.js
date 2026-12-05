@@ -8,7 +8,7 @@
 //  · Modelos GLB publicados: una entidad por ejemplar, en un lote estático.
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
-import { createRoutePlayer, motionKind } from './motion-route.js';
+import { createRoutePlayer, motionKind } from './motion-route.js?v=20261204-9';
 import { createWind, windPart } from './wind.js';
 import { applySurfaces } from './surfaces.js';
 import * as pc from 'playcanvas';

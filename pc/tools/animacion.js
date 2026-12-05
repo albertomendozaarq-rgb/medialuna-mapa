@@ -1,13 +1,14 @@
-import { buildMotionPath, createRoutePlayer, initialRoute, MAX_ROUTE_POINTS, motionKind } from '../motion-route.js?v=20261204-9';
+import { buildMotionPath, createRoutePlayer, initialRoute, MAX_ROUTE_POINTS, motionKind } from '../motion-route.js?v=20261204-10';
 
 export default {
   id: 'animacion',
   name: 'Animación',
   help: 'Dibuja recorridos para vehículos, personas y animales.',
-  panel({ panel, app, pc, W, records, catalog, camera, controls, selection, setField, heightAt, dirty, flash }) {
+  panel({ panel, app, pc, W, records, catalog, camera, controls, selection, setSelection, setField, heightAt, dirty, flash }) {
     const form = document.createElement('form');
     form.className = 'model-import';
     form.innerHTML = `<p class="route-object" role="status"></p>
+      <button type="button" name="choose">Elegir objeto en el mapa</button>
       <fieldset class="import-fields">
         <div class="ml-chips"><button type="button" name="add">Trazar ruta</button>
         <button type="button" name="play">Previsualizar</button></div>
@@ -40,7 +41,7 @@ export default {
     const labels = document.createElement('div');
     overlay.append(labels);
     const instructions = form.querySelector('.route-instructions');
-    let hover = null, insertAfter = null;
+    let hover = null, insertAfter = null, choosing = false;
     let active = false, adding = false, index = -1, drag = null, player = null, shownId = null;
     const current = () => selection.size === 1 ? records.get(selection.keys().next().value) : null;
     const kindOf = o => motionKind(o, catalog);
@@ -68,9 +69,10 @@ export default {
       }
       const route = currentRoute();
       const points = route?.points || [];
-      group.disabled = !kind;
+      group.hidden = !kind || choosing;
+      fields.choose.textContent = choosing ? 'Haz clic en el objeto' : o ? 'Cambiar objeto' : 'Elegir objeto en el mapa';
       status.textContent = kind ? `${(catalog.procedural[o.type] || catalog.modules[o.type])?.name || o.type} · ${points.length} puntos`
-        : 'Selecciona un vehículo, una persona o un animal en el mapa.';
+        : 'Elige el objeto que quieres animar con un clic en el mapa.';
       canvas.classList.toggle('tracing-route', active && adding);
       fields.add.textContent = adding ? 'Terminar trazado' : points.length ? 'Añadir puntos' : 'Trazar ruta';
       const defaults = route || (kind && initialRoute(o, kind));
@@ -87,7 +89,7 @@ export default {
       fields.nodeType.value = route?.nodeTypes?.[index] || 'smooth';
       fields.insert.disabled = index < 0;
       instructions.textContent = adding
-        ? insertAfter === null ? 'Haz clic en el terreno para añadir nodos. Pulsa Terminar trazado cuando llegues al destino.' : 'Haz clic en el terreno para insertar el nodo.'
+        ? insertAfter === null ? 'Arrastra Fin desde el primer tramo o haz clic en el terreno para continuar. Pulsa Terminar trazado al llegar al destino.' : 'Haz clic en el terreno para insertar el nodo.'
         : points.length ? 'Arrastra Inicio, Fin o cualquier nodo. Selecciónalo para cambiar la curva o insertar otro punto.' : '';
       fields.removeRoute.disabled = !points.length;
       fields.play.disabled = points.length < 2;
@@ -102,13 +104,28 @@ export default {
       }, name);
       refresh();
     };
+    const seed = () => {
+      const o = current(), kind = kindOf(o);
+      if (!kind || o.motionRoute?.points.length) return;
+      adding = true;
+      index = 1;
+      write(initialRoute(o, kind), 'Iniciar ruta hacia delante');
+    };
+    fields.choose.onclick = () => {
+      stop();
+      choosing = true;
+      adding = false;
+      hover = insertAfter = null;
+      setSelection([]);
+      refresh();
+    };
     fields.add.onclick = () => {
       const o = current(), kind = kindOf(o);
       if (!kind) return;
       stop();
       adding = !adding;
       hover = insertAfter = null;
-      if (adding && !o.motionRoute?.points.length) write(initialRoute(o, kind), 'Iniciar ruta');
+      if (adding) seed();
       if (adding) flash('Haz clic en el terreno para añadir puntos. Arrastra un número para moverlo.');
       refresh();
     };
@@ -216,9 +233,9 @@ export default {
       player.step(dt);
       dirty(1);
     });
-    this.start = () => { active = true; refresh(); };
+    this.start = () => { active = true; choosing = !kindOf(current()); refresh(); seed(); };
     this.finish = () => {
-      active = adding = false;
+      active = adding = choosing = false;
       hover = insertAfter = null;
       drag = null;
       controls.enabled = true;
@@ -226,9 +243,16 @@ export default {
       overlay.hidden = true;
       canvas.classList.remove('tracing-route');
     };
-    this.readSelection = () => { if (active) { stop(); refresh(); } };
+    this.readSelection = () => {
+      if (!active) return;
+      const changedActor = shownId !== current()?.id;
+      stop();
+      if (kindOf(current())) choosing = false;
+      refresh();
+      if (changedActor && !choosing) seed();
+    };
     this.addPoint = hit => {
-      if (!adding || !kindOf(current())) return false;
+      if (choosing || !adding || !kindOf(current())) return false;
       if (!hit) return true;
       const route = currentRoute() || initialRoute(current(), kindOf(current()));
       if (route.points.length >= MAX_ROUTE_POINTS) { flash('La ruta alcanzó el máximo de 80 puntos.', true); return true; }
@@ -246,7 +270,7 @@ export default {
       return true;
     };
     this.beginDrag = event => {
-      if (!kindOf(current()) || event.shiftKey) return false;
+      if (choosing || !kindOf(current()) || event.shiftKey) return false;
       const rect = canvas.getBoundingClientRect();
       const points = screenPoints();
       let nearest = 15;

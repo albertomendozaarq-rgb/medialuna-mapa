@@ -14,13 +14,13 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261204-9';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261204-10';
 import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js';
 import { mountMarkers, storyData } from './story.js';
 import { MAX_WIND } from './wind.js';
 import { inspectGLB } from '../module-format.js';
 import { createLighting } from './lighting.js?v=20261204-5';
-import TOOL_FILES from './tools/index.js?v=20261204-9';
+import TOOL_FILES from './tools/index.js?v=20261204-10';
 
 const WORLD = '../world/medialuna/';
 const API = '../api/world.php';
@@ -913,7 +913,7 @@ const ctx = {
 const toolIcons = { animacion: '▶', modelos: '⊕', suelos: '◩', iluminacion: '☼', numerales: '№', storytelling: '★', materiales: '◈' };
 for (const file of TOOL_FILES) {
   try {
-    const def = (await import(`./tools/${file.replace('./', '')}?v=20261204-9`)).default;
+    const def = (await import(`./tools/${file.replace('./', '')}?v=20261204-10`)).default;
     const t = Object.assign(Object.create(def), def);
     t.box = new Panel({ headerText: def.name, collapsible: false });
     t.panel?.call(t, { ...ctx, panel: t.box });

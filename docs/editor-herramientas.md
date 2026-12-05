@@ -176,10 +176,12 @@ objeto se mantienen los controles de escala en el visor.
 
 ## Animación por rutas
 
-Selecciona un vehículo, una persona o un animal, abre **Animación** y pulsa
-**Trazar ruta**. El primer punto se ubica en el objeto. Añade puntos con clics
-sobre el terreno y arrastra los números para ajustar el recorrido. Puedes
-quitar un punto desde la lista. Cada edición se puede deshacer.
+Abre **Animación** y elige el objeto con un clic en el mapa. Si ya hay un
+objeto seleccionado, el panel lo toma al abrir. Una ruta nueva empieza
+en el centro del objeto y muestra un primer tramo hacia delante. Arrastra
+**Fin** para dirigirlo o añade puntos haciendo clic sobre el terreno.
+**Cambiar objeto** vuelve a activar la selección sobre el mapa.
+La base del modelo se apoya en el relieve durante la reproducción.
 
 Ajusta velocidad en km/h, suavizado y orientación. **Ida y vuelta** repite
 el recorrido, **Circuito cerrado** une sus extremos cuando hay tres puntos

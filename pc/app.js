@@ -15,6 +15,7 @@ import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
 import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261206-2';
+import { mountRain } from './rain.js?v=20261206-3';
 import { createLighting } from './lighting.js?v=20261204-5';
 
 import { mountStoryVisitor, storyData } from './story.js';
@@ -87,6 +88,7 @@ $('#loading').textContent = `Cargando ${objects.length} elementos…`;
 const W = await createWorld(app, { worldBase: WORLD, objects, masksUrls, animateRoutes: true, windSettings: meta?.environment?.wind || meta?.wind, requestWindFrame: () => dirty(1), modbase: params.get('modbase'),
   onProgress: f => { $('#loading').textContent = `Cargando ${objects.length} elementos… ${Math.round(f * 100)} %`; } });
 const { heightAt, env } = W;
+mountRain(canvas, (meta?.environment || env.environment)?.rain, () => W.wind.speed);
 // Sol según la hora publicada (o la hora real del rancho) y lámparas.
 // ?hora=21 fuerza una hora para revisar la noche.
 const lighting = createLighting(app, { camera, catalog: W.catalog, settings: params.has('hora') ? { realTime: false, hour: +params.get('hora') } : (meta?.environment || env.environment), onChange: () => dirty(3) });

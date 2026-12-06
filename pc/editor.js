@@ -19,6 +19,7 @@ import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js';
 import { mountMarkers, storyData } from './story.js';
 import { MAX_WIND } from './wind.js';
 import { inspectGLB } from '../module-format.js';
+import { mountRain } from './rain.js?v=20261206-3';
 import { createLighting } from './lighting.js?v=20261204-5';
 import TOOL_FILES from './tools/index.js?v=20261206-2';
 
@@ -74,7 +75,9 @@ const lighting = createLighting(app, {
   camera, catalog: W.catalog, settings: loaded.meta?.environment || W.env.environment,
   onChange: () => { dirty(3); updateClimate(); },
 });
-let savedClimate = lighting.serialize();
+const rain = mountRain(canvas, (loaded.meta?.environment || W.env.environment)?.rain, () => W.wind.speed);
+const climateSettings = () => ({ ...lighting.serialize(), rain: rain.mode });
+let savedClimate = climateSettings();
 lighting.sync(records.values());
 const sun = lighting.sun;
 let nextLegacyId = Math.max(0, ...objects.map(o => o.legacyId || 0)) + 1;
@@ -608,12 +611,15 @@ climate.innerHTML = `
   <button type="button" data-hour="real">Hora real</button>
   <label><span class="visually-hidden">Hora del día</span><input type="range" min="0" max="23.75" step=".25"></label>
   <output></output>
+  <label>Lluvia <select name="rain"><option value="off">Apagada</option><option value="auto">Ocasional</option><option value="on">Encendida</option></select></label>
   <label class="climate-preview"><input type="checkbox"> Solo edición</label>`;
 toolbar.append(climate);
 const hourSlider = climate.querySelector('[type=range]');
 const previewClimate = climate.querySelector('[type=checkbox]');
 const hourOutput = climate.querySelector('output');
 const hourButtons = climate.querySelectorAll('[data-hour]');
+const rainSelect = climate.querySelector('[name=rain]');
+rainSelect.value = rain.mode;
 updateClimate = () => {
   const hour = lighting.hourNow();
   const minutes = Math.round(hour * 60) % 1440;
@@ -628,7 +634,7 @@ updateClimate = () => {
 };
 function rememberClimate() {
   if (previewClimate.checked) return;
-  savedClimate = lighting.serialize();
+  savedClimate = climateSettings();
   unsaved = true;
   updateStatus();
 }
@@ -641,7 +647,13 @@ for (const button of hourButtons) button.onclick = () => {
   else lighting.setHour(Number(button.dataset.hour));
   rememberClimate();
 };
-previewClimate.onchange = () => { if (!previewClimate.checked) lighting.restore(savedClimate); };
+rainSelect.onchange = () => { rain.setMode(rainSelect.value); rememberClimate(); };
+previewClimate.onchange = () => {
+  if (previewClimate.checked) return;
+  lighting.restore(savedClimate);
+  rain.setMode(savedClimate.rain);
+  rainSelect.value = rain.mode;
+};
 updateClimate();
 
 addButton('Apoyar en terreno', snapToTerrain, 'Pone la selección sobre el suelo', 'T');

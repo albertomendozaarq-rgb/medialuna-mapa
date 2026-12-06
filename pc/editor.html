@@ -67,7 +67,7 @@
  #inspector-fields{padding:6px}
  #inspector-fields .pcui-label{color:#e5eadf}
  #view{position:relative;min-width:0;min-height:0}
- #view > canvas{display:block;width:100%;height:100%;touch-action:none}
+ #view > #app{display:block;width:100%;height:100%;touch-action:none}
  #status{grid-column:1/-1;display:flex;gap:4px 16px;flex-wrap:wrap;padding:4px 10px;background:#20251f;color:#b9c2b0;font:12px ui-monospace,Menlo,monospace;border-top:1px solid #3a4238}
  #status .warn{color:#e2c48a}
  #view-context{position:absolute;left:153px;top:10px;right:110px;display:flex;align-items:center;gap:5px;pointer-events:none}
@@ -122,6 +122,8 @@
  .ml-chips button:hover{border-color:#7b8f63}
  .ml-row{display:flex;align-items:center;justify-content:space-between;padding:4px 8px;color:#b9c2b0;font-size:12px}
  .ml-row input[type=color]{width:60px;height:26px;border:0;background:none}
+ .rain-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;background:#28405518}
+ .rain-overlay[hidden]{display:none}
 </style>
 <link rel="stylesheet" href="./story.css?v=20261204-2">
 </head>
@@ -160,6 +162,6 @@
   <p>Arrastra para girar. Usa la rueda o los botones para acercar y alejar.</p>
 </dialog>
 <div id="loading">Cargando editor…</div>
-<script type="module" src="./editor.js?v=20261206-2"></script>
+<script type="module" src="./editor.js?v=20261206-3"></script>
 </body>
 </html>

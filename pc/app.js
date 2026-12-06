@@ -14,7 +14,7 @@
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261206-1';
+import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261206-2';
 import { createLighting } from './lighting.js?v=20261204-5';
 
 import { mountStoryVisitor, storyData } from './story.js';

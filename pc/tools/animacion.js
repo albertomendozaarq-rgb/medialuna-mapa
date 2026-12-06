@@ -1,4 +1,4 @@
-import { buildMotionPath, createRoutePlayer, initialRoute, MAX_ROUTE_POINTS, motionKind } from '../motion-route.js?v=20261206-1';
+import { buildMotionPath, createRoutePlayer, initialRoute, MAX_ROUTE_POINTS, motionKind } from '../motion-route.js?v=20261206-2';
 
 export default {
   id: 'animacion',
@@ -149,7 +149,7 @@ export default {
         previewEntity = W.standaloneEntity(o, articulated);
         W.holder.addChild(previewEntity);
       }
-      player = createRoutePlayer(previewEntity || entity, o, kindOf(o), heightAt);
+      player = createRoutePlayer(previewEntity || entity, o, kindOf(o), heightAt, W);
       adding = false;
       hover = insertAfter = null;
       player.step(0);

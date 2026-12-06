@@ -8,7 +8,7 @@
 //  · Modelos GLB publicados: una entidad por ejemplar, en un lote estático.
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
-import { createRoutePlayer, motionKind } from './motion-route.js?v=20261206-1';
+import { createRoutePlayer, motionKind } from './motion-route.js?v=20261206-2';
 import { createWind, windPart } from './wind.js';
 import { applySurfaces } from './surfaces.js';
 import * as pc from 'playcanvas';
@@ -49,6 +49,9 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   const getJSON = p => fetch(worldBase + p).then(r => { if (!r.ok) throw Error(`${p}: ${r.status}`); return r.json(); });
   const [catalog, heightmap, env] = await Promise.all([loadCatalog(worldBase), getJSON('terrain/heightmap.json'), getJSON('environment.json')]);
   const H = heightmap, { x0, x1, z0, z1 } = H.bounds;
+
+  const isOnTerrain = (x, z) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
+  const isLayerVisible = layer => !layerHidden.has(layer);
 
   function heightAt(x, z) {
     const fx = pc.math.clamp((x - x0) / (x1 - x0) * (H.NX - 1), 0, H.NX - 1), fz = pc.math.clamp((z - z0) / (z1 - z0) * (H.NZ - 1), 0, H.NZ - 1);
@@ -373,9 +376,10 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       const isModule = o.type.startsWith('mod:');
       if (!isModule && !batches.has(keyOf(o))) continue;
       const entity = isModule ? moduleEntities.get(o.id) : standaloneEntity(o, models[index]);
-      const player = createRoutePlayer(entity, o, kind, heightAt);
+      if (!isModule) holder.addChild(entity);
+      const player = createRoutePlayer(entity, o, kind, heightAt, { isOnTerrain, isLayerVisible });
       if (!player) { if (!isModule) entity.destroy(); continue; }
-      if (!isModule) { lifted.add(o.id); holder.addChild(entity); }
+      if (!isModule) lifted.add(o.id);
       routePlayers.push(player);
     }
   }
@@ -406,7 +410,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   if (modulesBatch) app.batcher.generate();
 
   return {
-    catalog, env, wind, routePlayers, heightAt, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord, updateScales,
+    catalog, env, wind, routePlayers, heightAt, isOnTerrain, isLayerVisible, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord, updateScales,
     lift, drop, setLayerVisible, pickSphere, keyOf, holder, loadType, inspectModel, changeRecords,
     moduleEntityOf: id => moduleEntities.get(id), prepareMotion,
     regenerateModules: () => modulesBatch && app.batcher.generate(),

@@ -89,7 +89,9 @@ export function routePose(path, traveled) {
     finished: mode === 'once' && traveled >= length };
 }
 
-export function createRoutePlayer(entity, record, kind, heightAt) {
+export function createRoutePlayer(entity, record, kind, heightAt, {
+  isOnTerrain = () => true, isLayerVisible = () => true,
+} = {}) {
   const route = record.motionRoute, path = buildMotionPath(route);
   if (!path || !entity) return null;
   const speed = pc.math.clamp(Number(route.speed) || 4, .5, 120) / 3.6;
@@ -101,6 +103,7 @@ export function createRoutePlayer(entity, record, kind, heightAt) {
     return Number.isFinite(bottom) ? entity.getPosition().y - bottom : 0;
   };
   const base = groundOffset();
+  const initiallyEnabled = entity.enabled;
   const limbs = entity.find(node => /^gait-[xz]-(positive|negative)(?:-?\d+)?$/.test(node.name)).map(node => ({
     node, rest: node.getLocalRotation().clone(),
     axis: node.name.startsWith('gait-x-') ? pc.Vec3.RIGHT : pc.Vec3.FORWARD,
@@ -126,6 +129,10 @@ export function createRoutePlayer(entity, record, kind, heightAt) {
       const gait = finished || !limbs.length ? 0 : Math.sin(distance / strideScale * (kind === 'person' ? 11 : 8));
       const targetYaw = pose.yaw + heading;
       yaw = yaw === undefined || !dt ? targetYaw : yaw + ((((targetYaw - yaw) % 360 + 540) % 360) - 180) * Math.min(1, dt * 9);
+      rolling += (distance - previous) * Math.cos((targetYaw - yaw) * pc.math.DEG_TO_RAD);
+      const visible = initiallyEnabled && isOnTerrain(pose.x, pose.z) && isLayerVisible(record.layer);
+      entity.enabled = visible;
+      if (!visible) return;
       const ground = heightAt(pose.x, pose.z);
       entity.setLocalPosition(pose.x, ground + base, pose.z);
       entity.setLocalEulerAngles(0, yaw, 0);
@@ -134,7 +141,6 @@ export function createRoutePlayer(entity, record, kind, heightAt) {
         joint.setFromAxisAngle(limb.axis, gait * limb.sign * amplitude);
         limb.node.setLocalRotation(joint.mul2(limb.rest, joint));
       }
-      rolling += (distance - previous) * Math.cos((targetYaw - yaw) * pc.math.DEG_TO_RAD);
       for (const wheel of wheels) {
         const angle = (rolling / wheel.radius * pc.math.RAD_TO_DEG) % 360;
         joint.setFromAxisAngle(wheel.axis, angle);
@@ -143,6 +149,8 @@ export function createRoutePlayer(entity, record, kind, heightAt) {
       if (limbs.length) entity.setLocalPosition(pose.x, ground + groundOffset(), pose.z);
     },
     reset() {
+      entity.enabled = initiallyEnabled && isLayerVisible(record.layer) &&
+        isOnTerrain(record.position[0], record.position[2]);
       entity.setLocalPosition(...record.position);
       entity.setLocalRotation(new pc.Quat(...record.rotation.quaternion));
       for (const joint of [...limbs, ...wheels]) joint.node.setLocalRotation(joint.rest);

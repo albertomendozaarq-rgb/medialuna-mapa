@@ -468,13 +468,51 @@ toolbar.append(Object.assign(document.createElement('span'), { className: 'brand
 const left = $('#left'), flyouts = $('#left-panels'), library = $('#library');
 const toolButtons = {};
 const railButtons = new Map();
+const railOrderKey = 'ml-editor-rail-order';
+let railOrder = [];
+try {
+  const saved = JSON.parse(localStorage.getItem(railOrderKey));
+  if (Array.isArray(saved)) railOrder = saved;
+} catch {}
+const organizeRail = document.createElement('button');
+organizeRail.type = 'button';
+organizeRail.className = 'rail-button rail-organize';
+organizeRail.textContent = '↕ Organizar barra';
+organizeRail.setAttribute('aria-pressed', 'false');
+left.append(organizeRail);
+organizeRail.onclick = () => {
+  const organizing = left.classList.toggle('organizing');
+  organizeRail.textContent = organizing ? '✓ Terminar orden' : '↕ Organizar barra';
+  organizeRail.setAttribute('aria-pressed', String(organizing));
+};
+function arrangeRail() {
+  const rows = [...left.querySelectorAll('.rail-row')];
+  const byId = new Map(rows.map(row => [row.dataset.railId, row]));
+  for (const id of railOrder) {
+    if (byId.has(id)) left.append(byId.get(id));
+    byId.delete(id);
+  }
+  left.append(...byId.values());
+}
+function moveRailRow(row, direction, control) {
+  const neighbor = direction < 0 ? row.previousElementSibling : row.nextElementSibling;
+  if (!neighbor?.matches('.rail-row')) return;
+  if (direction < 0) neighbor.before(row);
+  else neighbor.after(row);
+  control.focus();
+  row.scrollIntoView({ block: 'nearest' });
+  railOrder = [...left.querySelectorAll('.rail-row')].map(item => item.dataset.railId);
+  try { localStorage.setItem(railOrderKey, JSON.stringify(railOrder)); } catch {}
+}
 let sidebar = null;
 function setSidebar(panel) {
   sidebar = panel;
   library.hidden = panel !== library;
   flyouts.hidden = !panel || panel === library;
   for (const node of flyouts.children) node.hidden = node !== panel;
-  for (const [node, button] of railButtons) button.dom.setAttribute('aria-expanded', String(node === panel));
+  for (const { dom, panel: target, category } of railButtons.values()) {
+    dom.setAttribute('aria-expanded', String(target === panel && (target !== library || category === catalogCategory)));
+  }
   if (panel === library) revealSelectedInCatalog();
 }
 function toggleSidebar(panel) {
@@ -489,7 +527,7 @@ function addButton(label, action, title = label, key, parent = toolbar, icon) {
   parent.append(button.dom);
   return button;
 }
-function railButton(label, icon, panel, action = () => toggleSidebar(panel)) {
+function railButton(label, icon, panel, action = () => toggleSidebar(panel), category) {
   const element = document.createElement('button');
   element.className = 'rail-button';
   element.type = 'button';
@@ -499,12 +537,27 @@ function railButton(label, icon, panel, action = () => toggleSidebar(panel)) {
   symbol.textContent = icon;
   element.append(symbol, document.createTextNode(label));
   element.addEventListener('click', action);
-  left.append(element);
-  const button = { dom: element, class: element.classList };
+  const id = category === undefined ? `tool:${label}` : `catalog:${category}`;
+  const row = document.createElement('div');
+  row.className = 'rail-row';
+  row.dataset.railId = id;
+  row.append(element);
+  for (const [direction, arrow, verb] of [[-1, '↑', 'Subir'], [1, '↓', 'Bajar']]) {
+    const control = document.createElement('button');
+    control.type = 'button';
+    control.className = 'rail-move';
+    control.textContent = arrow;
+    control.title = `${verb} ${label}`;
+    control.setAttribute('aria-label', control.title);
+    control.onclick = () => moveRailRow(row, direction, control);
+    row.append(control);
+  }
+  left.append(row);
+  const button = { dom: element, class: element.classList, panel, category };
   if (!panel.id) panel.id = `herramienta-${railButtons.size + 1}`;
   button.dom.setAttribute('aria-controls', panel.id);
   button.dom.setAttribute('aria-expanded', 'false');
-  railButtons.set(panel, button);
+  railButtons.set(id, button);
   return button;
 }
 function commandPanel(label, icon) {
@@ -599,10 +652,9 @@ const editButtons = commandPanel('Edición', '↶');
 addButton('Deshacer', () => history.undo(), 'Deshacer', '⌘Z', editButtons);
 addButton('Rehacer', () => history.redo(), 'Rehacer', '⌘⇧Z', editButtons);
 addButton('Duplicar', duplicateSelected, 'Duplicar la selección', '⌘D', editButtons);
-railButton('Biblioteca de objetos', '▦', library);
 $('#close-library').addEventListener('click', () => {
   setSidebar(null);
-  railButtons.get(library).dom.focus();
+  railButtons.get(`catalog:${catalogCategory}`)?.dom.focus();
 });
 const climate = document.createElement('fieldset');
 climate.id = 'climate';
@@ -673,6 +725,7 @@ const catalogOptions = new Container({ class: 'catalog-options' });
 catPanel.append(catalogOptions);
 const filter = new TextInput({ placeholder: 'Buscar modelo…' });
 catalogOptions.append(filter);
+filter.dom.querySelector('input').setAttribute('aria-label', 'Buscar modelo');
 const folders = document.createElement('select');
 folders.setAttribute('aria-label', 'Carpeta');
 catalogOptions.dom.append(folders);
@@ -697,13 +750,53 @@ for (const button of library.querySelectorAll('[data-scroll-catalog]')) {
     behavior: 'smooth',
   }));
 }
-const CAT_ES = { vegetation: 'vegetación', plants: 'vegetación', buildings: 'edificios', playground: 'juegos', lighting: 'iluminación', decorations: 'decoración', ranch: 'rancho', animals: 'animales', life: 'personas', people: 'personas', vehicles: 'vehículos', water: 'agua', markers: 'señalización', services: 'servicios' };
+const catalogGroups = {
+  vegetation: ['Vegetación', '🌿'], buildings: ['Edificios', '⌂'], playground: ['Juegos', '🛝'],
+  lighting: ['Iluminación', '☼'], decorations: ['Decoración', '◇'], ranch: ['Rancho', '✦'],
+  animals: ['Animales', '🐾'], people: ['Personas', '♟'], vehicles: ['Vehículos', '🚙'],
+  water: ['Agua', '≈'], markers: ['Señalización', '⚑'], services: ['Servicios', '⚒'], other: ['Otros', '▦'],
+};
+const catalogAliases = new Map([
+  ['plants', 'vegetation'], ['life', 'people'], ['decor', 'decorations'], ['otros', 'other'],
+]);
+const categoryOf = entry => catalogAliases.get(entry?.category) || entry?.category || 'other';
+const groupOf = category => Object.hasOwn(catalogGroups, category) ? catalogGroups[category] :
+  [category.charAt(0).toLocaleUpperCase('es') + category.slice(1), '▦'];
+const libraryTitle = $('#library-title');
+let catalogCategory = '';
+function openCatalog(category, toggle = false) {
+  const alreadyOpen = sidebar === library && catalogCategory === category;
+  if (activeTool) setTool('select');
+  if (alreadyOpen && toggle) {
+    setSidebar(null);
+    return;
+  }
+  if (catalogCategory !== category) {
+    catalogCategory = category;
+    filter.value = '';
+    folders.value = '';
+  }
+  setSidebar(library);
+  catList.dom.scrollLeft = 0;
+}
+function addCatalogCategories(entries) {
+  const categories = [...new Set([...entries.values()].map(categoryOf))]
+    .sort((a, b) => groupOf(a)[0].localeCompare(groupOf(b)[0], 'es'));
+  let added = false;
+  for (const category of ['', ...categories]) {
+    if (railButtons.has(`catalog:${category}`)) continue;
+    const [label, icon] = category ? groupOf(category) : ['Biblioteca', '▦'];
+    railButton(label, icon, library, () => openCatalog(category, true), category);
+    added = true;
+  }
+  if (added) arrangeRail();
+}
 const favoriteKey = 'ml-catalog-favorites';
 const favorites = new Set();
 try {
   for (const type of JSON.parse(localStorage.getItem(favoriteKey) || '[]')) favorites.add(type);
 } catch { /* El catálogo también funciona con el almacenamiento deshabilitado. */ }
-const folderOf = entry => entry.folder || CAT_ES[entry.category] || entry.category || 'otros';
+const folderOf = entry => entry.folder || groupOf(categoryOf(entry))[0].toLocaleLowerCase('es');
 const searchKey = value => value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
 
 
@@ -765,8 +858,12 @@ function selectedTypes() {
 
 const selectedModelButton = $('#selected-model');
 selectedModelButton.onclick = () => {
-  if (activeTool) setTool('select');
-  setSidebar(library);
+  const categories = new Set([...selectedTypes()].map(type =>
+    categoryOf(catalog.modules[type] || catalog.procedural[type])));
+  filter.value = '';
+  folders.value = '';
+  favoritesOnly.value = false;
+  openCatalog(categories.size === 1 ? categories.values().next().value : '');
 };
 
 function refreshSelectedModel() {
@@ -790,7 +887,12 @@ function renderCatalog() {
   const selected = selectedTypes();
   const entries = new Map([...Object.entries(catalog.procedural), ...Object.entries(catalog.modules)]);
   for (const type of selected) if (!entries.has(type)) entries.set(type, { missing: true });
-  const catalogEntries = [...entries].filter(([type, entry]) => selected.has(type) || (!entry.missing && !entry.hidden))
+  const visibleEntries = new Map([...entries].filter(([type, entry]) =>
+    selected.has(type) || (!entry.missing && !entry.hidden)));
+  addCatalogCategories(visibleEntries);
+  libraryTitle.textContent = catalogCategory ? groupOf(catalogCategory)[0] : 'Biblioteca de objetos';
+  const catalogEntries = [...visibleEntries].filter(([, entry]) =>
+    !catalogCategory || categoryOf(entry) === catalogCategory)
     .sort(([a, left], [b, right]) => Number(selected.has(b)) - Number(selected.has(a)) ||
       (left.name || a).localeCompare(right.name || b, 'es'));
   const query = searchKey(filter.value || '');
@@ -803,7 +905,7 @@ function renderCatalog() {
     const matchesFilters = (!folders.value || folders.value === folderOf(entry)) &&
       (!favoritesOnly.value || favorites.has(type)) &&
       searchKey(`${name} ${folderOf(entry)} ${type}`).includes(query);
-    if (!selected.has(type) && !matchesFilters) continue;
+    if (!matchesFilters) continue;
     const card = new Container({ class: 'catalog-card' });
     card.dom.dataset.type = type;
     if (selected.has(type)) card.dom.classList.add('map-selected');
@@ -1020,6 +1122,7 @@ windSlider.onchange = () => {
   change(after);
 };
 
+arrangeRail();
 setSidebar(null);
 const shadows = new BooleanInput({ value: false });
 shadows.on('change', v => { sun.light.castShadows = v; dirty(); });

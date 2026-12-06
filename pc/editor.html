@@ -28,6 +28,11 @@
  #left{position:absolute;z-index:3;top:10px;left:10px;bottom:10px;display:flex;flex-direction:column;gap:4px;overflow:auto;padding:4px;background:#18231ee0;border:1px solid #637565;border-radius:9px;height:max-content;max-height:calc(100% - 28px);width:133px;box-sizing:border-box}
  #left .rail-button{display:flex;flex:0 0 auto;align-items:center;gap:6px;width:100%;min-height:35px;text-align:left;margin:0;padding:4px 5px;font:600 11px system-ui;color:#e8f0e4;background:#27352e;border:1px solid #52685b;border-radius:6px;cursor:pointer}
  .rail-icon{flex:0 0 19px;text-align:center;font:700 17px system-ui;color:#c9dfa9}
+ #left .rail-row{display:flex;gap:2px;align-items:stretch}
+ #left .rail-organize{position:sticky;top:0;z-index:1;background:#34483b}
+ #left .rail-move{display:none}
+ #left.organizing .rail-row .rail-button{flex:1;min-width:0;width:auto;overflow-wrap:anywhere}
+ #left.organizing .rail-move{display:block;flex:0 0 20px;padding:0;color:#e8f0e4;background:#27352e;border:1px solid #637565;border-radius:4px;cursor:pointer}
  #left .rail-button:hover,#left .rail-button:focus-visible{border-color:#e2c48a}
  #left .rail-button[aria-expanded=true]{background:#546145;color:#fff}
  #left-panels,#library{position:absolute;z-index:2;top:48px;left:153px;max-height:calc(100% - 58px);overflow:auto;box-sizing:border-box;color:#eaf0e4;background:#19251ee6;border:1px solid #647664;border-radius:9px;box-shadow:0 8px 26px #0c150d47}
@@ -137,9 +142,9 @@
     <div id="view-context"><div id="mode"></div><button id="selected-model" type="button" aria-controls="library" hidden></button></div>
     <nav id="left" aria-label="Herramientas de diseño"></nav>
     <div id="left-panels" hidden></div>
-    <section id="library" aria-label="Biblioteca de objetos" hidden>
+    <section id="library" aria-labelledby="library-title" hidden>
       <header class="flyout-head">
-        Biblioteca de objetos
+        <span id="library-title">Biblioteca de objetos</span>
         <div>
           <button type="button" data-scroll-catalog="-1" aria-label="Modelos anteriores">‹</button>
           <button type="button" data-scroll-catalog="1" aria-label="Más modelos">›</button>
@@ -163,6 +168,6 @@
   <p>Arrastra para girar. Usa la rueda o los botones para acercar y alejar.</p>
 </dialog>
 <div id="loading">Cargando editor…</div>
-<script type="module" src="./editor.js?v=20261206-7"></script>
+<script type="module" src="./editor.js?v=20261206-8"></script>
 </body>
 </html>

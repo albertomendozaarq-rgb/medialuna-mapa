@@ -913,23 +913,26 @@ function refreshLayers() {
 refreshLayers();
 
 async function placeRuralContext() {
-  const response = await fetch('./ranch-buildings/layout.json');
+  const response = await fetch('./ranch-buildings/layout.json?v=20261206-7');
   if (!response.ok) throw new Error('No se pudo cargar la propuesta de edificios.');
   const sites = await response.json();
   await Promise.all([...new Set(sites.map(site => site.type))].map(type => W.loadType(type)));
   const occupied = [...records.values()];
   const placed = [];
   for (const site of sites) {
-    const { id, type, x, z, yaw } = site;
+    const { id, type, x, z, yaw, scale = 1 } = site;
     if (records.has(id) || occupied.some(o => Math.hypot(o.position[0]-x,o.position[2]-z)<7)) continue;
     const c = Math.cos(yaw), s = Math.sin(yaw);
-    const lot = [-6.5, -3.25, 0, 3.25, 6.5].every(u => [-5.5, -2.75, 0, 2.75, 5.5].every(v =>
-      W.terrainLayer.surfaceAt(x+c*u+s*v, z-s*u+c*v) === 1));
+    const halfWidth = scale * (site.scale ? 7 : 6.5);
+    const halfDepth = scale * (site.scale ? 6 : 5.5);
+    const samples = [-1, -.5, 0, .5, 1];
+    const lot = samples.every(u => samples.every(v =>
+      W.terrainLayer.surfaceAt(x+c*u*halfWidth+s*v*halfDepth, z-s*u*halfWidth+c*v*halfDepth) === 1));
     if (!lot) continue;
     const legacyId = nextLegacyId++;
     placed.push({ id, legacyId, type, layer: RURAL_CONTEXT_LAYER, category:'buildings',
       position:[x,heightAt(x,z),z], rotation:{euler:[0,yaw,0],quaternion:eulerToQuat([0,yaw,0])},
-      scale:[1,1,1], procedural:{seed:legacyId,variant:0}, title:'', label:'', annotation:null, light:null });
+      scale:[scale,scale,scale], procedural:{seed:legacyId,variant:0}, title:'', label:'', annotation:null, light:null });
   }
   if (!placed.length) return 0;
   const ids = new Set(placed.map(o => o.id));

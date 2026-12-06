@@ -187,5 +187,557 @@
   "x": -245,
   "z": 290,
   "yaw": 1.9974
+ },
+ {
+  "id": "contexto-rural-28",
+  "type": "casaEncalada",
+  "x": -230,
+  "z": 127,
+  "yaw": 2.7717,
+  "scale": 0.6
+ },
+ {
+  "id": "contexto-rural-29",
+  "type": "casaEncalada",
+  "x": -174,
+  "z": 159,
+  "yaw": -0.1318,
+  "scale": 0.59
+ },
+ {
+  "id": "contexto-rural-30",
+  "type": "casaEncalada",
+  "x": -258,
+  "z": 119,
+  "yaw": 2.5895,
+  "scale": 0.63
+ },
+ {
+  "id": "contexto-rural-31",
+  "type": "casaEncalada",
+  "x": -74,
+  "z": 183,
+  "yaw": 0.3757,
+  "scale": 0.63
+ },
+ {
+  "id": "contexto-rural-32",
+  "type": "casaEncalada",
+  "x": -170,
+  "z": 135,
+  "yaw": 3.0166,
+  "scale": 0.6
+ },
+ {
+  "id": "contexto-rural-33",
+  "type": "casaEncalada",
+  "x": -162,
+  "z": 215,
+  "yaw": -0.1233,
+  "scale": 0.6
+ },
+ {
+  "id": "contexto-rural-34",
+  "type": "casaEncalada",
+  "x": -114,
+  "z": 167,
+  "yaw": -3.0761,
+  "scale": 0.59
+ },
+ {
+  "id": "contexto-rural-35",
+  "type": "casaEncalada",
+  "x": -102,
+  "z": 159,
+  "yaw": -2.3318,
+  "scale": 0.6
+ },
+ {
+  "id": "contexto-rural-36",
+  "type": "casaEncalada",
+  "x": -82,
+  "z": 167,
+  "yaw": 2.2606,
+  "scale": 0.62
+ },
+ {
+  "id": "contexto-rural-37",
+  "type": "casaEncalada",
+  "x": -214,
+  "z": 223,
+  "yaw": -0.1155,
+  "scale": 0.61
+ },
+ {
+  "id": "contexto-rural-38",
+  "type": "casaEncalada",
+  "x": -334,
+  "z": 79,
+  "yaw": 1.2222,
+  "scale": 0.62
+ },
+ {
+  "id": "contexto-rural-39",
+  "type": "casaEncalada",
+  "x": -198,
+  "z": 255,
+  "yaw": 3.0413,
+  "scale": 0.62
+ },
+ {
+  "id": "contexto-rural-40",
+  "type": "casaEncalada",
+  "x": -342,
+  "z": 255,
+  "yaw": 1.8226,
+  "scale": 0.6
+ },
+ {
+  "id": "contexto-rural-41",
+  "type": "casaEncalada",
+  "x": -254,
+  "z": 223,
+  "yaw": -0.0934,
+  "scale": 0.62
+ },
+ {
+  "id": "contexto-rural-42",
+  "type": "casaEncalada",
+  "x": -250,
+  "z": 199,
+  "yaw": 2.1276,
+  "scale": 0.63
+ },
+ {
+  "id": "contexto-rural-43",
+  "type": "casaEncalada",
+  "x": -322,
+  "z": 151,
+  "yaw": -2.0635,
+  "scale": 0.68
+ },
+ {
+  "id": "contexto-rural-44",
+  "type": "casaEncalada",
+  "x": -294,
+  "z": 159,
+  "yaw": -0.0655,
+  "scale": 0.65
+ },
+ {
+  "id": "contexto-rural-45",
+  "type": "casaEncalada",
+  "x": -106,
+  "z": 199,
+  "yaw": -0.0582,
+  "scale": 0.65
+ },
+ {
+  "id": "contexto-rural-46",
+  "type": "casaEncalada",
+  "x": -322,
+  "z": 279,
+  "yaw": 1.7751,
+  "scale": 0.67
+ },
+ {
+  "id": "contexto-rural-47",
+  "type": "casaAdobe",
+  "x": -230,
+  "z": 287,
+  "yaw": 2.0299,
+  "scale": 0.7
+ },
+ {
+  "id": "contexto-rural-48",
+  "type": "casaEncalada",
+  "x": -94,
+  "z": 191,
+  "yaw": -0.0439,
+  "scale": 0.66
+ },
+ {
+  "id": "contexto-rural-49",
+  "type": "casaEncalada",
+  "x": -278,
+  "z": 191,
+  "yaw": -2.9944,
+  "scale": 0.66
+ },
+ {
+  "id": "contexto-rural-50",
+  "type": "casaEncalada",
+  "x": -286,
+  "z": 223,
+  "yaw": -0.1297,
+  "scale": 0.59
+ },
+ {
+  "id": "contexto-rural-51",
+  "type": "casaEncalada",
+  "x": -214,
+  "z": 159,
+  "yaw": 0.4308,
+  "scale": 0.61
+ },
+ {
+  "id": "contexto-rural-52",
+  "type": "casaEncalada",
+  "x": -270,
+  "z": 255,
+  "yaw": 3.0271,
+  "scale": 0.61
+ },
+ {
+  "id": "contexto-rural-53",
+  "type": "casaEncalada",
+  "x": -326,
+  "z": 159,
+  "yaw": -0.1018,
+  "scale": 0.62
+ },
+ {
+  "id": "contexto-rural-54",
+  "type": "casaAdobe",
+  "x": -186,
+  "z": 135,
+  "yaw": 3.1334,
+  "scale": 0.69
+ },
+ {
+  "id": "contexto-rural-55",
+  "type": "casaEncalada",
+  "x": -198,
+  "z": 191,
+  "yaw": 3.0472,
+  "scale": 0.62
+ },
+ {
+  "id": "contexto-rural-56",
+  "type": "casaEncalada",
+  "x": -282,
+  "z": 279,
+  "yaw": -0.8482,
+  "scale": 0.65
+ },
+ {
+  "id": "contexto-rural-57",
+  "type": "casaEncalada",
+  "x": -158,
+  "z": 255,
+  "yaw": 2.3445,
+  "scale": 0.6
+ },
+ {
+  "id": "contexto-rural-58",
+  "type": "casaEncalada",
+  "x": -334,
+  "z": 271,
+  "yaw": 2.1244,
+  "scale": 0.6
+ },
+ {
+  "id": "contexto-rural-59",
+  "type": "casaAdobe",
+  "x": -134,
+  "z": 143,
+  "yaw": 0.5137,
+  "scale": 0.74
+ },
+ {
+  "id": "contexto-rural-60",
+  "type": "casaEncalada",
+  "x": -254,
+  "z": 159,
+  "yaw": -0.2527,
+  "scale": 0.63
+ },
+ {
+  "id": "contexto-rural-61",
+  "type": "casaEncalada",
+  "x": -298,
+  "z": 247,
+  "yaw": 3.0636,
+  "scale": 0.64
+ },
+ {
+  "id": "contexto-rural-62",
+  "type": "casaEncalada",
+  "x": -210,
+  "z": 135,
+  "yaw": 2.7169,
+  "scale": 0.62
+ },
+ {
+  "id": "contexto-rural-63",
+  "type": "casaAdobe",
+  "x": -34,
+  "z": 215,
+  "yaw": 2.5201,
+  "scale": 0.72
+ },
+ {
+  "id": "contexto-rural-64",
+  "type": "casaAdobe",
+  "x": -214,
+  "z": 191,
+  "yaw": 3.164,
+  "scale": 0.72
+ },
+ {
+  "id": "contexto-rural-65",
+  "type": "casaAdobe",
+  "x": -298,
+  "z": 263,
+  "yaw": -0.9948,
+  "scale": 0.69
+ },
+ {
+  "id": "contexto-rural-66",
+  "type": "casaAdobe",
+  "x": -330,
+  "z": 215,
+  "yaw": 0.0236,
+  "scale": 0.72
+ },
+ {
+  "id": "contexto-rural-67",
+  "type": "casaEncalada",
+  "x": -18,
+  "z": 231,
+  "yaw": 2.3274,
+  "scale": 0.68
+ },
+ {
+  "id": "contexto-rural-68",
+  "type": "casaAdobe",
+  "x": -254,
+  "z": 255,
+  "yaw": 3.1803,
+  "scale": 0.73
+ },
+ {
+  "id": "contexto-rural-69",
+  "type": "casaEncalada",
+  "x": -298,
+  "z": 103,
+  "yaw": 2.2238,
+  "scale": 0.59
+ },
+ {
+  "id": "contexto-rural-70",
+  "type": "casaEncalada",
+  "x": -350,
+  "z": 111,
+  "yaw": 1.1678,
+  "scale": 0.6
+ },
+ {
+  "id": "contexto-rural-71",
+  "type": "casaEncalada",
+  "x": -190,
+  "z": 287,
+  "yaw": -1.2757,
+  "scale": 0.68
+ },
+ {
+  "id": "contexto-rural-72",
+  "type": "casaAdobe",
+  "x": -78,
+  "z": 175,
+  "yaw": 2.3994,
+  "scale": 0.74
+ },
+ {
+  "id": "contexto-rural-73",
+  "type": "casaAdobe",
+  "x": -270,
+  "z": 159,
+  "yaw": 0.0293,
+  "scale": 0.72
+ },
+ {
+  "id": "contexto-rural-74",
+  "type": "casaAdobe",
+  "x": -254,
+  "z": 191,
+  "yaw": 2.6457,
+  "scale": 0.74
+ },
+ {
+  "id": "contexto-rural-75",
+  "type": "casaAdobe",
+  "x": -338,
+  "z": 263,
+  "yaw": 1.9026,
+  "scale": 0.71
+ },
+ {
+  "id": "contexto-rural-76",
+  "type": "casaAdobe",
+  "x": -246,
+  "z": 127,
+  "yaw": 2.6699,
+  "scale": 0.69
+ },
+ {
+  "id": "contexto-rural-77",
+  "type": "casaEncalada",
+  "x": -282,
+  "z": 215,
+  "yaw": -0.3353,
+  "scale": 0.65
+ },
+ {
+  "id": "contexto-rural-78",
+  "type": "casaEncalada",
+  "x": -318,
+  "z": 191,
+  "yaw": 3.1135,
+  "scale": 0.68
+ },
+ {
+  "id": "contexto-rural-79",
+  "type": "casaGaleria",
+  "x": -294,
+  "z": 191,
+  "yaw": 3.2082,
+  "scale": 0.75
+ },
+ {
+  "id": "contexto-rural-80",
+  "type": "casaEncalada",
+  "x": -202,
+  "z": 215,
+  "yaw": -0.1012,
+  "scale": 0.62
+ },
+ {
+  "id": "contexto-rural-81",
+  "type": "casaAdobe",
+  "x": -178,
+  "z": 215,
+  "yaw": -0.0064,
+  "scale": 0.69
+ },
+ {
+  "id": "contexto-rural-82",
+  "type": "casaEncalada",
+  "x": -170,
+  "z": 151,
+  "yaw": 0.3459,
+  "scale": 0.65
+ },
+ {
+  "id": "contexto-rural-83",
+  "type": "casaEncalada",
+  "x": -210,
+  "z": 199,
+  "yaw": -1.4346,
+  "scale": 0.61
+ },
+ {
+  "id": "contexto-rural-84",
+  "type": "casaAdobe",
+  "x": -230,
+  "z": 159,
+  "yaw": 0.0072,
+  "scale": 0.71
+ },
+ {
+  "id": "contexto-rural-85",
+  "type": "casaEncalada",
+  "x": -242,
+  "z": 279,
+  "yaw": 1.7309,
+  "scale": 0.63
+ },
+ {
+  "id": "contexto-rural-86",
+  "type": "casaAdobe",
+  "x": -338,
+  "z": 71,
+  "yaw": 2.3838,
+  "scale": 0.72
+ },
+ {
+  "id": "contexto-rural-87",
+  "type": "casaEncalada",
+  "x": -282,
+  "z": 199,
+  "yaw": 3.0186,
+  "scale": 0.6
+ },
+ {
+  "id": "contexto-rural-88",
+  "type": "casaAdobe",
+  "x": -226,
+  "z": 135,
+  "yaw": 2.7506,
+  "scale": 0.71
+ },
+ {
+  "id": "contexto-rural-89",
+  "type": "casaAdobe",
+  "x": -274,
+  "z": 119,
+  "yaw": 2.7651,
+  "scale": 0.72
+ },
+ {
+  "id": "contexto-rural-90",
+  "type": "casaEncalada",
+  "x": -202,
+  "z": 151,
+  "yaw": -0.0953,
+  "scale": 0.62
+ },
+ {
+  "id": "contexto-rural-91",
+  "type": "casaAdobe",
+  "x": -270,
+  "z": 287,
+  "yaw": -0.8585,
+  "scale": 0.71
+ },
+ {
+  "id": "contexto-rural-92",
+  "type": "casaEncalada",
+  "x": -178,
+  "z": 263,
+  "yaw": 3.0633,
+  "scale": 0.64
+ },
+ {
+  "id": "contexto-rural-93",
+  "type": "casaAdobe",
+  "x": -46,
+  "z": 223,
+  "yaw": -2.6148,
+  "scale": 0.71
+ },
+ {
+  "id": "contexto-rural-94",
+  "type": "casaAdobe",
+  "x": -166,
+  "z": 143,
+  "yaw": 3.1554,
+  "scale": 0.71
+ },
+ {
+  "id": "contexto-rural-95",
+  "type": "casaEncalada",
+  "x": -42,
+  "z": 231,
+  "yaw": -0.9089,
+  "scale": 0.6
+ },
+ {
+  "id": "contexto-rural-96",
+  "type": "casaEncalada",
+  "x": -22,
+  "z": 239,
+  "yaw": 2.2546,
+  "scale": 0.62
  }
 ]

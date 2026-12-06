@@ -1,5 +1,44 @@
 import { mascotUrl, orderedMarkers, storyPhotoUrl } from '../story.js?v=20261206-5';
 
+const maxPhotoEdge = 2048;
+const maxPhotoBytes = 1024 * 1024;
+
+async function preparePhoto(file) {
+  let image;
+  try {
+    image = await createImageBitmap(file);
+  } catch {
+    throw new Error('La foto no se pudo abrir. Elige una imagen JPG, PNG o WebP válida.');
+  }
+  try {
+    const edge = Math.max(image.width, image.height);
+    if (edge <= maxPhotoEdge && file.size <= maxPhotoBytes &&
+        ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return file;
+    const ratio = Math.min(1, maxPhotoEdge / edge);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.width * ratio));
+    canvas.height = Math.max(1, Math.round(image.height * ratio));
+    const context = canvas.getContext('2d', { alpha: false });
+    if (!context) throw new Error('No se pudo preparar la foto en este navegador.');
+    function encode(quality) {
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+    }
+    let photo = await encode(0.85);
+    if (photo?.size > maxPhotoBytes) {
+      canvas.width = Math.max(1, Math.round(canvas.width * 0.65));
+      canvas.height = Math.max(1, Math.round(canvas.height * 0.65));
+      photo = await encode(0.75);
+    }
+    if (!photo || photo.size > maxPhotoBytes) throw new Error('La foto sigue siendo demasiado pesada. Elige una imagen más pequeña.');
+    return new File([photo], 'historia.jpg', { type: 'image/jpeg' });
+  } finally {
+    image.close();
+  }
+}
+
 export default {
   id: 'storytelling',
   name: 'Storytelling',
@@ -115,8 +154,9 @@ export default {
       inputs.forEach(field => { field.disabled = true; });
       try {
         if (file) {
-          if (file.size > 8 * 1024 * 1024) throw new Error('La foto debe pesar como máximo 8 MiB.');
-          item.photo = (await post('upload_story_photo', { image: file }))?.asset;
+          articleStatus.textContent = 'Preparando y subiendo la foto…';
+          const image = await preparePhoto(file);
+          item.photo = (await post('upload_story_photo', { image }, { reportError: true }))?.asset;
         }
         if (!item.photo) throw new Error('No se pudo guardar la foto.');
         if (!story.mascots.some(entry => entry.id === item.mascotId)) throw new Error('Elige una mascota disponible.');

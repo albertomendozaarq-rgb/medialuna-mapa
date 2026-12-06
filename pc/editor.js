@@ -1080,12 +1080,12 @@ const ctx = {
   openReplacement: () => { setTool('modelos'); activeTool?.openReplace?.(); },
   markUnsaved: () => { unsaved = true; updateStatus(); },
   onSave: fn => saveHooks.push(fn), hasPending: fn => pendingChecks.push(fn),
-  post: (action, extra) => post(action, extra), flash: m => flash(m),
+  post, flash: m => flash(m),
 };
 const toolIcons = { espacios: '≡', animacion: '▶', suelos: '◩', iluminacion: '☼', numerales: '№', storytelling: '★', materiales: '◈' };
 for (const file of TOOL_FILES) {
   try {
-    const def = (await import(`./tools/${file.replace('./', '')}?v=20261206-7`)).default;
+    const def = (await import(`./tools/${file.replace('./', '')}?v=20261206-8`)).default;
     const t = Object.assign(Object.create(def), def);
     t.box = new Panel({ headerText: def.name, collapsible: false });
     t.panel?.call(t, { ...ctx, panel: t.box });
@@ -1360,18 +1360,30 @@ async function importModel(file, fields, source = '') {
   return true;
 }
 
-async function post(action, extra = {}) {
+async function post(action, extra = {}, options) {
   const body = new FormData();
   body.append('action', action);
   for (const [k, v] of Object.entries(extra)) body.append(k, v);
-  return writeRequest(API, body);
+  return writeRequest(API, body, options);
 }
-async function writeRequest(url, body) {
-  if (!token && !await authenticateDesign()) return null;
+async function writeRequest(url, body, { reportError = false } = {}) {
+  function reject(message) {
+    flash(message, true);
+    if (reportError) throw new Error(message);
+    return null;
+  }
+  if (!token && !await authenticateDesign()) {
+    return reportError ? reject('Activa el modo diseño para subir la foto.') : null;
+  }
   const r = await fetch(url, { method: 'POST', headers: { 'X-Admin-Token': token }, body });
   const d = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
-  if (r.status === 401) { token = ''; sessionStorage.removeItem('ml-admin-token'); showDesignState(); flash('Clave incorrecta', true); return null; }
-  if (!d.ok) { flash(d.error || 'Error del servidor', true); return null; }
+  if (r.status === 401) {
+    token = '';
+    sessionStorage.removeItem('ml-admin-token');
+    showDesignState();
+    return reject(reportError ? 'La clave ya no es válida. Vuelve a entrar en modo diseño y reintenta.' : 'Clave incorrecta');
+  }
+  if (!d.ok) return reject(reportError && r.status === 413 ? 'El servidor rechazó la foto por su tamaño.' : d.error || 'Error del servidor');
   sessionStorage.setItem('ml-admin-token', token);
   return d;
 }

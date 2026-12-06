@@ -19,7 +19,7 @@ import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';
 import { mountRain } from './rain.js?v=20261206-3';
 import { createLighting } from './lighting.js?v=20261204-5';
 
-import { mountStoryVisitor, storyData } from './story.js?v=20261206-4';
+import { mountStoryVisitor, storyData } from './story.js?v=20261206-5';
 
 const WORLD = '../world/medialuna/';
 const $ = s => document.querySelector(s);

@@ -16,7 +16,7 @@ import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
 import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261206-6';
 import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20261206-6';
-import { mountMarkers, storyData } from './story.js?v=20261206-4';
+import { mountMarkers, storyData } from './story.js?v=20261206-5';
 import { MAX_WIND } from './wind.js';
 import { inspectGLB } from '../module-format.js';
 import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';
@@ -1066,7 +1066,7 @@ function changeStory(name, patch) {
 }
 const saveHooks = [], pendingChecks = [];
 const ctx = {
-  app, pc, W, records, heightAt, camera, controls, lighting, terrain: W.terrainLayer, catalog, story, changeStory,
+  app, pc, W, records, heightAt, camera, controls, lighting, terrain: W.terrainLayer, catalog, story, changeStory, nameOf,
   ui: { Panel, Button, Label, LabelGroup, NumericInput, SelectInput, BooleanInput, TextInput, Container, VectorInput },
   dirty, history, selection, setSelection, startPlacing, setField, importModel, replaceModels, placeRuralContext,
   openStorySite: id => {
@@ -1082,7 +1082,7 @@ const ctx = {
 const toolIcons = { espacios: '≡', animacion: '▶', suelos: '◩', iluminacion: '☼', numerales: '№', storytelling: '★', materiales: '◈' };
 for (const file of TOOL_FILES) {
   try {
-    const def = (await import(`./tools/${file.replace('./', '')}?v=20261206-6`)).default;
+    const def = (await import(`./tools/${file.replace('./', '')}?v=20261206-7`)).default;
     const t = Object.assign(Object.create(def), def);
     t.box = new Panel({ headerText: def.name, collapsible: false });
     t.panel?.call(t, { ...ctx, panel: t.box });
@@ -1399,9 +1399,14 @@ function updateStatus() {
   $('#status-message').textContent = flashMsg;
 }
 
-mountMarkers(app, camera, canvas, story, records, marker => {
-  setTool('numerales');
-  activeTool?.selectMarker?.(marker.id);
+mountMarkers(app, camera, canvas, story, records, (marker, position, isStory) => {
+  if (isStory) {
+    setTool('storytelling');
+    activeTool?.selectArticle?.(marker.id);
+  } else {
+    setTool('numerales');
+    activeTool?.selectMarker?.(marker.id);
+  }
 });
 $('#loading').hidden = true;
 setTool('select');

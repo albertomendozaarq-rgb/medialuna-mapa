@@ -1,18 +1,150 @@
-import { mascotUrl } from '../story.js';
+import { mascotUrl, orderedMarkers, storyPhotoUrl } from '../story.js?v=20261206-5';
 
 export default {
   id: 'storytelling',
   name: 'Storytelling',
-  help: 'Organiza las mascotas animadas que acompañan los numerales.',
-  panel({ panel, story, changeStory, post, openStorySite }) {
-    const place = document.createElement('button');
-    place.type = 'button';
-    place.textContent = 'Crear parte de la historia en el mapa';
-    place.onclick = () => openStorySite();
-    panel.content.dom.append(place);
+  help: 'Cuenta una historia en un lugar numerado o sobre un objeto del mapa.',
+  panel({ panel, story, changeStory, post, openStorySite, selection, records, nameOf }) {
+    const article = document.createElement('form');
+    article.className = 'model-import story-editor';
+    article.innerHTML = `
+      <h3>Historia del mapa</h3>
+      <label>Vincular a un lugar numerado <select name="site"></select></label>
+      <label class="object-story">Historias de objetos <select name="existing"></select></label>
+      <p class="object-story" data-anchor></p>
+      <label class="object-story">Nombre del objeto <input name="title" maxlength="100"></label>
+      <label>Historia breve <textarea name="info" rows="3" maxlength="650" required></textarea></label>
+      <label>Mascota narradora <select name="narrator" required></select></label>
+      <label>¿Qué explica la mascota? <textarea name="dialogue" rows="2" maxlength="350" required></textarea></label>
+      <label>Foto real <input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <a data-photo target="_blank" rel="noopener" hidden>Ver foto guardada</a>
+      <label>Pie de foto o crédito <input name="caption" maxlength="160"></label>
+      <button type="submit">Guardar historia</button>
+      <button type="button" name="remove" hidden>Eliminar historia</button>
+      <p role="status"></p>`;
+    panel.content.dom.append(article);
+    const fieldsStory = article.elements;
+    const articleStatus = article.querySelector('[role=status]');
+    const photoLink = article.querySelector('[data-photo]');
+    let saving = false;
+    const currentArticle = () => story.stories.find(item => fieldsStory.site.value ?
+      item.markerId === fieldsStory.site.value : item.id === fieldsStory.existing.value);
+    const selectedObject = () => selection.size === 1 ? records.get(selection.keys().next().value) : null;
+    const anchor = () => records.get(currentArticle()?.objectId) || selectedObject();
+    this.onSelection = () => {
+      const object = anchor();
+      if (!fieldsStory.title.value && object && !fieldsStory.site.value && !currentArticle()) {
+        fieldsStory.title.value = object.title || nameOf(object.type);
+      }
+      article.querySelector('[data-anchor]').textContent = object ?
+        `Objeto vinculado: ${object.title || nameOf(object.type)}` :
+        'Selecciona un objeto en el mapa para colocar su indicador.';
+    };
+    const fillArticle = () => {
+      const item = currentArticle();
+      const marker = story.markers.find(entry => entry.id === fieldsStory.site.value);
+      for (const element of article.querySelectorAll('.object-story')) element.hidden = !!marker;
+      fieldsStory.title.required = !marker;
+      fieldsStory.title.value = item?.name || selectedObject()?.title || (selectedObject() ? nameOf(selectedObject().type) : '');
+      fieldsStory.info.value = item?.info || marker?.info || '';
+      fieldsStory.narrator.value = item?.mascotId || marker?.mascotId || '';
+      fieldsStory.dialogue.value = item?.dialogue || '';
+      fieldsStory.photo.value = '';
+      fieldsStory.photo.required = !item?.photo;
+      photoLink.hidden = !item?.photo;
+      if (item?.photo) photoLink.href = storyPhotoUrl(item.photo);
+      else photoLink.removeAttribute('href');
+      fieldsStory.caption.value = item?.caption || '';
+      fieldsStory.remove.hidden = !item;
+      articleStatus.textContent = '';
+      this.onSelection();
+    };
+    const refreshArticles = () => {
+      const site = fieldsStory.site.value, existing = fieldsStory.existing.value, narrator = fieldsStory.narrator.value;
+      fieldsStory.site.replaceChildren(new Option('Historia de un objeto', ''),
+        ...orderedMarkers(story.markers).map(item => new Option(`${item.number} · ${item.name}`, item.id)));
+      fieldsStory.existing.replaceChildren(new Option('Nueva historia de objeto', ''),
+        ...story.stories.filter(item => !item.markerId).map(item => new Option(item.name, item.id)));
+      fieldsStory.narrator.replaceChildren(new Option('Elige una mascota', ''),
+        ...story.mascots.map(item => new Option(item.name, item.id)));
+      fieldsStory.site.value = story.markers.some(item => item.id === site) ? site : '';
+      fieldsStory.existing.value = story.stories.some(item => item.id === existing) ? existing : '';
+      fieldsStory.narrator.value = story.mascots.some(item => item.id === narrator) ? narrator : '';
+    };
+    fieldsStory.site.onchange = () => { fieldsStory.existing.value = ''; fillArticle(); };
+    fieldsStory.existing.onchange = fillArticle;
+    this.selectArticle = id => {
+      const item = story.stories.find(entry => entry.id === id);
+      refreshArticles();
+      fieldsStory.site.value = item?.markerId || '';
+      fieldsStory.existing.value = item && !item.markerId ? item.id : '';
+      fillArticle();
+    };
+    fieldsStory.remove.onclick = () => {
+      const item = currentArticle();
+      if (!item) return;
+      changeStory('Eliminar historia', { stories: story.stories.filter(entry => entry.id !== item.id) });
+      fillArticle();
+    };
+    article.onsubmit = async event => {
+      event.preventDefault();
+      if (saving) return;
+      const previous = currentArticle();
+      const markerId = fieldsStory.site.value;
+      const object = markerId ? null : anchor();
+      if (!markerId && !object) {
+        articleStatus.textContent = 'Selecciona primero un objeto en el mapa.';
+        return;
+      }
+      if (object && story.stories.some(item => item.id !== previous?.id && item.objectId === object.id)) {
+        articleStatus.textContent = 'Este objeto ya tiene una historia. Elígela en Historias de objetos para editarla.';
+        return;
+      }
+      const file = fieldsStory.photo.files[0];
+      const item = { id: previous?.id || crypto.randomUUID(), name: markerId ? '' : fieldsStory.title.value.trim(),
+        info: fieldsStory.info.value.trim(), mascotId: fieldsStory.narrator.value, dialogue: fieldsStory.dialogue.value.trim(),
+        caption: fieldsStory.caption.value.trim(), photo: previous?.photo };
+      if (!item.info || !item.dialogue || (!markerId && !item.name)) {
+        articleStatus.textContent = 'Completa el nombre, la historia y la explicación que correspondan.';
+        return;
+      }
+      if (markerId) item.markerId = markerId;
+      else Object.assign(item, { objectId: object.id, position: [...object.position] });
+      saving = true;
+      const inputs = [...fieldsStory].filter(field => !field.disabled);
+      inputs.forEach(field => { field.disabled = true; });
+      try {
+        if (file) {
+          if (file.size > 8 * 1024 * 1024) throw new Error('La foto debe pesar como máximo 8 MiB.');
+          item.photo = (await post('upload_story_photo', { image: file }))?.asset;
+        }
+        if (!item.photo) throw new Error('No se pudo guardar la foto.');
+        if (!story.mascots.some(entry => entry.id === item.mascotId)) throw new Error('Elige una mascota disponible.');
+        if (markerId && !story.markers.some(entry => entry.id === markerId)) throw new Error('El numeral ya no existe.');
+        if (object && !records.has(object.id)) throw new Error('El objeto ya no está en el mapa.');
+        changeStory('Guardar historia', { stories: [
+          ...story.stories.filter(entry => entry.id !== item.id && (!markerId || entry.markerId !== markerId)), item,
+        ] });
+        this.selectArticle(item.id);
+        articleStatus.textContent = 'Historia guardada en la edición.';
+      } catch (error) { articleStatus.textContent = error.message; }
+      finally {
+        saving = false;
+        inputs.forEach(field => { field.disabled = false; });
+      }
+    };
+    const createSite = document.createElement('button');
+    createSite.type = 'button';
+    createSite.textContent = 'Crear lugar numerado';
+    createSite.onclick = () => openStorySite();
+    const mascots = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = 'Gestionar mascotas';
+    mascots.append(summary);
+    panel.content.dom.append(createSite, mascots);
     const list = document.createElement('div');
     list.className = 'story-mascots';
-    panel.content.dom.append(list);
+    mascots.append(list);
     const form = document.createElement('form');
     form.className = 'model-import';
     form.innerHTML = `
@@ -35,6 +167,7 @@ export default {
       remove.hidden = !item;
     }
     this.refresh = () => {
+      refreshArticles();
       list.replaceChildren(...story.mascots.map(item => {
         const button = document.createElement('button'), img = document.createElement('img');
         button.type = 'button'; img.src = mascotUrl(item.asset); img.alt = '';
@@ -48,6 +181,7 @@ export default {
       changeStory('Eliminar mascota', {
         mascots: story.mascots.filter(item => item.id !== current),
         markers: story.markers.map(marker => marker.mascotId === current ? { ...marker, mascotId: '' } : marker),
+        stories: story.stories.map(item => item.mascotId === current ? { ...item, mascotId: '' } : item),
       });
       edit();
     };
@@ -67,13 +201,14 @@ export default {
           history: fields.history.value.trim(), asset };
         changeStory('Guardar mascota', { mascots: [...story.mascots.filter(m => m.id !== item.id), item] });
         edit(item);
-        status.textContent = 'Mascota disponible para asignar a un numeral.';
+        status.textContent = 'Mascota disponible para narrar una historia.';
       } catch (error) { status.textContent = error.message; }
       finally { button.disabled = false; }
     };
-    panel.content.dom.append(form);
+    mascots.append(form);
     edit();
     this.refresh();
+    fillArticle();
   },
   activate() { this.refresh(); },
   onStoryChange() { this.refresh(); },

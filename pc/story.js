@@ -3,6 +3,7 @@ import * as pc from 'playcanvas';
 export function storyData(raw) {
   return {
     markers: Array.isArray(raw?.markers) ? raw.markers : [],
+    stories: Array.isArray(raw?.stories) ? raw.stories : [],
     mascots: Array.isArray(raw?.mascots) ? raw.mascots : [],
   };
 }
@@ -25,8 +26,16 @@ function markerPosition(marker, records) {
   return Array.isArray(base) && base.length === 3 && base.every(Number.isFinite) ? new pc.Vec3(...base) : null;
 }
 
+export function storyPhotoUrl(asset) {
+  return imageUrl('story_photo', asset);
+}
+
 export function mascotUrl(asset) {
-  return /^[a-f0-9]{64}\.(gif|webp|png|jpg)$/.test(asset) ? '../api/world.php?mascot=' + encodeURIComponent(asset) : '';
+  return imageUrl('mascot', asset);
+}
+
+function imageUrl(kind, asset) {
+  return /^[a-f0-9]{64}\.(gif|webp|png|jpg)$/.test(asset) ? '../api/world.php?' + kind + '=' + encodeURIComponent(asset) : '';
 }
 
 export function mountMarkers(app, camera, canvas, story, records, onClick) {
@@ -36,13 +45,19 @@ export function mountMarkers(app, camera, canvas, story, records, onClick) {
   const buttons = new Map();
   function refresh() {
     const parent = layer.getBoundingClientRect();
-    for (const marker of story.markers) {
-      let button = buttons.get(marker.id);
+    const markers = [...story.markers, ...story.stories.filter(item => !item.markerId && records.has(item.objectId))];
+    const ids = new Set();
+    for (const marker of markers) {
+      const isStory = !Object.hasOwn(marker, 'number');
+      const key = `${isStory ? 'story' : 'place'}:${marker.id}`;
+      ids.add(key);
+      let button = buttons.get(key);
       if (!button) {
         button = document.createElement('button');
         button.type = 'button';
         button.innerHTML = '<span class="marker-number"></span><span class="marker-title"></span>';
-        buttons.set(marker.id, button);
+        button.classList.toggle('story-marker', isStory);
+        buttons.set(key, button);
         layer.append(button);
       }
       const position = markerPosition(marker, records);
@@ -52,12 +67,11 @@ export function mountMarkers(app, camera, canvas, story, records, onClick) {
       button.style.transform = `translate(${screen.x}px,${screen.y}px) translate(-50%,-100%)`;
       button.style.setProperty('--marker-size', `${Math.min(75, Math.max(18, Number(marker.size) || 32))}px`);
       button.style.opacity = String(Number.isFinite(marker.opacity) ? Math.max(0.15, Math.min(1, marker.opacity)) : 1);
-      button.querySelector('.marker-number').textContent = marker.number;
-      button.querySelector('.marker-title').textContent = marker.name;
-      button.setAttribute('aria-label', `${marker.number}. ${marker.name}`);
-      button.onclick = () => onClick(marker, position);
+      button.querySelector('.marker-number').textContent = isStory ? '' : marker.number;
+      button.querySelector('.marker-title').textContent = isStory ? `Conoce más · ${marker.name}` : marker.name;
+      button.setAttribute('aria-label', isStory ? `Conoce más sobre ${marker.name}` : `${marker.number}. ${marker.name}`);
+      button.onclick = () => onClick(marker, position, isStory);
     }
-    const ids = new Set(story.markers.map(marker => marker.id));
     for (const [id, button] of buttons) if (!ids.has(id)) { button.remove(); buttons.delete(id); }
   }
   app.on('prerender', refresh);
@@ -67,30 +81,47 @@ export function mountMarkers(app, camera, canvas, story, records, onClick) {
 export function mountStoryVisitor(app, camera, canvas, controls, story, records, dirty) {
   const dialog = document.createElement('dialog');
   dialog.className = 'story-dialog';
-  dialog.innerHTML = '<form method="dialog"><button aria-label="Cerrar historia">×</button></form><strong>¿Sabías que?</strong><h2></h2><figure hidden><img alt=""><figcaption></figcaption></figure><p></p><p class="mascot-history"></p>';
+  dialog.innerHTML = '<form method="dialog"><button aria-label="Cerrar historia">×</button></form><strong>¿Sabías que?</strong><h2></h2><figure class="story-photo-figure" hidden><img class="story-photo" alt=""><figcaption></figcaption></figure><figure class="mascot-picture" hidden><img alt=""><figcaption></figcaption></figure><p></p><blockquote class="mascot-history" hidden></blockquote>';
+  const heading = dialog.querySelector('h2');
+  heading.id = 'story-dialog-title';
+  dialog.setAttribute('aria-labelledby', heading.id);
+  const photo = dialog.querySelector('.story-photo');
+  const photoFigure = photo.closest('figure');
+  photo.onerror = () => { photoFigure.hidden = true; };
   document.body.append(dialog);
   let frame, timer;
   dialog.addEventListener('close', () => {
     cancelAnimationFrame(frame);
     clearTimeout(timer);
-    dialog.querySelector('img').removeAttribute('src');
+    for (const image of dialog.querySelectorAll('img')) image.removeAttribute('src');
   });
-  function visit(marker, position) {
+  function visit(marker, position, isStory = false) {
+    const article = isStory ? marker : story.stories.find(item => item.markerId === marker.id);
+    const url = storyPhotoUrl(article?.photo);
+    photoFigure.hidden = !url;
+    photoFigure.querySelector('figcaption').textContent = article?.caption || '';
+    photo.alt = `Foto de ${marker.name}`;
+    if (url) photo.src = url;
+    else photo.removeAttribute('src');
     cancelAnimationFrame(frame);
     clearTimeout(timer);
-    const mascot = story.mascots.find(item => item.id === marker.mascotId);
-    const picture = dialog.querySelector('figure');
+    const mascot = story.mascots.find(item => item.id === (article ? article.mascotId : marker.mascotId));
+    const picture = dialog.querySelector('.mascot-picture');
     picture.hidden = !mascot;
     if (mascot) {
       picture.querySelector('img').src = mascotUrl(mascot.asset);
       picture.querySelector('img').alt = mascot.name;
       picture.querySelector('figcaption').textContent = mascot.name;
     }
-    dialog.querySelector('h2').textContent = marker.name;
-    dialog.querySelector('p').textContent = marker.info;
-    dialog.querySelector('.mascot-history').textContent = mascot?.history || '';
+    heading.textContent = marker.name;
+    dialog.querySelector('p').textContent = article?.info || marker.info || '';
+    const narration = dialog.querySelector('.mascot-history');
+    narration.textContent = article?.dialogue || mascot?.history || '';
+    narration.hidden = !narration.textContent;
+    picture.append(narration);
+    if (!mascot) picture.after(narration);
     const start = camera.getPosition().clone(), direction = start.clone().sub(position).normalize();
-    index.querySelectorAll("button").forEach(button => button.setAttribute("aria-current", String(button.dataset.id === marker.id)));
+    index.querySelectorAll("button").forEach(button => button.setAttribute("aria-current", String(!isStory && button.dataset.id === marker.id)));
     const finish = position.clone().add(direction.mulScalar(11));
     finish.y = Math.max(finish.y, position.y + 4);
     const previousTarget = start.clone().add(camera.forward.clone().mulScalar(start.distance(position)));

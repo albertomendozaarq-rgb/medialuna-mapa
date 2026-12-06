@@ -61,7 +61,11 @@ export default {
     };
     fields.existing.onchange = () => { pending = null; choose(fields.existing.value); };
     fields.remove.onclick = () => {
-      changeStory('Eliminar numeral', { markers: story.markers.filter(m => m.id !== fields.existing.value) });
+      const id = fields.existing.value;
+      changeStory('Eliminar numeral', {
+        markers: story.markers.filter(m => m.id !== id),
+        stories: story.stories.filter(item => item.markerId !== id),
+      });
       this.refresh();
     };
     form.onsubmit = event => {

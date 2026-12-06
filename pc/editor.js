@@ -505,13 +505,15 @@ function moveRailRow(row, direction, control) {
   try { localStorage.setItem(railOrderKey, JSON.stringify(railOrder)); } catch {}
 }
 let sidebar = null;
+let modelManagementPanel = null;
 function setSidebar(panel) {
   sidebar = panel;
   library.hidden = panel !== library;
   flyouts.hidden = !panel || panel === library;
   for (const node of flyouts.children) node.hidden = node !== panel;
-  for (const { dom, panel: target, category } of railButtons.values()) {
-    dom.setAttribute('aria-expanded', String(target === panel && (target !== library || category === catalogCategory)));
+  for (const { dom, panel: target } of railButtons.values()) {
+    const expanded = target === panel || (target === library && panel && panel === modelManagementPanel);
+    dom.setAttribute('aria-expanded', String(Boolean(expanded)));
   }
   if (panel === library) revealSelectedInCatalog();
 }
@@ -527,7 +529,7 @@ function addButton(label, action, title = label, key, parent = toolbar, icon) {
   parent.append(button.dom);
   return button;
 }
-function railButton(label, icon, panel, action = () => toggleSidebar(panel), category) {
+function railButton(label, icon, panel, action = () => toggleSidebar(panel), id = `tool:${label}`) {
   const element = document.createElement('button');
   element.className = 'rail-button';
   element.type = 'button';
@@ -537,7 +539,6 @@ function railButton(label, icon, panel, action = () => toggleSidebar(panel), cat
   symbol.textContent = icon;
   element.append(symbol, document.createTextNode(label));
   element.addEventListener('click', action);
-  const id = category === undefined ? `tool:${label}` : `catalog:${category}`;
   const row = document.createElement('div');
   row.className = 'rail-row';
   row.dataset.railId = id;
@@ -553,7 +554,7 @@ function railButton(label, icon, panel, action = () => toggleSidebar(panel), cat
     row.append(control);
   }
   left.append(row);
-  const button = { dom: element, class: element.classList, panel, category };
+  const button = { dom: element, class: element.classList, panel };
   if (!panel.id) panel.id = `herramienta-${railButtons.size + 1}`;
   button.dom.setAttribute('aria-controls', panel.id);
   button.dom.setAttribute('aria-expanded', 'false');
@@ -652,9 +653,14 @@ const editButtons = commandPanel('Edición', '↶');
 addButton('Deshacer', () => history.undo(), 'Deshacer', '⌘Z', editButtons);
 addButton('Rehacer', () => history.redo(), 'Rehacer', '⌘⇧Z', editButtons);
 addButton('Duplicar', duplicateSelected, 'Duplicar la selección', '⌘D', editButtons);
+const insertModels = railButton('Insertar modelos', '▦', library, () => {
+  const wasOpen = sidebar === library || sidebar === modelManagementPanel && modelManagementPanel !== null;
+  if (activeTool) setTool('select');
+  setSidebar(wasOpen ? null : library);
+}, 'catalog:');
 $('#close-library').addEventListener('click', () => {
   setSidebar(null);
-  railButtons.get(`catalog:${catalogCategory}`)?.dom.focus();
+  insertModels.dom.focus();
 });
 const climate = document.createElement('fieldset');
 climate.id = 'climate';
@@ -723,6 +729,10 @@ const catPanel = new Container();
 library.append(catPanel.dom);
 const catalogOptions = new Container({ class: 'catalog-options' });
 catPanel.append(catalogOptions);
+const categoryPicker = document.createElement('select');
+categoryPicker.setAttribute('aria-label', 'Categoría de modelos');
+categoryPicker.onchange = () => openCatalog(categoryPicker.value);
+catalogOptions.dom.append(categoryPicker);
 const filter = new TextInput({ placeholder: 'Buscar modelo…' });
 catalogOptions.append(filter);
 filter.dom.querySelector('input').setAttribute('aria-label', 'Buscar modelo');
@@ -764,13 +774,8 @@ const groupOf = category => Object.hasOwn(catalogGroups, category) ? catalogGrou
   [category.charAt(0).toLocaleUpperCase('es') + category.slice(1), '▦'];
 const libraryTitle = $('#library-title');
 let catalogCategory = '';
-function openCatalog(category, toggle = false) {
-  const alreadyOpen = sidebar === library && catalogCategory === category;
+function openCatalog(category) {
   if (activeTool) setTool('select');
-  if (alreadyOpen && toggle) {
-    setSidebar(null);
-    return;
-  }
   if (catalogCategory !== category) {
     catalogCategory = category;
     filter.value = '';
@@ -779,17 +784,15 @@ function openCatalog(category, toggle = false) {
   setSidebar(library);
   catList.dom.scrollLeft = 0;
 }
-function addCatalogCategories(entries) {
+function updateCatalogCategories(entries) {
   const categories = [...new Set([...entries.values()].map(categoryOf))]
     .sort((a, b) => groupOf(a)[0].localeCompare(groupOf(b)[0], 'es'));
-  let added = false;
-  for (const category of ['', ...categories]) {
-    if (railButtons.has(`catalog:${category}`)) continue;
-    const [label, icon] = category ? groupOf(category) : ['Biblioteca', '▦'];
-    railButton(label, icon, library, () => openCatalog(category, true), category);
-    added = true;
-  }
-  if (added) arrangeRail();
+  if (!categories.includes(catalogCategory)) catalogCategory = '';
+  categoryPicker.replaceChildren(new Option('Todas las categorías', ''), ...categories.map(category => {
+    const [label, icon] = groupOf(category);
+    return new Option(`${icon} ${label}`, category);
+  }));
+  categoryPicker.value = catalogCategory;
 }
 const favoriteKey = 'ml-catalog-favorites';
 const favorites = new Set();
@@ -889,8 +892,8 @@ function renderCatalog() {
   for (const type of selected) if (!entries.has(type)) entries.set(type, { missing: true });
   const visibleEntries = new Map([...entries].filter(([type, entry]) =>
     selected.has(type) || (!entry.missing && !entry.hidden)));
-  addCatalogCategories(visibleEntries);
-  libraryTitle.textContent = catalogCategory ? groupOf(catalogCategory)[0] : 'Biblioteca de objetos';
+  updateCatalogCategories(visibleEntries);
+  libraryTitle.textContent = catalogCategory ? groupOf(catalogCategory)[0] : 'Insertar modelos';
   const catalogEntries = [...visibleEntries].filter(([, entry]) =>
     !catalogCategory || categoryOf(entry) === catalogCategory)
     .sort(([a, left], [b, right]) => Number(selected.has(b)) - Number(selected.has(a)) ||
@@ -1076,7 +1079,7 @@ const ctx = {
   onSave: fn => saveHooks.push(fn), hasPending: fn => pendingChecks.push(fn),
   post: (action, extra) => post(action, extra), flash: m => flash(m),
 };
-const toolIcons = { espacios: '≡', animacion: '▶', modelos: '⊕', suelos: '◩', iluminacion: '☼', numerales: '№', storytelling: '★', materiales: '◈' };
+const toolIcons = { espacios: '≡', animacion: '▶', suelos: '◩', iluminacion: '☼', numerales: '№', storytelling: '★', materiales: '◈' };
 for (const file of TOOL_FILES) {
   try {
     const def = (await import(`./tools/${file.replace('./', '')}?v=20261206-6`)).default;
@@ -1084,7 +1087,16 @@ for (const file of TOOL_FILES) {
     t.box = new Panel({ headerText: def.name, collapsible: false });
     t.panel?.call(t, { ...ctx, panel: t.box });
     flyouts.append(t.box.dom);
-    toolButtons[t.id] = railButton(def.name, toolIcons[t.id] || '◇', t.box.dom, () => {
+    if (t.id === 'modelos') {
+      modelManagementPanel = t.box.dom;
+      modelManagementPanel.id = 'model-management';
+      insertModels.dom.setAttribute('aria-controls', 'library model-management');
+      addButton('Cargar o reemplazar', () => setTool('modelos'), 'Cargar o reemplazar modelos', null, catalogOptions.dom);
+      addButton('Volver a insertar modelos', () => {
+        openCatalog(catalogCategory);
+        insertModels.dom.focus();
+      }, 'Volver a la biblioteca de modelos', null, t.box.content.dom);
+    } else toolButtons[t.id] = railButton(def.name, toolIcons[t.id] || '◇', t.box.dom, () => {
       if (activeTool === t) setTool('select');
       else setTool(t.id);
     });

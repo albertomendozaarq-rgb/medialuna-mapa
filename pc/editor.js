@@ -16,7 +16,7 @@ import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
 import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261206-6';
 import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20261206-6';
-import { mountMarkers, storyData } from './story.js?v=20261206-5';
+import { mountMarkers, storyData } from './story.js?v=20261206-6';
 import { MAX_WIND } from './wind.js';
 import { inspectGLB } from '../module-format.js';
 import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';

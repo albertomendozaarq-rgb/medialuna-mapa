@@ -38,6 +38,9 @@ function imageUrl(kind, asset) {
   return /^[a-f0-9]{64}\.(gif|webp|png|jpg)$/.test(asset) ? '../api/world.php?' + kind + '=' + encodeURIComponent(asset) : '';
 }
 
+const storyFadeStart = 35;
+const storyFadeEnd = 90;
+
 export function mountMarkers(app, camera, canvas, story, records, onClick) {
   const layer = document.createElement('div');
   layer.className = 'map-markers';
@@ -45,6 +48,7 @@ export function mountMarkers(app, camera, canvas, story, records, onClick) {
   const buttons = new Map();
   function refresh() {
     const parent = layer.getBoundingClientRect();
+    const cameraPosition = camera.getPosition();
     const markers = [...story.markers, ...story.stories.filter(item => !item.markerId && records.has(item.objectId))];
     const ids = new Set();
     for (const marker of markers) {
@@ -62,14 +66,22 @@ export function mountMarkers(app, camera, canvas, story, records, onClick) {
       }
       const position = markerPosition(marker, records);
       if (!position) { button.hidden = true; continue; }
+      let visibility = 1;
+      if (isStory) {
+        const distance = cameraPosition.distance(position);
+        const progress = Math.max(0, Math.min(1, (distance - storyFadeStart) / (storyFadeEnd - storyFadeStart)));
+        visibility = 1 - progress * progress * (3 - 2 * progress);
+      }
+      if (visibility === 0) { button.hidden = true; continue; }
       const screen = camera.camera.worldToScreen(position);
       button.hidden = screen.z <= 0 || screen.x < 0 || screen.y < 0 || screen.x > parent.width || screen.y > parent.height;
       button.style.transform = `translate(${screen.x}px,${screen.y}px) translate(-50%,-100%)`;
       button.style.setProperty('--marker-size', `${Math.min(75, Math.max(18, Number(marker.size) || 32))}px`);
-      button.style.opacity = String(Number.isFinite(marker.opacity) ? Math.max(0.15, Math.min(1, marker.opacity)) : 1);
+      const opacity = Number.isFinite(marker.opacity) ? Math.max(0.15, Math.min(1, marker.opacity)) : 1;
+      button.style.opacity = String(opacity * visibility);
       button.querySelector('.marker-number').textContent = isStory ? '' : marker.number;
-      button.querySelector('.marker-title').textContent = isStory ? `Conoce más · ${marker.name}` : marker.name;
-      button.setAttribute('aria-label', isStory ? `Conoce más sobre ${marker.name}` : `${marker.number}. ${marker.name}`);
+      button.querySelector('.marker-title').textContent = isStory ? `${marker.name} · Conoce más` : marker.name;
+      button.setAttribute('aria-label', isStory ? `${marker.name} · Conoce más` : `${marker.number}. ${marker.name}`);
       button.onclick = () => onClick(marker, position, isStory);
     }
     for (const [id, button] of buttons) if (!ids.has(id)) { button.remove(); buttons.delete(id); }

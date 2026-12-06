@@ -15,6 +15,10 @@ export async function loadCatalog(worldBase) {
     if (fixtures.ok) Object.assign(catalog.procedural, await fixtures.json());
   } catch (error) { console.warn('Catálogo de luminarias:', error); }
   try {
+    const rural = await fetch('./ranch-buildings/catalog.json');
+    if (rural.ok) Object.assign(catalog.procedural, await rural.json());
+  } catch (error) { console.warn('Catálogo de arquitectura rural:', error); }
+  try {
     const remote = await fetch('../api/save.php?modules=1', { cache: 'no-store' });
     if (!remote.ok) return catalog;
     const manifest = await remote.json();

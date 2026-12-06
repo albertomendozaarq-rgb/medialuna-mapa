@@ -1,0 +1,62 @@
+{
+  "casaAdobe": {
+    "name": "Casa de adobe con teja",
+    "category": "buildings",
+    "layer": "edificios-contexto",
+    "folder": "Arquitectura rural",
+    "heightM": 4.35,
+    "file": "../../pc/ranch-buildings/casaAdobe.glb",
+    "variants": [
+      {
+        "node": "variant-0"
+      }
+    ],
+    "bytes": 20604,
+    "sha256": "cacebd525c57c0f92a399d7a9249fb662a2df104d6989836f7ed7b12d92821d0"
+  },
+  "casaEncalada": {
+    "name": "Casa encalada con patio",
+    "category": "buildings",
+    "layer": "edificios-contexto",
+    "folder": "Arquitectura rural",
+    "heightM": 3.2,
+    "file": "../../pc/ranch-buildings/casaEncalada.glb",
+    "variants": [
+      {
+        "node": "variant-0"
+      }
+    ],
+    "bytes": 29768,
+    "sha256": "2a95d7a1370e0aa6afc1330d378acf2fa4afec46f5182c7b2408b52d23cb7921"
+  },
+  "casaGaleria": {
+    "name": "Casa de rancho con galería",
+    "category": "buildings",
+    "layer": "edificios-contexto",
+    "folder": "Arquitectura rural",
+    "heightM": 4.75,
+    "file": "../../pc/ranch-buildings/casaGaleria.glb",
+    "variants": [
+      {
+        "node": "variant-0"
+      }
+    ],
+    "bytes": 25988,
+    "sha256": "a65f6a37fc8eeb260422dab94b46c563a5fb11fbe46a03d9e8e489613b219be5"
+  },
+  "tallerRural": {
+    "name": "Taller rural de lámina",
+    "category": "buildings",
+    "layer": "edificios-contexto",
+    "folder": "Arquitectura rural",
+    "heightM": 4.7,
+    "file": "../../pc/ranch-buildings/tallerRural.glb",
+    "variants": [
+      {
+        "node": "variant-0"
+      }
+    ],
+    "bytes": 7816,
+    "sha256": "ad537253a6ed6f0051e74a755036f7c36709f34c0dd709498df777e9a087b0f8"
+  }
+}

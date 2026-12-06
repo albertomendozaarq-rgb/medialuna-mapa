@@ -4,7 +4,7 @@ export default {
   id: 'modelos',
   name: 'Modelos y reemplazos',
   help: 'Importa GLB o reemplaza todas las instancias de un modelo.',
-  panel({ panel, records, catalog, selection, importModel, replaceModels }) {
+  panel({ panel, records, catalog, selection, importModel, replaceModels, placeRuralContext }) {
     const form = document.createElement('form');
     form.className = 'model-import';
     form.innerHTML = `
@@ -112,7 +112,23 @@ export default {
         submit.disabled = false;
       }
     });
-    panel.content.dom.append(form);
+    const context = document.createElement('div');
+    context.className = 'model-import';
+    const insert = document.createElement('button'), feedback = document.createElement('p');
+    insert.type = 'button';
+    insert.textContent = 'Colocar edificios del sector oeste';
+    feedback.setAttribute('role', 'status');
+    insert.onclick = async () => {
+      insert.disabled = true;
+      try {
+        const count = await placeRuralContext();
+        feedback.textContent = count ? `${count} edificios de contexto colocados. Puedes deshacer la operación.` :
+          'La propuesta ya está colocada o los lotes de referencia cambiaron.';
+      } catch (error) { feedback.textContent = error.message; }
+      finally { insert.disabled = false; }
+    };
+    context.append(insert, feedback);
+    panel.content.dom.append(context, form);
     update();
   },
   activate() { this.refreshModels(); },

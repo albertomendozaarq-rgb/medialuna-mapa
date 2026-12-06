@@ -213,3 +213,11 @@ existente, selecciónalo en **Numerar lugares** y usa **Elegir posición en
 el mapa**. El **Organizador de espacios** permite subir o bajar lugares;
 al reordenarlos se renumeran y la operación se puede deshacer. El índice
 inferior del cliente lleva a la ubicación publicada de cada lugar.
+
+En **Modelos y reemplazos → Colocar edificios del sector oeste** se carga
+una propuesta esquemática de vivienda rural, acotada al recorte de referencia.
+La herramienta coteja las huellas con la máscara de lotes y evita ocupar
+el espacio de los objetos ya colocados. Toda la propuesta entra en la capa
+**Edificios de contexto** y se puede deshacer en un paso. **Ver edificios**
+y **Ocultar edificios** alternan solo esa capa. El botón aparece en la vista
+cliente al publicar un borrador que incluya edificios de contexto.

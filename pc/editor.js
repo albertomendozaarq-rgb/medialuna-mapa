@@ -14,14 +14,15 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261206-5';
-import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261206-6';
+import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20261206-6';
 import { mountMarkers, storyData } from './story.js?v=20261206-4';
 import { MAX_WIND } from './wind.js';
 import { inspectGLB } from '../module-format.js';
+import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';
 import { mountRain } from './rain.js?v=20261206-3';
 import { createLighting } from './lighting.js?v=20261204-5';
-import TOOL_FILES from './tools/index.js?v=20261206-5';
+import TOOL_FILES from './tools/index.js?v=20261206-6';
 
 const WORLD = '../world/medialuna/';
 const API = '../api/world.php';
@@ -453,7 +454,8 @@ async function placeAt(hit) {
   history.add({ name: placed.length === 1 ? 'Colocar objeto' : 'Colocar fila', undo: doRemove, redo: doAdd });
 }
 function layerOfType(type) {
-  if (catalog.modules[type]?.layer) return catalog.modules[type].layer;
+  const preferred = (catalog.procedural[type] || catalog.modules[type])?.layer;
+  if (preferred) return preferred;
   for (const o of records.values()) if (o.type === type) return o.layer;
   const entry = catalog.procedural[type] || catalog.modules[type];
   const cat = entry?.category;
@@ -873,16 +875,25 @@ flyouts.append(layerPanel.dom);
 railButton('Capas', '▱', layerPanel.dom);
 const layerCounts = () => { const c = Object.create(null); for (const o of records.values()) c[o.layer] = (c[o.layer] || 0) + 1; return c; };
 const layerControls = new Map();
+let contextInput;
+const contextToggle = createContextToggle(() => W.isLayerVisible(RURAL_CONTEXT_LAYER),
+  visible => { if (contextInput) contextInput.value = visible; });
+toolbar.append(contextToggle.button);
+
 function refreshLayers() {
   const counts = layerCounts();
+  contextToggle.button.hidden = !counts[RURAL_CONTEXT_LAYER];
+  contextToggle.refresh();
   for (const [layer, count] of Object.entries(counts).sort((a, b) => b[1] - a[1])) {
     let group = layerControls.get(layer);
     if (!group) {
       const input = new BooleanInput({ value: !hiddenLayers.has(layer) });
+      if (layer === RURAL_CONTEXT_LAYER) contextInput = input;
       input.on('change', visible => {
         if (visible) hiddenLayers.delete(layer);
         else hiddenLayers.add(layer);
         W.setLayerVisible(layer, visible);
+        if (layer === RURAL_CONTEXT_LAYER) contextToggle.refresh();
         if (!visible) setSelection([...selection.keys()].filter(id => records.get(id)?.layer !== layer));
         dirty();
       });
@@ -890,15 +901,48 @@ function refreshLayers() {
       layerControls.set(layer, group);
       layerPanel.append(group);
     }
-    group.text = `${layer} (${count})`;
+    group.text = `${layer === RURAL_CONTEXT_LAYER ? 'Edificios de contexto' : layer} (${count})`;
   }
   for (const [layer, group] of layerControls) {
     if (counts[layer]) continue;
     group.destroy();
+    if (layer === RURAL_CONTEXT_LAYER) contextInput = null;
     layerControls.delete(layer);
   }
 }
 refreshLayers();
+
+async function placeRuralContext() {
+  const response = await fetch('./ranch-buildings/layout.json');
+  if (!response.ok) throw new Error('No se pudo cargar la propuesta de edificios.');
+  const sites = await response.json();
+  await Promise.all([...new Set(sites.map(site => site.type))].map(type => W.loadType(type)));
+  const occupied = [...records.values()];
+  const placed = [];
+  for (const site of sites) {
+    const { id, type, x, z, yaw } = site;
+    if (records.has(id) || occupied.some(o => Math.hypot(o.position[0]-x,o.position[2]-z)<7)) continue;
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    const lot = [-6.5, -3.25, 0, 3.25, 6.5].every(u => [-5.5, -2.75, 0, 2.75, 5.5].every(v =>
+      W.terrainLayer.surfaceAt(x+c*u+s*v, z-s*u+c*v) === 1));
+    if (!lot) continue;
+    const legacyId = nextLegacyId++;
+    placed.push({ id, legacyId, type, layer: RURAL_CONTEXT_LAYER, category:'buildings',
+      position:[x,heightAt(x,z),z], rotation:{euler:[0,yaw,0],quaternion:eulerToQuat([0,yaw,0])},
+      scale:[1,1,1], procedural:{seed:legacyId,variant:0}, title:'', label:'', annotation:null, light:null });
+  }
+  if (!placed.length) return 0;
+  const ids = new Set(placed.map(o => o.id));
+  const add = () => { W.changeRecords(structuredClone(placed), true); after0(); };
+  const remove = () => {
+    setSelection([...selection.keys()].filter(id => !ids.has(id)));
+    W.changeRecords(placed, false);
+    after0();
+  };
+  add();
+  history.add({ name:'Colocar edificios de contexto', undo:remove, redo:add });
+  return placed.length;
+}
 
 // Herramientas personalizadas: cada archivo de pc/tools/ (ver index.js).
 function changeStory(name, patch) {
@@ -916,7 +960,7 @@ const saveHooks = [], pendingChecks = [];
 const ctx = {
   app, pc, W, records, heightAt, camera, controls, lighting, terrain: W.terrainLayer, catalog, story, changeStory,
   ui: { Panel, Button, Label, LabelGroup, NumericInput, SelectInput, BooleanInput, TextInput, Container, VectorInput },
-  dirty, history, selection, setSelection, startPlacing, setField, importModel, replaceModels,
+  dirty, history, selection, setSelection, startPlacing, setField, importModel, replaceModels, placeRuralContext,
   openStorySite: id => {
     if (!id) setSelection([]);
     setTool('numerales');
@@ -930,7 +974,7 @@ const ctx = {
 const toolIcons = { espacios: '≡', animacion: '▶', modelos: '⊕', suelos: '◩', iluminacion: '☼', numerales: '№', storytelling: '★', materiales: '◈' };
 for (const file of TOOL_FILES) {
   try {
-    const def = (await import(`./tools/${file.replace('./', '')}?v=20261206-5`)).default;
+    const def = (await import(`./tools/${file.replace('./', '')}?v=20261206-6`)).default;
     const t = Object.assign(Object.create(def), def);
     t.box = new Panel({ headerText: def.name, collapsible: false });
     t.panel?.call(t, { ...ctx, panel: t.box });

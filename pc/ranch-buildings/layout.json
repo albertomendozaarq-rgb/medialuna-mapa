@@ -1,0 +1,191 @@
+[
+ {
+  "id": "contexto-rural-1",
+  "type": "casaGaleria",
+  "x": -349,
+  "z": 69,
+  "yaw": 2.583
+ },
+ {
+  "id": "contexto-rural-2",
+  "type": "casaEncalada",
+  "x": -349,
+  "z": 95,
+  "yaw": 1.1526
+ },
+ {
+  "id": "contexto-rural-3",
+  "type": "casaEncalada",
+  "x": -307,
+  "z": 95,
+  "yaw": -1.5708
+ },
+ {
+  "id": "contexto-rural-4",
+  "type": "casaAdobe",
+  "x": -287,
+  "z": 108,
+  "yaw": 2.6012
+ },
+ {
+  "id": "contexto-rural-5",
+  "type": "tallerRural",
+  "x": -307,
+  "z": 121,
+  "yaw": -1.6952
+ },
+ {
+  "id": "contexto-rural-6",
+  "type": "tallerRural",
+  "x": -357,
+  "z": 134,
+  "yaw": 1.1659
+ },
+ {
+  "id": "contexto-rural-7",
+  "type": "casaAdobe",
+  "x": -315,
+  "z": 134,
+  "yaw": -2.1112
+ },
+ {
+  "id": "contexto-rural-8",
+  "type": "casaEncalada",
+  "x": -259,
+  "z": 134,
+  "yaw": 2.7928
+ },
+ {
+  "id": "contexto-rural-9",
+  "type": "casaGaleria",
+  "x": -307,
+  "z": 147,
+  "yaw": -0.2915
+ },
+ {
+  "id": "contexto-rural-10",
+  "type": "casaEncalada",
+  "x": -279,
+  "z": 147,
+  "yaw": 0
+ },
+ {
+  "id": "contexto-rural-11",
+  "type": "casaAdobe",
+  "x": -251,
+  "z": 147,
+  "yaw": -0.1651
+ },
+ {
+  "id": "contexto-rural-12",
+  "type": "casaGaleria",
+  "x": -223,
+  "z": 147,
+  "yaw": 0.3218
+ },
+ {
+  "id": "contexto-rural-13",
+  "type": "casaGaleria",
+  "x": -181,
+  "z": 147,
+  "yaw": 2.8501
+ },
+ {
+  "id": "contexto-rural-14",
+  "type": "casaEncalada",
+  "x": -153,
+  "z": 147,
+  "yaw": 0.1419
+ },
+ {
+  "id": "contexto-rural-15",
+  "type": "casaGaleria",
+  "x": -125,
+  "z": 173,
+  "yaw": -2.6012
+ },
+ {
+  "id": "contexto-rural-16",
+  "type": "tallerRural",
+  "x": -97,
+  "z": 173,
+  "yaw": 2.6779
+ },
+ {
+  "id": "contexto-rural-17",
+  "type": "casaEncalada",
+  "x": -105,
+  "z": 186,
+  "yaw": 0.5586
+ },
+ {
+  "id": "contexto-rural-18",
+  "type": "casaEncalada",
+  "x": -335,
+  "z": 199,
+  "yaw": -1.7359
+ },
+ {
+  "id": "contexto-rural-19",
+  "type": "casaAdobe",
+  "x": -307,
+  "z": 199,
+  "yaw": 3.1416
+ },
+ {
+  "id": "contexto-rural-20",
+  "type": "tallerRural",
+  "x": -265,
+  "z": 199,
+  "yaw": 3.1416
+ },
+ {
+  "id": "contexto-rural-21",
+  "type": "tallerRural",
+  "x": -315,
+  "z": 212,
+  "yaw": 0
+ },
+ {
+  "id": "contexto-rural-22",
+  "type": "casaAdobe",
+  "x": -27,
+  "z": 225,
+  "yaw": 2.4669
+ },
+ {
+  "id": "contexto-rural-23",
+  "type": "casaGaleria",
+  "x": -7,
+  "z": 238,
+  "yaw": 2.4981
+ },
+ {
+  "id": "contexto-rural-24",
+  "type": "casaAdobe",
+  "x": -287,
+  "z": 264,
+  "yaw": -1.0517
+ },
+ {
+  "id": "contexto-rural-25",
+  "type": "tallerRural",
+  "x": -245,
+  "z": 264,
+  "yaw": 2.1588
+ },
+ {
+  "id": "contexto-rural-26",
+  "type": "casaGaleria",
+  "x": -329,
+  "z": 290,
+  "yaw": 1.989
+ },
+ {
+  "id": "contexto-rural-27",
+  "type": "casaGaleria",
+  "x": -245,
+  "z": 290,
+  "yaw": 1.9974
+ }
+]

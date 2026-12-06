@@ -203,5 +203,18 @@ export async function createTerrain(app, { worldBase, heightmap, masksUrls = nul
     return out;
   }
 
-  return { entity, heightAt, soils: soilsInfo.soils, paint, snapshot, restore, region, setBrush, serialize, masks, worldBase };
+  function surfaceAt(x, z) {
+    if (x < x0 || x > x1 || z < z0 || z > z1) return -1;
+    const px = Math.min(RES - 1, Math.floor((x - x0) / W * RES));
+    const pz = Math.min(RES - 1, Math.floor((z - z0) / D * RES));
+    const offset = (pz * RES + px) * 4;
+    let best = 0, weight = 0;
+    CH.forEach(({ mask, c }, index) => {
+      const value = masks[mask][offset + c];
+      if (value > weight) { best = index; weight = value; }
+    });
+    return best;
+  }
+
+  return { entity, heightAt, surfaceAt, soils: soilsInfo.soils, paint, snapshot, restore, region, setBrush, serialize, masks, worldBase };
 }

@@ -12,8 +12,8 @@ import { createRoutePlayer, motionKind } from './motion-route.js?v=20261206-5';
 import { createWind, windPart } from './wind.js';
 import { applySurfaces } from './surfaces.js';
 import * as pc from 'playcanvas';
-import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js';
-import { createTerrain } from './terrain-layer.js?v=20261203-4';
+import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261206-6';
+import { createTerrain } from './terrain-layer.js?v=20261206-6';
 
 export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';
 

@@ -14,7 +14,8 @@
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261206-5';
+import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261206-6';
+import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';
 import { mountRain } from './rain.js?v=20261206-3';
 import { createLighting } from './lighting.js?v=20261204-5';
 
@@ -88,6 +89,13 @@ $('#loading').textContent = `Cargando ${objects.length} elementos…`;
 const W = await createWorld(app, { worldBase: WORLD, objects, masksUrls, animateRoutes: true, windSettings: meta?.environment?.wind || meta?.wind, requestWindFrame: () => dirty(1), modbase: params.get('modbase'),
   onProgress: f => { $('#loading').textContent = `Cargando ${objects.length} elementos… ${Math.round(f * 100)} %`; } });
 const { heightAt, env } = W;
+if (objects.some(o => o.layer === RURAL_CONTEXT_LAYER)) {
+  const toggle = createContextToggle(() => W.isLayerVisible(RURAL_CONTEXT_LAYER), visible => {
+    W.setLayerVisible(RURAL_CONTEXT_LAYER, visible);
+    dirty(2);
+  });
+  document.querySelector('header').append(toggle.button);
+}
 mountRain(canvas, (meta?.environment || env.environment)?.rain, () => W.wind.speed);
 // Sol según la hora publicada (o la hora real del rancho) y lámparas.
 // ?hora=21 fuerza una hora para revisar la noche.

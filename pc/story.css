@@ -1,5 +1,19 @@
 .map-markers{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.map-markers button{position:absolute;top:0;left:0;pointer-events:auto;cursor:pointer;width:var(--marker-size);height:var(--marker-size);border-radius:50%;border:2px solid #fff2bf;background:var(--marker-color);color:#fff;text-shadow:0 1px 3px #000;font:bold calc(var(--marker-size) * .4) system-ui;padding:0;box-shadow:0 2px 8px #0009}
+.map-markers button{position:absolute;top:0;left:0;pointer-events:auto;cursor:pointer;display:flex;flex-direction:column;align-items:center;border:0;background:none;color:#fff;text-shadow:0 1px 3px #102018,0 0 3px #102018;padding:3px 6px 0}
+.map-markers button[hidden]{display:none}
+.map-markers button::after{content:"";width:1px;height:var(--marker-size);background:white;box-shadow:0 0 2px #142119;margin-top:3px}
+.marker-number{font:700 13px system-ui}
+.marker-title{writing-mode:vertical-rl;transform:rotate(180deg);max-height:125px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 11px system-ui}
+.story-index{position:fixed;z-index:3;bottom:0;left:0;right:0;display:flex;gap:6px;overflow-x:auto;padding:7px 10px;background:#17221deb;border-top:1px solid #9ba896}
+.story-index button{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:4px 8px;color:#f2f5e9;background:#29382e;border:1px solid #647565;border-radius:4px;cursor:pointer;font:500 12px system-ui}
+.story-index button[aria-current=true]{border-color:#e9cd82;color:#f4dda6}
+.story-index strong{font-variant-numeric:tabular-nums}
+.has-story-index #hint{bottom:55px}
+@media(max-width:700px){.has-story-index #hud{bottom:90px}}
+.space-list{list-style:none;margin:0;padding:6px;display:grid;gap:5px}
+.space-list li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:4px;color:#f3f4e7}
+.space-list button{background:#26362b;color:#fff;border:1px solid #617064;border-radius:4px;padding:4px;cursor:pointer}
+.space-list button:disabled{opacity:.35;cursor:default}
 .story-dialog{width:min(450px,85vw);max-height:85vh;background:#27352a;color:#eef1de;border:1px solid #8b9970;border-radius:12px;padding:20px;font:15px system-ui}
 .story-dialog::backdrop{background:#0d160e74}
 .story-dialog form{float:right}

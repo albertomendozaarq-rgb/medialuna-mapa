@@ -206,3 +206,10 @@ Para preparar un GLB propio, separa cada rueda y coloca su pivote en el
 centro del eje. El nombre `wheel-x-0.37` indica eje X positivo y radio
 de 0.37 m. Se admiten también `nx`, `z` y `nz`. Para las extremidades
 se admiten pivotes como `gait-x-positive` y `gait-x-negative`.
+
+En **Storytelling → Crear parte de la historia en el mapa**, escribe el
+título y el texto y elige la ubicación en el terreno. Para mover un lugar
+existente, selecciónalo en **Numerar lugares** y usa **Elegir posición en
+el mapa**. El **Organizador de espacios** permite subir o bajar lugares;
+al reordenarlos se renumeran y la operación se puede deshacer. El índice
+inferior del cliente lleva a la ubicación publicada de cada lugar.

@@ -9,6 +9,7 @@ export default [
   './animacion.js',
   './numerales.js',
   './storytelling.js',
+  './espacios.js',
   './suelos.js',
   './materiales.js',
   './iluminacion.js',

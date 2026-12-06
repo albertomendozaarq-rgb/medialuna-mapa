@@ -4,7 +4,12 @@ export default {
   id: 'storytelling',
   name: 'Storytelling',
   help: 'Organiza las mascotas animadas que acompañan los numerales.',
-  panel({ panel, story, changeStory, post }) {
+  panel({ panel, story, changeStory, post, openStorySite }) {
+    const place = document.createElement('button');
+    place.type = 'button';
+    place.textContent = 'Crear parte de la historia en el mapa';
+    place.onclick = () => openStorySite();
+    panel.content.dom.append(place);
     const list = document.createElement('div');
     list.className = 'story-mascots';
     panel.content.dom.append(list);

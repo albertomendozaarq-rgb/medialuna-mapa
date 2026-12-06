@@ -16,12 +16,12 @@ import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
 import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261206-2';
 import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js';
-import { mountMarkers, storyData } from './story.js';
+import { mountMarkers, storyData } from './story.js?v=20261206-4';
 import { MAX_WIND } from './wind.js';
 import { inspectGLB } from '../module-format.js';
 import { mountRain } from './rain.js?v=20261206-3';
 import { createLighting } from './lighting.js?v=20261204-5';
-import TOOL_FILES from './tools/index.js?v=20261206-2';
+import TOOL_FILES from './tools/index.js?v=20261206-4';
 
 const WORLD = '../world/medialuna/';
 const API = '../api/world.php';
@@ -917,15 +917,20 @@ const ctx = {
   app, pc, W, records, heightAt, camera, controls, lighting, terrain: W.terrainLayer, catalog, story, changeStory,
   ui: { Panel, Button, Label, LabelGroup, NumericInput, SelectInput, BooleanInput, TextInput, Container, VectorInput },
   dirty, history, selection, setSelection, startPlacing, setField, importModel, replaceModels,
+  openStorySite: id => {
+    if (!id) setSelection([]);
+    setTool('numerales');
+    activeTool?.selectMarker?.(id);
+  },
   openReplacement: () => { setTool('modelos'); activeTool?.openReplace?.(); },
   markUnsaved: () => { unsaved = true; updateStatus(); },
   onSave: fn => saveHooks.push(fn), hasPending: fn => pendingChecks.push(fn),
   post: (action, extra) => post(action, extra), flash: m => flash(m),
 };
-const toolIcons = { animacion: '▶', modelos: '⊕', suelos: '◩', iluminacion: '☼', numerales: '№', storytelling: '★', materiales: '◈' };
+const toolIcons = { espacios: '≡', animacion: '▶', modelos: '⊕', suelos: '◩', iluminacion: '☼', numerales: '№', storytelling: '★', materiales: '◈' };
 for (const file of TOOL_FILES) {
   try {
-    const def = (await import(`./tools/${file.replace('./', '')}?v=20261206-2`)).default;
+    const def = (await import(`./tools/${file.replace('./', '')}?v=20261206-4`)).default;
     const t = Object.assign(Object.create(def), def);
     t.box = new Panel({ headerText: def.name, collapsible: false });
     t.panel?.call(t, { ...ctx, panel: t.box });

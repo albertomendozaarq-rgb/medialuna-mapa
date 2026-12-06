@@ -193,10 +193,8 @@ export default {
       <label>Imagen animada o fija <input name="media" type="file" accept="image/gif,image/webp,image/png,image/jpeg"></label>
       <button type="submit">Guardar mascota</button>
       <button type="button" class="new-mascot">Nueva mascota</button>
-      <button type="button" class="remove-mascot" hidden>Eliminar mascota</button>
       <p role="status"></p>`;
     const fields = form.elements, status = form.querySelector('p');
-    const remove = form.querySelector('.remove-mascot');
     let current = '';
     function edit(item) {
       current = item?.id || '';
@@ -204,41 +202,52 @@ export default {
       fields.history.value = item?.history || '';
       fields.media.value = '';
       fields.media.required = !item;
-      remove.hidden = !item;
     }
     this.refresh = () => {
       refreshArticles();
       list.replaceChildren(...story.mascots.map(item => {
+        const card = document.createElement('div');
         const button = document.createElement('button'), img = document.createElement('img');
         button.type = 'button'; img.src = mascotUrl(item.asset); img.alt = '';
         button.append(img, document.createTextNode(item.name));
         button.onclick = () => edit(item);
-        return button;
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'remove-mascot';
+        remove.textContent = 'Eliminar';
+        remove.setAttribute('aria-label', `Eliminar mascota: ${item.name}`);
+        remove.onclick = () => {
+          changeStory('Eliminar mascota', {
+            mascots: story.mascots.filter(mascot => mascot.id !== item.id),
+            markers: story.markers.map(marker => marker.mascotId === item.id ? { ...marker, mascotId: '' } : marker),
+            stories: story.stories.map(entry => entry.mascotId === item.id ? { ...entry, mascotId: '' } : entry),
+          });
+          if (current === item.id) edit();
+          status.textContent = `${item.name} se eliminó de la galería. Puedes recuperarla con Deshacer.`;
+          const next = list.querySelector('.remove-mascot') || newMascot;
+          next.focus();
+        };
+        card.append(button, remove);
+        return card;
       }));
     };
-    form.querySelector('.new-mascot').onclick = () => edit();
-    remove.onclick = () => {
-      changeStory('Eliminar mascota', {
-        mascots: story.mascots.filter(item => item.id !== current),
-        markers: story.markers.map(marker => marker.mascotId === current ? { ...marker, mascotId: '' } : marker),
-        stories: story.stories.map(item => item.mascotId === current ? { ...item, mascotId: '' } : item),
-      });
-      edit();
-    };
+    const newMascot = form.querySelector('.new-mascot');
+    newMascot.onclick = () => edit();
     form.onsubmit = async event => {
       event.preventDefault();
       const button = form.querySelector('[type=submit]');
       button.disabled = true;
       try {
         const file = fields.media.files[0], previous = story.mascots.find(item => item.id === current);
+        const name = fields.title.value.trim(), history = fields.history.value.trim();
         let asset = previous?.asset;
         if (file) {
           if (file.size > 8 * 1024 * 1024) throw new Error('La imagen debe pesar como máximo 8 MiB.');
           asset = (await post('upload_mascot', { image: file }))?.asset;
         }
         if (!asset) throw new Error('No se pudo guardar la imagen.');
-        const item = { id: previous?.id || crypto.randomUUID(), name: fields.title.value.trim(),
-          history: fields.history.value.trim(), asset };
+        if (previous && !story.mascots.some(item => item.id === previous.id)) return;
+        const item = { id: previous?.id || crypto.randomUUID(), name, history, asset };
         changeStory('Guardar mascota', { mascots: [...story.mascots.filter(m => m.id !== item.id), item] });
         edit(item);
         status.textContent = 'Mascota disponible para narrar una historia.';

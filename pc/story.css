@@ -22,6 +22,7 @@
 .story-dialog p{white-space:pre-wrap}
 .story-dialog strong{color:#ead6a1}
 .story-mascots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px}
+.story-mascots > div{min-width:0;display:grid;gap:3px}
 .story-mascots button{overflow:hidden;background:#26362b;color:#fff;border:1px solid #617064;border-radius:5px;font:11px system-ui}
 .story-mascots img{width:100%;height:52px;object-fit:contain;display:block}
 .map-markers .story-marker{color:#ffe277}
@@ -30,3 +31,4 @@
 .story-dialog .story-photo[hidden]{display:none}
 .story-editor{margin:0 0 8px}
 .story-editor h3{margin:0}
+.story-mascots .remove-mascot{min-height:25px;color:#ffd5cc;background:#422d2a}

@@ -215,6 +215,8 @@ function setTool(t, keepPlacement = false) {
   if (tool === 'scale' && selection.size > 1) setSidebar(transformButtons.parentElement);
   if (gizmos[tool] && (tool !== 'scale' || selection.size === 1) && [...selection.values()].some(entity => !entity)) setSelection([...selection.keys()]);
   for (const [k, b] of Object.entries(toolButtons)) b.class[k === t ? 'add' : 'remove']('active');
+  editMoveButton.class.toggle('active', t === 'move');
+  editMoveButton.dom.setAttribute('aria-pressed', String(t === 'move'));
   attachGizmo();
   resetGroupScale();
   $('#mode').textContent = placing ? placementHint() :
@@ -653,6 +655,7 @@ const editButtons = commandPanel('Edición', '↶');
 addButton('Deshacer', () => history.undo(), 'Deshacer', '⌘Z', editButtons);
 addButton('Rehacer', () => history.redo(), 'Rehacer', '⌘⇧Z', editButtons);
 addButton('Duplicar', duplicateSelected, 'Duplicar la selección', '⌘D', editButtons);
+const editMoveButton = addButton('Mover', () => setTool('move'), 'Mover en XYZ', 'W', editButtons);
 const insertModels = railButton('Insertar modelos', '▦', library, () => {
   const wasOpen = sidebar === library || sidebar === modelManagementPanel && modelManagementPanel !== null;
   if (activeTool) setTool('select');

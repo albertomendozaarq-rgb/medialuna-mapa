@@ -23,7 +23,7 @@ export function initialRoute(record, kind) {
   return {
     points: [[x, z], [+(x + dx).toFixed(3), +(z + dz).toFixed(3)]],
     speed: kind === 'vehicle' ? 12 : kind === 'person' ? 4 : 5,
-    smoothing: .7, mode: 'once', heading, enabled: true,
+    smoothing: .7, mode: 'once', heading,
   };
 }
 

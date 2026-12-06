@@ -8,7 +8,7 @@
 //  · Modelos GLB publicados: una entidad por ejemplar, en un lote estático.
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
-import { createRoutePlayer, motionKind } from './motion-route.js?v=20261206-2';
+import { createRoutePlayer, motionKind } from './motion-route.js?v=20261206-5';
 import { createWind, windPart } from './wind.js';
 import { applySurfaces } from './surfaces.js';
 import * as pc from 'playcanvas';
@@ -248,7 +248,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       const nz = m.normalization, wrap = new pc.Entity();
       wrap.setLocalEulerAngles(0, nz.yawDeg, 0);
       wrap.setLocalScale(nz.scale, nz.scale, nz.scale);
-      const moving = animateRoutes && o.motionRoute && o.motionRoute.enabled !== false;
+      const moving = animateRoutes && o.motionRoute?.points?.length >= 2;
       const batchGroupId = moving || Object.keys(o.surfaces || {}).length ? -1 : modulesBatch?.id;
       const model = m.container.instantiateRenderEntity({ castShadows: true, receiveShadows: true, batchGroupId });
       if (m.dynamic) model.setLocalPosition(model.getLocalPosition().clone().add(new pc.Vec3(...nz.offset)));
@@ -366,10 +366,9 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   await Promise.all(jobs);
   for (const o of objects) addRecord(o, { rebuildNow: false });
   const routePlayers = [];
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   if (animateRoutes) {
     const animated = objects.filter(o => o.motionRoute?.points?.length >= 2 &&
-      o.motionRoute.enabled !== false && motionKind(o, catalog));
+      motionKind(o, catalog));
     const models = await Promise.all(animated.map(o => prepareMotion(o.type)));
     for (const [index, o] of animated.entries()) {
       const kind = motionKind(o, catalog);
@@ -383,19 +382,11 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       routePlayers.push(player);
     }
   }
-  const updateRoutes = () => {
-    for (const player of routePlayers) {
-      if (reduceMotion.matches) player.reset();
-      else player.step(0);
-    }
-    if (routePlayers.length) requestWindFrame?.();
-  };
   if (routePlayers.length) {
-    updateRoutes();
-    reduceMotion.addEventListener('change', updateRoutes);
-    app.once('destroy', () => reduceMotion.removeEventListener('change', updateRoutes));
+    for (const player of routePlayers) player.step(0);
+    requestWindFrame?.();
     app.on('update', dt => {
-      if (reduceMotion.matches || document.hidden) return;
+      if (document.hidden) return;
       let moved = false;
       for (const player of routePlayers) {
         if (player.finished) continue;

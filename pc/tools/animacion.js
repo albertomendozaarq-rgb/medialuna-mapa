@@ -1,4 +1,4 @@
-import { buildMotionPath, createRoutePlayer, initialRoute, MAX_ROUTE_POINTS, motionKind } from '../motion-route.js?v=20261206-2';
+import { buildMotionPath, createRoutePlayer, initialRoute, MAX_ROUTE_POINTS, motionKind } from '../motion-route.js?v=20261206-5';
 
 export default {
   id: 'animacion',
@@ -16,7 +16,6 @@ export default {
         <label>Suavizado <input name="smoothing" type="range" min="0" max="100" step="5"></label>
         <label>Recorrido <select name="mode"><option value="return">Ida y vuelta</option><option value="loop">Circuito cerrado</option><option value="once">Una vez</option></select></label>
         <label>Orientación del modelo (°) <input name="heading" type="number" min="-180" max="180" step="5"></label>
-        <label><span><input name="enabled" type="checkbox"> Animación visible al publicar</span></label>
         <p class="route-instructions"></p>
         <label>Punto de la ruta <select name="point"></select></label>
         <label>Tipo de nodo <select name="nodeType"><option value="smooth">Curva suave</option><option value="corner">Esquina</option><option value="straight">Tramo recto al siguiente</option></select></label>
@@ -80,7 +79,6 @@ export default {
       fields.smoothing.value = Math.round((defaults?.smoothing ?? .7) * 100);
       fields.mode.value = defaults?.mode ?? 'return';
       fields.heading.value = defaults?.heading ?? 0;
-      fields.enabled.checked = defaults?.enabled !== false;
       fields.point.replaceChildren(new Option('Elige un punto', ''), ...points.map(([x,z], i) =>
         new Option(`${i + 1} · ${x.toFixed(1)}, ${z.toFixed(1)} m`, String(i))));
       if (index >= points.length) index = -1;
@@ -156,16 +154,16 @@ export default {
       fields.play.textContent = 'Detener';
       refresh();
     };
-    for (const name of ['speed', 'smoothing', 'mode', 'heading', 'enabled']) {
+    for (const name of ['speed', 'smoothing', 'mode', 'heading']) {
       fields[name].onchange = () => {
         const o = current(), kind = kindOf(o);
         if (!kind) return;
         const route = { ...(o.motionRoute || initialRoute(o, kind)) };
         const input = fields[name];
         if (!input.validity.valid) { input.reportValidity(); refresh(); return; }
-        route[name] = name === 'mode' ? input.value : name === 'enabled' ? input.checked :
+        route[name] = name === 'mode' ? input.value :
           name === 'smoothing' ? input.valueAsNumber / 100 : input.valueAsNumber;
-        if (!Number.isFinite(route[name]) && name !== 'mode' && name !== 'enabled') { refresh(); return; }
+        if (!Number.isFinite(route[name]) && name !== 'mode') { refresh(); return; }
         write(route, 'Ajustar animación');
       };
     }

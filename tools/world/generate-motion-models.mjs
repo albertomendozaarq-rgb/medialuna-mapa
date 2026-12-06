@@ -13,7 +13,7 @@ globalThis.FileReader = class {
 
 function limb(body, name, origin, meshes) {
   const pivot = new THREE.Group();
-  pivot.name = name;
+  pivot.name = `${name}-${body.children.length}`;
   pivot.position.set(...origin);
   body.add(pivot);
   for (const mesh of meshes) pivot.attach(mesh);
@@ -40,10 +40,37 @@ function animal(type) {
   return root;
 }
 
+function vehicle(type) {
+  const root = createProp(type);
+  const tires = root.children.filter(mesh =>
+    mesh.geometry?.type === 'CylinderGeometry' &&
+    mesh.geometry.parameters.radiusTop >= .3 &&
+    Math.abs(mesh.rotation.x - Math.PI / 2) < .001);
+  const metal = new THREE.MeshStandardMaterial({ color: 0xc5c0ad, roughness: .55, metalness: .4 });
+  for (const tire of tires) {
+    const { radiusTop: radius, height: width } = tire.geometry.parameters;
+    const center = tire.position.clone();
+    const parts = root.children.filter(mesh => mesh.position.distanceTo(center) < .001);
+    const face = center.z + Math.sign(center.z) * (width / 2 + .017);
+    for (let i = 0; i < 5; i++) {
+      const angle = i * 2 * Math.PI / 5;
+      const bolt = new THREE.Mesh(new THREE.BoxGeometry(.028,.028,.026), metal);
+      bolt.position.set(center.x + Math.cos(angle)*radius*.35, center.y + Math.sin(angle)*radius*.35, face);
+      root.add(bolt);
+      parts.push(bolt);
+    }
+    limb(root, `wheel-nz-${radius}`, center.toArray(), parts);
+  }
+  if (tires.length !== 4) throw new Error(`${type}: se esperaban cuatro ruedas, hay ${tires.length}`);
+  return root;
+}
+
 await mkdir('pc/motion-models', { recursive: true });
 const exporter = new GLTFExporter();
-for (const type of ['persona', 'sombrero', 'caballo', 'yegua', 'burrita', 'burrito']) {
-  const model = ['persona', 'sombrero'].includes(type) ? person(type) : animal(type);
+const vehicles = ['suv', 'pickup', 'guayin', 'utv', 'tractor'];
+for (const type of ['persona', 'sombrero', 'caballo', 'yegua', 'burrita', 'burrito', ...vehicles]) {
+  const model = vehicles.includes(type) ? vehicle(type) :
+    ['persona', 'sombrero'].includes(type) ? person(type) : animal(type);
   const scene = new THREE.Scene();
   scene.add(model);
   const glb = await exporter.parseAsync(scene, { binary: true });

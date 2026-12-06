@@ -198,3 +198,11 @@ línea continua muestra el recorrido guardado y se actualiza mientras
 arrastras un nodo, incluidos **Inicio** y **Fin**. Elige **Curva suave**,
 **Esquina** o **Tramo recto al siguiente** en el selector de tipo de nodo.
 **Insertar punto después** añade un nodo entre dos puntos ya trazados.
+
+Los vehículos de catálogo con modelo articulado giran sus cuatro ruedas
+según la distancia recorrida y el radio de cada llanta. Los pasos de las
+personas articuladas alternan los pies y acompañan la velocidad de la ruta.
+Para preparar un GLB propio, separa cada rueda y coloca su pivote en el
+centro del eje. El nombre `wheel-x-0.37` indica eje X positivo y radio
+de 0.37 m. Se admiten también `nx`, `z` y `nz`. Para las extremidades
+se admiten pivotes como `gait-x-positive` y `gait-x-negative`.

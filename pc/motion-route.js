@@ -13,7 +13,7 @@ export function motionKind(record, catalog) {
 
 export function initialRoute(record, kind) {
   const { position: [x, , z], rotation, type } = record;
-  const heading = ['suv', 'pickup'].includes(type) ? -90 : 0;
+  const heading = ['suv', 'pickup', 'guayin', 'utv', 'tractor'].includes(type) ? -90 : 0;
   const forward = new pc.Quat(...rotation.quaternion).transformVector(
     new pc.Quat().setFromEulerAngles(0, -heading, 0).transformVector(new pc.Vec3(0, 0, 1)));
   const length = Math.hypot(forward.x, forward.z);
@@ -101,20 +101,29 @@ export function createRoutePlayer(entity, record, kind, heightAt) {
     return Number.isFinite(bottom) ? entity.getPosition().y - bottom : 0;
   };
   const base = groundOffset();
-  const limbs = entity.find(node => /^gait-[xz]-(positive|negative)$/.test(node.name)).map(node => ({
+  const limbs = entity.find(node => /^gait-[xz]-(positive|negative)(?:-?\d+)?$/.test(node.name)).map(node => ({
     node, rest: node.getLocalRotation().clone(),
     axis: node.name.startsWith('gait-x-') ? pc.Vec3.RIGHT : pc.Vec3.FORWARD,
-    sign: node.name.endsWith('-positive') ? 1 : -1,
+    sign: node.name.includes('-positive') ? 1 : -1,
   }));
+  const wheels = entity.find(node => /^wheel-n?[xz]-[0-9]+(?:\.[0-9]+)?(?:-\d+)?$/.test(node.name)).map(node => {
+    const [, axle, radius] = node.name.split('-');
+    const scale = node.getWorldTransform().getScale().y;
+    const axis = axle.endsWith('x') ? new pc.Vec3(1, 0, 0) : new pc.Vec3(0, 0, 1);
+    if (axle.startsWith('n')) axis.mulScalar(-1);
+    return { node, axis, radius: Math.max(.01, Number(radius) * scale), rest: node.getLocalRotation().clone() };
+  });
+  const strideScale = Math.max(.05, entity.getWorldTransform().getScale().y);
   const joint = new pc.Quat();
-  let distance = 0, finished = false, yaw;
+  let distance = 0, rolling = 0, finished = false, yaw;
   return {
     get finished() { return finished; },
     step(dt) {
-      distance += dt * speed;
+      const previous = distance;
+      distance = path.mode === 'once' ? Math.min(distance + dt * speed, path.length) : distance + dt * speed;
       const pose = routePose(path, distance);
       finished = pose.finished;
-      const gait = finished || !limbs.length ? 0 : Math.sin(distance * (kind === 'person' ? 11 : 8));
+      const gait = finished || !limbs.length ? 0 : Math.sin(distance / strideScale * (kind === 'person' ? 11 : 8));
       const targetYaw = pose.yaw + heading;
       yaw = yaw === undefined || !dt ? targetYaw : yaw + ((((targetYaw - yaw) % 360 + 540) % 360) - 180) * Math.min(1, dt * 9);
       const ground = heightAt(pose.x, pose.z);
@@ -125,12 +134,18 @@ export function createRoutePlayer(entity, record, kind, heightAt) {
         joint.setFromAxisAngle(limb.axis, gait * limb.sign * amplitude);
         limb.node.setLocalRotation(joint.mul2(limb.rest, joint));
       }
+      rolling += (distance - previous) * Math.cos((targetYaw - yaw) * pc.math.DEG_TO_RAD);
+      for (const wheel of wheels) {
+        const angle = (rolling / wheel.radius * pc.math.RAD_TO_DEG) % 360;
+        joint.setFromAxisAngle(wheel.axis, angle);
+        wheel.node.setLocalRotation(joint.mul2(wheel.rest, joint));
+      }
       if (limbs.length) entity.setLocalPosition(pose.x, ground + groundOffset(), pose.z);
     },
     reset() {
       entity.setLocalPosition(...record.position);
       entity.setLocalRotation(new pc.Quat(...record.rotation.quaternion));
-      for (const limb of limbs) limb.node.setLocalRotation(limb.rest);
+      for (const joint of [...limbs, ...wheels]) joint.node.setLocalRotation(joint.rest);
     },
   };
 }

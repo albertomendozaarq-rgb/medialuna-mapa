@@ -8,7 +8,7 @@
 //  · Modelos GLB publicados: una entidad por ejemplar, en un lote estático.
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
-import { createRoutePlayer, motionKind } from './motion-route.js?v=20261204-10';
+import { createRoutePlayer, motionKind } from './motion-route.js?v=20261206-1';
 import { createWind, windPart } from './wind.js';
 import { applySurfaces } from './surfaces.js';
 import * as pc from 'playcanvas';
@@ -215,12 +215,12 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     }
   }
 
-  const articulatedTypes = new Set(['persona', 'sombrero', 'caballo', 'yegua', 'burrita', 'burrito']);
+  const articulatedTypes = new Set(['persona', 'sombrero', 'caballo', 'yegua', 'burrita', 'burrito', 'suv', 'pickup', 'guayin', 'utv', 'tractor']);
   const articulatedModels = new Map();
   async function prepareMotion(type) {
     if (!articulatedTypes.has(type)) return null;
     if (!articulatedModels.has(type)) {
-      const loading = load(`./motion-models/${type}.glb`, 'container').catch(error => {
+      const loading = load(`./motion-models/${type}.glb?v=20261206-1`, 'container').catch(error => {
         articulatedModels.delete(type);
         console.warn('Modelo articulado:', error);
         return null;

@@ -14,14 +14,14 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261206-6';
-import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20261206-6';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261206-7';
+import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20261206-7';
 import { mountMarkers, storyData } from './story.js?v=20261206-6';
 import { MAX_WIND } from './wind.js';
 import { inspectGLB } from '../module-format.js';
 import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';
 import { mountRain } from './rain.js?v=20261206-3';
-import { createLighting } from './lighting.js?v=20261204-5';
+import { createLighting } from './lighting.js?v=20261206-6';
 import TOOL_FILES from './tools/index.js?v=20261206-6';
 
 const WORLD = '../world/medialuna/';
@@ -58,7 +58,7 @@ app.on('update', () => { if (needs > 0) { app.renderNextFrame = true; needs--; }
 
 app.scene.fog.type = pc.FOG_LINEAR;
 app.scene.fog.color = new pc.Color(0.80, 0.85, 0.84);
-app.scene.fog.start = 700; app.scene.fog.end = 2400;
+app.scene.fog.start = 245; app.scene.fog.end = 820;
 const camera = new pc.Entity('camara');
 camera.addComponent('camera', { clearColor: new pc.Color(0.80, 0.85, 0.84), farClip: 4000, nearClip: 0.5, fov: 42 });
 app.root.addChild(camera);
@@ -929,9 +929,13 @@ function renderCatalog() {
     inspect.setAttribute('aria-label', `Vista 3D de ${name}`);
     inspect.title = 'Vista 3D';
     inspect.innerHTML = '<span class="preview-label">Vista 3D</span>';
-    if (entry.missing) { inspect.disabled = true; inspect.textContent = 'Modelo no disponible'; }
+    if (entry.missing || entry.hidden) {
+      inspect.disabled = true;
+      inspect.textContent = entry.missing ? 'Modelo no disponible' : 'Modelo retirado';
+      inspect.title = entry.retiredReason || inspect.textContent;
+    }
     inspect.addEventListener('click', () => openPreview(type, name, inspect));
-    if (thumbnail || entry.thumbnail || entry.dynamic) {
+    if (!inspect.disabled && (thumbnail || entry.thumbnail || entry.dynamic)) {
       image.addEventListener('load', () => { image.hidden = false; inspect.classList.add('has-thumb'); });
       image.addEventListener('error', () => { image.hidden = true; inspect.classList.remove('has-thumb'); });
       image.hidden = true;
@@ -947,8 +951,8 @@ function renderCatalog() {
       }
     }
     const place = new Button({ text: name, size: 'small', class: 'catalog-item' });
-    place.dom.title = `Colocar ${name} · ${folderOf(entry)}`;
-    place.enabled = !entry.missing;
+    place.dom.title = entry.retiredReason || `Colocar ${name} · ${folderOf(entry)}`;
+    place.enabled = !entry.missing && !entry.hidden;
     place.on('click', () => startPlacing(type));
     const favorite = new Button({ size: 'small', class: 'catalog-favorite' });
     const updateFavorite = () => {

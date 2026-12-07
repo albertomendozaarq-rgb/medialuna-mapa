@@ -1,5 +1,5 @@
 export function moduleUrl(type, entry, modbase) {
-  return modbase && !entry.dynamic ? modbase + type.slice(4) + '.glb' : entry.server;
+  return modbase && !entry.dynamic && !entry.bundled ? modbase + type.slice(4) + '.glb' : entry.server;
 }
 
 export function thumbnailFile(type, entry) {
@@ -18,14 +18,18 @@ export async function loadCatalog(worldBase) {
     const rural = await fetch('./ranch-buildings/catalog.json');
     if (rural.ok) Object.assign(catalog.procedural, await rural.json());
   } catch (error) { console.warn('Catálogo de arquitectura rural:', error); }
+  const ranchResponse = await fetch(worldBase + 'catalog-rancho.json');
+  if (!ranchResponse.ok) throw new Error(`Catálogo de rancho: ${ranchResponse.status}`);
+  const ranch = await ranchResponse.json();
+  Object.assign(catalog.procedural, ranch.procedural);
+  Object.assign(catalog.modules, ranch.modules);
   try {
     const remote = await fetch('../api/save.php?modules=1', { cache: 'no-store' });
-    if (!remote.ok) return catalog;
-    const manifest = await remote.json();
-    if (!Array.isArray(manifest.modules)) return catalog;
-    for (const record of manifest.modules) {
+    const manifest = remote.ok ? await remote.json() : null;
+    for (const record of Array.isArray(manifest?.modules) ? manifest.modules : []) {
       if (!/^mod:[a-z0-9_-]{1,80}$/.test(record.id) || !(record.height > 0)) continue;
       const baked = catalog.modules[record.id];
+      if (baked?.bundled) continue;
       if (baked && !baked.missing) {
         if (record.folder) baked.folder = record.folder;
         if (record.layer) baked.layer = record.layer;
@@ -35,6 +39,10 @@ export async function loadCatalog(worldBase) {
     }
   } catch (error) {
     console.warn('Catálogo de módulos del servidor:', error);
+  }
+  for (const [type, reason] of Object.entries(ranch.retired)) {
+    const entry = catalog.modules[type];
+    if (entry) Object.assign(entry, { hidden: true, retiredReason: reason });
   }
   return catalog;
 }

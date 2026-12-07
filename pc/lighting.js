@@ -85,13 +85,13 @@ export function createLighting(app, { camera, catalog, settings = { realTime: tr
     sun.lookAt(sun.getPosition().clone().sub(dir));
     sun.rotateLocal(90, 0, 0); // las luces de PlayCanvas apuntan hacia −Y local
     sun.light.intensity = day * 2.4;
-    sun.light.color = mix(hex('#fff0cf'), hex('#ff9a62'), twilight * 0.62);
+    sun.light.color = mix(hex('#fff0d6'), hex('#ff9a62'), twilight * 0.62);
     sun.enabled = day > 0.01;
     state.night = 1 - day;
     moon.light.intensity = state.night * 0.35;
-    const amb = mix(hex('#1b2740'), hex('#8d9a92'), day);
+    const amb = mix(hex('#1b2740'), hex('#939d9d'), day);
     scene.ambientLight = mix(amb, hex('#b48a74'), twilight * 0.15);
-    const sky = mix(mix(hex('#10192b'), hex('#cdd9c5'), day), hex('#d49b78'), twilight * 0.22);
+    const sky = mix(mix(hex('#10192b'), hex('#d4d2c3'), day), hex('#d49b78'), twilight * 0.22);
     camera.camera.clearColor = sky;
     scene.fog.color = sky;
     for (const f of fixtures.values()) updateFixture(f);

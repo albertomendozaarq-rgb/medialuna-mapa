@@ -1,0 +1,1328 @@
+{
+  "procedural": {
+    "balizaUrbana": {
+      "name": "Baliza urbana",
+      "category": "lighting",
+      "heightM": 0.92,
+      "emitterHeight": 0.75,
+      "light": {
+        "kind": "point",
+        "intensity": 12,
+        "distance": 11,
+        "color": "#ffe0a7"
+      },
+      "file": "procedural/rancho/balizaUrbana.glb",
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 8936,
+      "sha256": "b1f59ad35360e4b4167ef1caec0337a06a699fa76abad179b5b2bd14d5956e6b",
+      "folder": "Balizas de sendero",
+      "layer": "iluminacion"
+    },
+    "barda-piedra-3m": {
+      "name": "Barda de piedra · 3 m",
+      "category": "ranch",
+      "folder": "Cercas, bardas y accesos",
+      "file": "procedural/rancho/barda-piedra-3m.glb",
+      "heightM": 1.4958,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 278976,
+      "sha256": "59de64079999a569f33a6bd5479d1163df42b8a0deb55f2504ef4781aa85e76f",
+      "layer": "rancho"
+    },
+    "burrita": {
+      "kind": "prop",
+      "name": "Burrita mamá",
+      "note": "Gris cálido · orejas largas",
+      "category": "animals",
+      "heightM": 2.1266,
+      "generator": "props.js#createUtility(type)",
+      "variants": [
+        {
+          "node": "variant-0",
+          "seed": 0
+        }
+      ],
+      "file": "procedural/rancho/burrita.glb",
+      "bytes": 100744,
+      "sha256": "0df3ebf9690e75297d75b8b08c5f33b7260697c5f183af8cb97f4e0457225b48",
+      "triangles": 12348,
+      "meshes": 58,
+      "animated": false,
+      "folder": "Fauna de rancho",
+      "layer": "fauna"
+    },
+    "burrito": {
+      "kind": "prop",
+      "name": "Burrito hijo",
+      "note": "Cría · proporciones propias",
+      "category": "animals",
+      "heightM": 1.5826,
+      "generator": "props.js#createUtility(type)",
+      "variants": [
+        {
+          "node": "variant-0",
+          "seed": 0
+        }
+      ],
+      "file": "procedural/rancho/burrito-bebe.glb",
+      "bytes": 85680,
+      "sha256": "be3b7f31e13fc072b99d57ef73df5cd5f9f6a65e130c8313b682e013ecad5806",
+      "triangles": 10584,
+      "meshes": 51,
+      "animated": false,
+      "folder": "Fauna de rancho",
+      "layer": "fauna"
+    },
+    "caballo": {
+      "kind": "prop",
+      "name": "Caballo",
+      "note": "Alazán · crin oscura",
+      "category": "animals",
+      "heightM": 2.2116,
+      "generator": "props.js#createUtility(type)",
+      "variants": [
+        {
+          "node": "variant-0",
+          "seed": 0
+        }
+      ],
+      "file": "procedural/rancho/caballo.glb",
+      "bytes": 88896,
+      "sha256": "5bd504fd436e213dad8090b8460359b255023a1bcabd47413c99f2537f6f59a8",
+      "triangles": 11052,
+      "meshes": 55,
+      "animated": false,
+      "folder": "Fauna de rancho",
+      "layer": "fauna"
+    },
+    "cerca": {
+      "kind": "prop",
+      "name": "Tramo de cerca",
+      "note": "3 m · madera rústica",
+      "category": "ranch",
+      "heightM": 1.5027,
+      "generator": "props.js#createUtility(type)",
+      "variants": [
+        {
+          "node": "variant-0",
+          "seed": 0
+        }
+      ],
+      "file": "procedural/rancho/cerca-madera-rustica-3m.glb",
+      "bytes": 28776,
+      "sha256": "bb0eca529172e4df308f16a4315a8c0a8f0d9425e2e87040218697a397f27073",
+      "triangles": 212,
+      "meshes": 2,
+      "animated": false,
+      "folder": "Cercas, bardas y accesos",
+      "layer": "rancho"
+    },
+    "cercaPalos": {
+      "kind": "prop",
+      "name": "Tramo de palos continuos",
+      "note": "3 m · empalizada sin huecos",
+      "category": "ranch",
+      "heightM": 1.6645,
+      "generator": "props.js#createUtility(type)",
+      "variants": [
+        {
+          "node": "variant-0",
+          "seed": 0
+        }
+      ],
+      "file": "procedural/rancho/cerca-palos-rusticos-3m.glb",
+      "bytes": 25784,
+      "sha256": "8e015063568f179460e8647bd45683c4c077763d9cf270954dc778f0f9d5720a",
+      "triangles": 840,
+      "meshes": 2,
+      "animated": false,
+      "folder": "Cercas, bardas y accesos",
+      "layer": "rancho"
+    },
+    "chiva": {
+      "name": "Chiva",
+      "category": "animals",
+      "folder": "Fauna de rancho",
+      "file": "procedural/rancho/chiva.glb",
+      "heightM": 1.3301,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 43212,
+      "sha256": "99f963633dda3ebb6931d6b78b2273b72ce7b3d2fcda40b0a1aab7e40303865e",
+      "layer": "fauna"
+    },
+    "chivo-enano": {
+      "name": "Chivo enano",
+      "category": "animals",
+      "folder": "Fauna de rancho",
+      "file": "procedural/rancho/chivo-enano.glb",
+      "heightM": 1.1567,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 43192,
+      "sha256": "76b02980b79dd9a1ed6edb581b488b5c8770973738beed89c811fe214251d843",
+      "layer": "fauna"
+    },
+    "encino-joven": {
+      "name": "Encino joven",
+      "category": "vegetation",
+      "folder": "Flora de rancho",
+      "file": "procedural/rancho/encino-joven.glb",
+      "heightM": 3.3091,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 358596,
+      "sha256": "1ac680e07ac112b2c98a34f7fe0fe136d089327bd1074a7baa43f59bd23d1143",
+      "layer": "vegetacion"
+    },
+    "gallina-de-guinea": {
+      "name": "Gallina de guinea",
+      "category": "animals",
+      "folder": "Aves de corral",
+      "file": "procedural/rancho/gallina-de-guinea.glb",
+      "heightM": 0.598,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 95688,
+      "sha256": "eba344f903cbe357a48c52bfc404a893e84179506ef17b63582ab0208bbbf976",
+      "layer": "fauna"
+    },
+    "gallina-ponedora": {
+      "name": "Gallina ponedora",
+      "category": "animals",
+      "folder": "Aves de corral",
+      "file": "procedural/rancho/gallina-ponedora.glb",
+      "heightM": 0.6619,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 50212,
+      "sha256": "05e390d152d587c029db3ace0b978b930394ec56be81d531dd76d29fe65c945e",
+      "layer": "fauna"
+    },
+    "gallina": {
+      "name": "Gallina",
+      "category": "animals",
+      "folder": "Aves de corral",
+      "file": "procedural/rancho/gallina.glb",
+      "heightM": 0.7041,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 50176,
+      "sha256": "7c85440ef1511791e60f23672f840e4638c65d102b4860fb3339a305b1597593",
+      "layer": "fauna"
+    },
+    "gallo": {
+      "kind": "prop",
+      "name": "Gallo",
+      "note": "Cresta roja · cola verde oscura",
+      "category": "animals",
+      "heightM": 0.7041,
+      "generator": "props.js#createUtility(type)",
+      "variants": [
+        {
+          "node": "variant-0",
+          "seed": 0
+        }
+      ],
+      "file": "procedural/rancho/gallo.glb",
+      "bytes": 49404,
+      "sha256": "f0d6fd23f5248f252ce6198ecac33b1c0076d4a3a9ba9d827899b2633de87bcd",
+      "triangles": 5598,
+      "meshes": 30,
+      "animated": false,
+      "folder": "Aves de corral",
+      "layer": "fauna"
+    },
+    "gavilan-vuelo": {
+      "name": "Gavilán en vuelo",
+      "category": "animals",
+      "folder": "Aves en vuelo",
+      "file": "procedural/rancho/gavilan-vuelo.glb",
+      "heightM": 0.189,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 56880,
+      "sha256": "80a659ac0853125cc7f804813c0085415b758a49c523e64968f8db1033ced593",
+      "layer": "fauna"
+    },
+    "golondrina-vuelo": {
+      "name": "Golondrina en vuelo",
+      "category": "animals",
+      "folder": "Aves en vuelo",
+      "file": "procedural/rancho/golondrina-vuelo.glb",
+      "heightM": 0.189,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 56888,
+      "sha256": "bb82eaa3f9b1945bd10795ed752c601df783458ac444cdea2f73565c679445e7",
+      "layer": "fauna"
+    },
+    "gorrion-vuelo": {
+      "name": "Gorrión en vuelo",
+      "category": "animals",
+      "folder": "Aves en vuelo",
+      "file": "procedural/rancho/gorrion-vuelo.glb",
+      "heightM": 0.189,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 57076,
+      "sha256": "db00f4eef48dee6113dd012740dc995547952199ce87385e5c32196860e8bfe2",
+      "layer": "fauna"
+    },
+    "huevos": {
+      "name": "Huevos",
+      "category": "decorations",
+      "folder": "Gallinero",
+      "file": "procedural/rancho/huevos.glb",
+      "heightM": 0.07,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 10416,
+      "sha256": "c17e58d1ffda43efb99ccfd96bf0e92c9864c6e9f521277e56db5bdf92f61108",
+      "layer": "decoracion"
+    },
+    "jacarandaJoven": {
+      "name": "Jacaranda joven",
+      "category": "vegetation",
+      "folder": "Flora de rancho",
+      "file": "procedural/rancho/jacarandaJoven.glb",
+      "heightM": 3.674,
+      "variants": [
+        {
+          "node": "variant-0"
+        },
+        {
+          "node": "variant-1"
+        },
+        {
+          "node": "variant-2"
+        }
+      ],
+      "wind": true,
+      "bytes": 153528,
+      "sha256": "7411fe1274ff9e368183365bc213aca8bafc6c536033858881136dcc752e1179",
+      "layer": "vegetacion"
+    },
+    "maguey-azul": {
+      "name": "Maguey azul",
+      "category": "vegetation",
+      "folder": "Agaves y nopales",
+      "file": "procedural/rancho/maguey-azul.glb",
+      "heightM": 1.0455,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 15212,
+      "sha256": "ba8eba21efbff81bf403d548bb06c8ba5f5d63d1150b1904b4cd5d8a7f0de7b1",
+      "layer": "vegetacion"
+    },
+    "maguey": {
+      "kind": "plant",
+      "name": "Maguey",
+      "note": "Hojas rígidas · azul agave",
+      "category": "vegetation",
+      "heightM": 2.1599,
+      "generator": "flora.js#createPlant(type, seed)",
+      "variants": [
+        {
+          "node": "variant-0",
+          "seed": 52621
+        },
+        {
+          "node": "variant-1",
+          "seed": 55055
+        },
+        {
+          "node": "variant-2",
+          "seed": 60968
+        },
+        {
+          "node": "variant-3",
+          "seed": 63742
+        },
+        {
+          "node": "variant-4",
+          "seed": 66687
+        },
+        {
+          "node": "variant-5",
+          "seed": 26404
+        }
+      ],
+      "file": "procedural/rancho/maguey.glb",
+      "bytes": 168252,
+      "sha256": "3f49d14f2a363515d4dcaa6a519a58fbc0ccfb91535467e073acf5e0d5a6fcdf",
+      "triangles": 9000,
+      "meshes": 24,
+      "animated": false,
+      "folder": "Agaves y nopales",
+      "layer": "vegetacion"
+    },
+    "cercaAcero": {
+      "kind": "prop",
+      "name": "Tramo de malla cuadrada",
+      "note": "3 m · líneas verticales y horizontales",
+      "category": "ranch",
+      "heightM": 1.6906,
+      "generator": "props.js#createUtility(type)",
+      "variants": [
+        {
+          "node": "variant-0",
+          "seed": 0
+        }
+      ],
+      "file": "procedural/rancho/malla-ganadera-3m.glb",
+      "bytes": 53540,
+      "sha256": "1f1eb084c95f2a127fc139322b6b17db757c0f5f2e4c0dda942cffb876826f64",
+      "triangles": 672,
+      "meshes": 1,
+      "animated": false,
+      "folder": "Cercas, bardas y accesos",
+      "layer": "rancho"
+    },
+    "matorral-gris": {
+      "name": "Matorral gris",
+      "category": "vegetation",
+      "folder": "Flora de rancho",
+      "file": "procedural/rancho/matorral-gris.glb",
+      "heightM": 1.2441,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 407776,
+      "sha256": "d197bd69672980b9d2bd78c0fbcb1e37acafbd3abe90604b0a529aaa4d0343be",
+      "layer": "vegetacion"
+    },
+    "murete-mixto-piedra-tabique": {
+      "name": "Murete mixto de piedra y tabique",
+      "category": "ranch",
+      "folder": "Cercas, bardas y accesos",
+      "file": "procedural/rancho/murete-mixto-piedra-tabique.glb",
+      "heightM": 0.5629,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 146688,
+      "sha256": "903d34dd00035ce7eb5b52270398d8c5b5adcd62a0b56120a6b971f475e5520e",
+      "layer": "rancho"
+    },
+    "murete-tabique-3m": {
+      "name": "Murete tabique · 3 m",
+      "category": "ranch",
+      "folder": "Cercas, bardas y accesos",
+      "file": "procedural/rancho/murete-tabique-3m.glb",
+      "heightM": 0.9124,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 66664,
+      "sha256": "381bd2f6002eede00ff19a795c99722f9a2c0be363058ad0f5fad37a33c49754",
+      "layer": "rancho"
+    },
+    "muro-piedra-bajo-3m": {
+      "name": "Muro piedra bajo · 3 m",
+      "category": "ranch",
+      "folder": "Cercas, bardas y accesos",
+      "file": "procedural/rancho/muro-piedra-bajo-3m.glb",
+      "heightM": 0.8078,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 184560,
+      "sha256": "c943ba0e81ea6f3b8245090f8fa0302ddca6da578a2f5067760c2288fb4d743f",
+      "layer": "rancho"
+    },
+    "nido-con-huevos": {
+      "name": "Nido con huevos",
+      "category": "decorations",
+      "folder": "Gallinero",
+      "file": "procedural/rancho/nido-con-huevos.glb",
+      "heightM": 0.0848,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 81272,
+      "sha256": "e5ac97e942e8fd37d9af45bb65dfe9cdada1836ed8488a37c581ec288bf1b0f2",
+      "layer": "decoracion"
+    },
+    "nido-vacio": {
+      "name": "Nido vacio",
+      "category": "decorations",
+      "folder": "Gallinero",
+      "file": "procedural/rancho/nido-vacio.glb",
+      "heightM": 0.0506,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 70240,
+      "sha256": "4e317eb3606938e6ac44d65ef1fa05ea5441d2404efef24aafd3ef4450e6d50e",
+      "layer": "decoracion"
+    },
+    "nopal-con-tunas": {
+      "name": "Nopal con tunas",
+      "category": "vegetation",
+      "folder": "Agaves y nopales",
+      "file": "procedural/rancho/nopal-con-tunas.glb",
+      "heightM": 1.2814,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 109424,
+      "sha256": "b74e288590719299b47f82e11d66aa8fd2ecfcc1b27b40e67806ba8d9eecf34f",
+      "layer": "vegetacion"
+    },
+    "nopal-cultivo-adulto": {
+      "name": "Nopal cultivo adulto",
+      "category": "vegetation",
+      "folder": "Agaves y nopales",
+      "file": "procedural/rancho/nopal-cultivo-adulto.glb",
+      "heightM": 1.2307,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 114728,
+      "sha256": "2ab04109a841001575f54f006f61d48d353aa4ef58bf5c18b8cdab8a36bcda6a",
+      "layer": "vegetacion"
+    },
+    "nopal-cultivo-joven": {
+      "name": "Nopal cultivo joven",
+      "category": "vegetation",
+      "folder": "Agaves y nopales",
+      "file": "procedural/rancho/nopal-cultivo-joven.glb",
+      "heightM": 0.8404,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 37236,
+      "sha256": "980da20b2b387920d80b3b87bb27e171a66f974fe1cf7e6693ae9d5170d0ed07",
+      "layer": "vegetacion"
+    },
+    "nopal": {
+      "kind": "plant",
+      "name": "Nopal",
+      "note": "Pencas carnosas · verde mate",
+      "category": "vegetation",
+      "heightM": 2.3018,
+      "generator": "flora.js#createPlant(type, seed)",
+      "variants": [
+        {
+          "node": "variant-0",
+          "seed": 85878
+        },
+        {
+          "node": "variant-1",
+          "seed": 88884
+        },
+        {
+          "node": "variant-2",
+          "seed": 98628
+        }
+      ],
+      "file": "procedural/rancho/nopal-individual.glb",
+      "bytes": 60860,
+      "sha256": "ac8b82bb9668e2460730b67d9015b1e5bc1666b220f07c6a4ccc2d5afffbca56",
+      "triangles": 2880,
+      "meshes": 3,
+      "animated": false,
+      "folder": "Agaves y nopales",
+      "layer": "vegetacion"
+    },
+    "pata": {
+      "name": "Pata",
+      "category": "animals",
+      "folder": "Aves de corral",
+      "file": "procedural/rancho/pata.glb",
+      "heightM": 0.504,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 26828,
+      "sha256": "05ac2a7d97bb0e74e38f7e7336084bba7795bbc28457dbb03c6354f4e00f67f6",
+      "layer": "fauna"
+    },
+    "patito": {
+      "name": "Patito",
+      "category": "animals",
+      "folder": "Fauna de rancho",
+      "file": "procedural/rancho/patito.glb",
+      "heightM": 0.257,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 26848,
+      "sha256": "21c8043a4668a499b555d32903bfec701ff0b01644dd24e2a597e32df6f4b49b",
+      "layer": "fauna"
+    },
+    "pato": {
+      "name": "Pato",
+      "category": "animals",
+      "folder": "Aves de corral",
+      "file": "procedural/rancho/pato.glb",
+      "heightM": 0.504,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 29192,
+      "sha256": "01b7aa9eca84d4ec37d36b50426c033c0f3c87f0ae0da6bcabdd3685ce4a8a52",
+      "layer": "fauna"
+    },
+    "pavo-real-vuelo": {
+      "name": "Pavo real en vuelo",
+      "category": "animals",
+      "folder": "Aves en vuelo",
+      "file": "procedural/rancho/pavo-real-vuelo.glb",
+      "heightM": 0.3081,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 58680,
+      "sha256": "e8e732624776af3164383aa4516ed7a53347d3f2fb843c54eb3109620ef3dcd1",
+      "layer": "fauna"
+    },
+    "pavo-real": {
+      "name": "Pavo real",
+      "category": "animals",
+      "folder": "Aves de corral",
+      "file": "procedural/rancho/pavo-real.glb",
+      "heightM": 1.55,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 171544,
+      "sha256": "45e5ecab66d0a35380c2324e0ed4c6fb099130f068d15ddf8d4ed43b7958a10a",
+      "layer": "fauna"
+    },
+    "perro-ranchero": {
+      "name": "Perro ranchero",
+      "category": "animals",
+      "folder": "Fauna de rancho",
+      "file": "procedural/rancho/perro-ranchero.glb",
+      "heightM": 0.834,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 34604,
+      "sha256": "34ca9bf6f9d3957054630d1cba011f1adb88801bc56355df1fcdf9333da201e3",
+      "layer": "fauna"
+    },
+    "persona-abuela": {
+      "name": "Abuela",
+      "category": "people",
+      "folder": "Familias",
+      "file": "procedural/rancho/persona-abuela.glb",
+      "heightM": 1.53,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 23248,
+      "sha256": "d3156cff690d8336ef1cd7ae5e9f0134aae4df75892c8a77864d9f2ae785993a",
+      "layer": "personas"
+    },
+    "persona-abuelo": {
+      "name": "Abuelo",
+      "category": "people",
+      "folder": "Familias",
+      "file": "procedural/rancho/persona-abuelo.glb",
+      "heightM": 1.68,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 23760,
+      "sha256": "2b23b74f41c9a3b84163389404585be8a2c92fbaeaf70b8a0a6f1ec9fa7bfd00",
+      "layer": "personas"
+    },
+    "persona-adolescente-chica": {
+      "name": "Adolescente chica",
+      "category": "people",
+      "folder": "Familias",
+      "file": "procedural/rancho/persona-adolescente-chica.glb",
+      "heightM": 1.57,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 23328,
+      "sha256": "6a87debebe8bcb50b9851aa821db93b503516e278c16b8445cc36d77f80587a4",
+      "layer": "personas"
+    },
+    "persona-adolescente-chico": {
+      "name": "Adolescente chico",
+      "category": "people",
+      "folder": "Familias",
+      "file": "procedural/rancho/persona-adolescente-chico.glb",
+      "heightM": 1.65,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 23256,
+      "sha256": "b67cd7014e5a3bea1a544e6c1c4d727b1981b94208ee9afd1634912fd1c64a3e",
+      "layer": "personas"
+    },
+    "persona-agricultora": {
+      "name": "Agricultora",
+      "category": "people",
+      "folder": "Oficios del rancho",
+      "file": "procedural/rancho/persona-agricultora.glb",
+      "heightM": 1.63,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 23764,
+      "sha256": "1b668ac5fc877d88a235417610c88a8edbff9042fe33181aaf924558df632234",
+      "layer": "personas"
+    },
+    "persona-albanil": {
+      "name": "Albañil",
+      "category": "people",
+      "folder": "Oficios del rancho",
+      "file": "procedural/rancho/persona-albanil.glb",
+      "heightM": 1.75,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 23764,
+      "sha256": "4f16992e994b84aff9331340fdd2ce17f54d0823977eb45ad2d288c8d0b52739",
+      "layer": "personas"
+    },
+    "persona-cocinera": {
+      "name": "Cocinera",
+      "category": "people",
+      "folder": "Oficios del rancho",
+      "file": "procedural/rancho/persona-cocinera.glb",
+      "heightM": 1.62,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 25600,
+      "sha256": "44cb9cc0de22a2932f4c03436703b52c3a564063bad22f74c2af954ff60de886",
+      "layer": "personas"
+    },
+    "persona-guia": {
+      "name": "Guía del rancho",
+      "category": "people",
+      "folder": "Oficios del rancho",
+      "file": "procedural/rancho/persona-guia.glb",
+      "heightM": 1.66,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 25620,
+      "sha256": "9feed9d94ca7abe876b72a62f6fd291a8ace243204c20714dc2aea1986f20b94",
+      "layer": "personas"
+    },
+    "persona-jardinero": {
+      "name": "Jardinero",
+      "category": "people",
+      "folder": "Oficios del rancho",
+      "file": "procedural/rancho/persona-jardinero.glb",
+      "heightM": 1.71,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 23768,
+      "sha256": "ebaf14d7d63debac297cb00c1c6e19299436d06b1ce1da25cd1d5ee900686884",
+      "layer": "personas"
+    },
+    "persona-madre": {
+      "name": "Madre",
+      "category": "people",
+      "folder": "Familias",
+      "file": "procedural/rancho/persona-madre.glb",
+      "heightM": 1.64,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 23332,
+      "sha256": "77256bf89247f415e4c4112eccb762aee38988aa22353c0414563f0788e98f33",
+      "layer": "personas"
+    },
+    "persona-mesero": {
+      "name": "Mesero",
+      "category": "people",
+      "folder": "Oficios del rancho",
+      "file": "procedural/rancho/persona-mesero.glb",
+      "heightM": 1.73,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 25104,
+      "sha256": "d8d574c45f1e65c2f2bba63706f0e9f1d607de3053dce5c68f787a9897de8b11",
+      "layer": "personas"
+    },
+    "persona-nina": {
+      "name": "Niña",
+      "category": "people",
+      "folder": "Familias",
+      "file": "procedural/rancho/persona-nina.glb",
+      "heightM": 1.16,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 23508,
+      "sha256": "e8644fef6a6d6d5955d8d46358328ab22659e9b5c25f730b70c81bc65044dea0",
+      "layer": "personas"
+    },
+    "persona-nino": {
+      "name": "Niño",
+      "category": "people",
+      "folder": "Familias",
+      "file": "procedural/rancho/persona-nino.glb",
+      "heightM": 1.25,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 23860,
+      "sha256": "3e8721fdf08763d462881cc5fc8dd001d6f8d7bf8ad693a3ef6729251c51e2ed",
+      "layer": "personas"
+    },
+    "persona-padre": {
+      "name": "Padre",
+      "category": "people",
+      "folder": "Familias",
+      "file": "procedural/rancho/persona-padre.glb",
+      "heightM": 1.78,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 23260,
+      "sha256": "dd5c878341d227c2196f25f2d5ebf25997591d8bbef27b57b554f89e9a85a9e1",
+      "layer": "personas"
+    },
+    "persona-ranchero": {
+      "name": "Ranchero",
+      "category": "people",
+      "folder": "Oficios del rancho",
+      "file": "procedural/rancho/persona-ranchero.glb",
+      "heightM": 1.77,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 23756,
+      "sha256": "3235706eb6c1227cc393ac6ec4104c96a8ea0c506dad3486c42d642e9514e226",
+      "layer": "personas"
+    },
+    "persona-veterinaria": {
+      "name": "Veterinaria",
+      "category": "people",
+      "folder": "Oficios del rancho",
+      "file": "procedural/rancho/persona-veterinaria.glb",
+      "heightM": 1.67,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 25112,
+      "sha256": "5e7025e3f43d85445e7f8b1b22744b0d2cfb0def56a3208657bbcca5fb9d9d08",
+      "layer": "personas"
+    },
+    "piedraL": {
+      "kind": "plant",
+      "name": "Roca grande",
+      "note": "1,50–2,50 m",
+      "category": "decorations",
+      "heightM": 1.793,
+      "generator": "flora.js#createPlant(type, seed)",
+      "variants": [
+        {
+          "node": "variant-0",
+          "seed": 77542
+        },
+        {
+          "node": "variant-1",
+          "seed": 82848
+        },
+        {
+          "node": "variant-2",
+          "seed": 86539
+        },
+        {
+          "node": "variant-3",
+          "seed": 91526
+        },
+        {
+          "node": "variant-4",
+          "seed": 40762
+        },
+        {
+          "node": "variant-5",
+          "seed": 44645
+        }
+      ],
+      "file": "procedural/rancho/piedraL.glb",
+      "bytes": 155212,
+      "sha256": "7cae822f270db480d379703ca164e605a2a0a6e05e607648df5e0493f086f67a",
+      "triangles": 1080,
+      "meshes": 6,
+      "animated": false,
+      "folder": "Piedras",
+      "layer": "decoracion"
+    },
+    "piedraM": {
+      "kind": "plant",
+      "name": "Roca mediana",
+      "note": "0,70–1,20 m",
+      "category": "decorations",
+      "heightM": 0.8886,
+      "generator": "flora.js#createPlant(type, seed)",
+      "variants": [
+        {
+          "node": "variant-0",
+          "seed": 73395
+        },
+        {
+          "node": "variant-1",
+          "seed": 96098
+        },
+        {
+          "node": "variant-2",
+          "seed": 98587
+        },
+        {
+          "node": "variant-3",
+          "seed": 23044
+        },
+        {
+          "node": "variant-4",
+          "seed": 48219
+        },
+        {
+          "node": "variant-5",
+          "seed": 51131
+        }
+      ],
+      "file": "procedural/rancho/piedraM.glb",
+      "bytes": 155304,
+      "sha256": "d9e25d7018d120064f8088b0011e19352d4263d425778e1ca5dc74973931f0b4",
+      "triangles": 1080,
+      "meshes": 6,
+      "animated": false,
+      "folder": "Piedras",
+      "layer": "decoracion"
+    },
+    "piedraS": {
+      "kind": "plant",
+      "name": "Piedra pequeña",
+      "note": "0,25–0,50 m",
+      "category": "decorations",
+      "heightM": 0.3972,
+      "generator": "flora.js#createPlant(type, seed)",
+      "variants": [
+        {
+          "node": "variant-0",
+          "seed": 69855
+        },
+        {
+          "node": "variant-1",
+          "seed": 2200
+        },
+        {
+          "node": "variant-2",
+          "seed": 7021
+        },
+        {
+          "node": "variant-3",
+          "seed": 15013
+        },
+        {
+          "node": "variant-4",
+          "seed": 17299
+        },
+        {
+          "node": "variant-5",
+          "seed": 54830
+        }
+      ],
+      "file": "procedural/rancho/piedraS.glb",
+      "bytes": 155508,
+      "sha256": "96e5f541dec020ae7e85f9d03804f032f5408ae907ccce9888548f68b53dc924",
+      "triangles": 1080,
+      "meshes": 6,
+      "animated": false,
+      "folder": "Piedras",
+      "layer": "decoracion"
+    },
+    "pilar-piedra": {
+      "name": "Pilar piedra",
+      "category": "ranch",
+      "folder": "Cercas, bardas y accesos",
+      "file": "procedural/rancho/pilar-piedra.glb",
+      "heightM": 1.329,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 95668,
+      "sha256": "4c41857380a1f565cf003cd6918cb84dae206635760bc68e1a811e9ce1efb6af",
+      "layer": "rancho"
+    },
+    "pollito": {
+      "kind": "prop",
+      "name": "Pollito",
+      "note": "Amarillo suave · tamaño de cría",
+      "category": "animals",
+      "heightM": 0.2938,
+      "generator": "props.js#createUtility(type)",
+      "variants": [
+        {
+          "node": "variant-0",
+          "seed": 0
+        }
+      ],
+      "file": "procedural/rancho/pollito.glb",
+      "bytes": 30784,
+      "sha256": "d544dd807183d10a0ae9bad02bd01b32e6e43bfb523a40daf55a0fc6598b2dcd",
+      "triangles": 3186,
+      "meshes": 17,
+      "animated": false,
+      "folder": "Aves de corral",
+      "layer": "fauna"
+    },
+    "pollo-joven": {
+      "name": "Pollo joven",
+      "category": "animals",
+      "folder": "Aves de corral",
+      "file": "procedural/rancho/pollo-joven.glb",
+      "heightM": 0.4788,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 50204,
+      "sha256": "e611d53113daccc03d52bd36cd8fce8305cef8c84984b6bfe6392ef6faeefefe",
+      "layer": "fauna"
+    },
+    "porton-madera-vehicular": {
+      "name": "Portón vehicular de madera",
+      "category": "ranch",
+      "folder": "Cercas, bardas y accesos",
+      "file": "procedural/rancho/porton-madera-vehicular.glb",
+      "heightM": 1.5328,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 30676,
+      "sha256": "8105ba108c6c640fbce55b58f6f61657d91aac7c24978cf72d5e68d8f1eb2180",
+      "layer": "rancho"
+    },
+    "postes-con-soga-3m": {
+      "name": "Postes con soga · 3 m",
+      "category": "ranch",
+      "folder": "Cercas, bardas y accesos",
+      "file": "procedural/rancho/postes-con-soga-3m.glb",
+      "heightM": 0.9158,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 21428,
+      "sha256": "7ed480766cd2d34a8d2629c4f2ad0bebfab624e0829ad4e225e037e99e633875",
+      "layer": "rancho"
+    },
+    "reja-forjada-3m": {
+      "name": "Reja forjada · 3 m",
+      "category": "ranch",
+      "folder": "Cercas, bardas y accesos",
+      "file": "procedural/rancho/reja-forjada-3m.glb",
+      "heightM": 1.5705,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 46556,
+      "sha256": "d57193ef66b3edc678ca23db8209db40bbb280aea885de9325b121051dbb272d",
+      "layer": "rancho"
+    },
+    "remate-piedra-y-zacate": {
+      "name": "Remate piedra y zacate",
+      "category": "ranch",
+      "folder": "Cercas, bardas y accesos",
+      "file": "procedural/rancho/remate-piedra-y-zacate.glb",
+      "heightM": 0.4625,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 68820,
+      "sha256": "e918eb72cd12c6448079fb9b7a1f9561ea060522b714406316c1bedec2936953",
+      "layer": "rancho"
+    },
+    "tranca-madera-peatonal": {
+      "name": "Tranca madera peatonal",
+      "category": "ranch",
+      "folder": "Cercas, bardas y accesos",
+      "file": "procedural/rancho/tranca-madera-peatonal.glb",
+      "heightM": 1.3033,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 29560,
+      "sha256": "c4e16d6fd7e570484308510683d8ef59e04022cff0af79935a86ced34e072967",
+      "layer": "rancho"
+    },
+    "yegua": {
+      "kind": "prop",
+      "name": "Yegua",
+      "note": "Capa clara · crin arena",
+      "category": "animals",
+      "heightM": 2.2116,
+      "generator": "props.js#createUtility(type)",
+      "variants": [
+        {
+          "node": "variant-0",
+          "seed": 0
+        }
+      ],
+      "file": "procedural/rancho/yegua.glb",
+      "bytes": 88892,
+      "sha256": "5d172dfe7de51555f715a1629eaa46372e6ff544102de9a3f58eb58d009084f5",
+      "triangles": 11052,
+      "meshes": 55,
+      "animated": false,
+      "folder": "Fauna de rancho",
+      "layer": "fauna"
+    },
+    "yuca-de-rancho": {
+      "name": "Yuca de rancho",
+      "category": "vegetation",
+      "folder": "Flora de rancho",
+      "file": "procedural/rancho/yuca-de-rancho.glb",
+      "heightM": 1.5795,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 25280,
+      "sha256": "bd06c610171f0228d2597aeac9b840b164641b8bf76ae45d84bfd1041f5cbf7f",
+      "layer": "vegetacion"
+    },
+    "zacate-seco": {
+      "name": "Zacate seco",
+      "category": "vegetation",
+      "folder": "Flora de rancho",
+      "file": "procedural/rancho/zacate-seco.glb",
+      "heightM": 0.9858,
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 53144,
+      "sha256": "281dcff05d2110b3352ff717d7158906fceed1248bb0847e3d32e9a0455196dd",
+      "layer": "vegetacion"
+    }
+  },
+  "modules": {
+    "mod:7e742701e48ccf5b4e69cdd1": {
+      "kind": "module",
+      "name": "Acceso principal · Media Luna",
+      "category": "buildings",
+      "folder": "Accesos",
+      "layer": "edificios",
+      "heightM": 6.89,
+      "yawDeg": 0,
+      "server": "../world/medialuna/procedural/rancho/acceso-principal-medialuna.glb",
+      "bundled": true,
+      "normalization": {
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1,
+        "yawDeg": 0
+      },
+      "bytes": 172792,
+      "sha256": "7e742701e48ccf5b4e69cdd12eba8daf4ab06eeb661004d008594f37ae9d4c3b",
+      "keepSeparate": true
+    },
+    "mod:26e79df4e52292d819e689c2": {
+      "kind": "module",
+      "name": "Ford F-150 2026",
+      "category": "vehicles",
+      "folder": "Vehículos de trabajo",
+      "layer": "vehiculos",
+      "heightM": 1.9498,
+      "yawDeg": 0,
+      "server": "../world/medialuna/procedural/rancho/ford-f150-2026.glb",
+      "bundled": true,
+      "normalization": {
+        "offset": [
+          0,
+          0.0020000040531158447,
+          -0.006999969482421875
+        ],
+        "scale": 1,
+        "yawDeg": 0
+      },
+      "bytes": 68292,
+      "sha256": "26e79df4e52292d819e689c29045a14680794dcd7773baac6ffe4f957f253926"
+    },
+    "mod:fa71a0e0733fb7551cc9857e": {
+      "kind": "module",
+      "name": "Vid individual",
+      "category": "plants",
+      "folder": "Viñedo y cultivo",
+      "layer": "vegetacion",
+      "heightM": 1.0509,
+      "yawDeg": 0,
+      "server": "../world/medialuna/procedural/rancho/vid-individual.glb",
+      "bundled": true,
+      "normalization": {
+        "offset": [
+          0.05159083008766174,
+          -1.593342916494933e-05,
+          0.034569114446640015
+        ],
+        "scale": 1,
+        "yawDeg": 0
+      },
+      "bytes": 21284,
+      "sha256": "fa71a0e0733fb7551cc9857e1a729403ad53c0d13cc6b2973b8c1d0c8941f76c"
+    },
+    "mod:1ff0c7adae95a98eaeb5ff21": {
+      "kind": "module",
+      "name": "Acceso principal · Media Luna",
+      "category": "buildings",
+      "folder": "Accesos",
+      "layer": "edificios",
+      "heightM": 6.270034085,
+      "yawDeg": 0,
+      "server": "../world/medialuna/procedural/rancho/acceso-principal-medialuna.glb",
+      "bundled": true,
+      "normalization": {
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "scale": 0.9100194608127722,
+        "yawDeg": 0
+      },
+      "bytes": 172792,
+      "sha256": "7e742701e48ccf5b4e69cdd12eba8daf4ab06eeb661004d008594f37ae9d4c3b",
+      "keepSeparate": true
+    }
+  },
+  "retired": {
+    "mod:e08eb2bcd21996658ac79688": "Recurso ausente en el servidor",
+    "mod:298a80f647c2ab01d0306cbe": "Duplicado del Jetta en uso",
+    "mod:3490ffc0f68c62bd83ea36df": "Sustituido por Ford F-150 2026",
+    "mod:5feedec3b0350d925a1e6d73": "Sustituido por el acceso principal de Media Luna",
+    "mod:7411fe1274ff9e368183365b": "Duplicado de Jacaranda joven, clasificado como edificio",
+    "mod:e554a8a7df18211ad2352204": "Versión anterior de Vid individual",
+    "mod:3f49d14f2a363515d4dcaa6a": "Duplicado del maguey con variantes",
+    "mod:96e5f541dec020ae7e85f9d0": "Duplicado de Piedra S",
+    "mod:7cae822f270db480d379703c": "Duplicado de Piedra L",
+    "mod:1ff0c7adae95a98eaeb5ff21": "Versión anterior del acceso principal"
+  }
+}

@@ -1,6 +1,6 @@
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
-import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261206-6';
+import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261206-7';
 
 const world = '../world/medialuna/';
 const params = new URLSearchParams(location.search);

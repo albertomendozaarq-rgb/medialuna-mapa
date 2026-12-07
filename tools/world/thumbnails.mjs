@@ -12,6 +12,9 @@ if (!backup) throw new Error('Uso: npm run world:thumbnails -- <carpeta-respaldo
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const world = 'world/medialuna';
 const catalog = JSON.parse(await readFile(join(root, world, 'catalog.json'), 'utf8'));
+const ranch = JSON.parse(await readFile(join(root, world, 'catalog-rancho.json'), 'utf8'));
+Object.assign(catalog.procedural, ranch.procedural);
+Object.assign(catalog.modules, ranch.modules);
 const output = join(root, 'pc/thumbnails');
 const origin = 'http://localhost:4173';
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary' };
@@ -33,10 +36,11 @@ try {
   let count = 0;
   const entries = [...Object.entries(catalog.procedural), ...Object.entries(catalog.modules)];
   for (const [type, entry] of entries) {
-    if (entry.missing || entry.hidden) continue;
+    if (entry.missing || entry.hidden || Object.hasOwn(ranch.retired, type)) continue;
     const name = thumbnailFile(type, entry);
     if (!name) throw new Error(`Falta SHA-256 para ${type}`);
-    const file = entry.file ? join(root, world, entry.file) : resolve(backup, 'principal/modules', type.slice(4) + '.glb');
+    const file = entry.bundled ? join(root, 'pc', entry.server) :
+      entry.file ? join(root, world, entry.file) : resolve(backup, 'principal/modules', type.slice(4) + '.glb');
     const sha = createHash('sha256').update(await readFile(file)).digest('hex');
     if (sha !== entry.sha256) throw new Error(`El GLB de ${type} difiere del catálogo`);
     const params = new URLSearchParams({ type, thumbnail: '1', modbase: '/modules/' });

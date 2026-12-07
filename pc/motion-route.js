@@ -109,8 +109,9 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
     axis: node.name.startsWith('gait-x-') ? pc.Vec3.RIGHT : pc.Vec3.FORWARD,
     sign: node.name.includes('-positive') ? 1 : -1,
   }));
-  const wheels = entity.find(node => /^wheel-n?[xz]-[0-9]+(?:\.[0-9]+)?(?:-\d+)?$/.test(node.name)).map(node => {
-    const [, axle, radius] = node.name.split('-');
+  const useFordWheels = record.type === 'mod:26e79df4e52292d819e689c2';
+  const wheels = entity.find(node => (useFordWheels && /^Wheel_[FR][LR]$/.test(node.name)) || /^wheel-n?[xz]-[0-9]+(?:\.[0-9]+)?(?:-\d+)?$/.test(node.name)).map(node => {
+    const [, axle = 'x', radius = '0.405'] = node.name.split('-');
     const scale = node.getWorldTransform().getScale().y;
     const axis = axle.endsWith('x') ? new pc.Vec3(1, 0, 0) : new pc.Vec3(0, 0, 1);
     if (axle.startsWith('n')) axis.mulScalar(-1);

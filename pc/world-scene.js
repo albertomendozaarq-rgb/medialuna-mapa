@@ -8,11 +8,11 @@
 //  · Modelos GLB publicados: una entidad por ejemplar, en un lote estático.
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
-import { createRoutePlayer, motionKind } from './motion-route.js?v=20261206-5';
+import { createRoutePlayer, motionKind } from './motion-route.js?v=20261206-6';
 import { createWind, windPart } from './wind.js';
 import { applySurfaces } from './surfaces.js';
 import * as pc from 'playcanvas';
-import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261206-6';
+import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261206-7';
 import { createTerrain } from './terrain-layer.js?v=20261206-6';
 
 export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';
@@ -37,11 +37,29 @@ export async function loadObjects(worldBase, doc = 'published', apiBase = '../ap
     const r = await fetch(`${apiBase}world.php?doc=${doc}`, { cache: 'no-store' });
     if (r.ok) {
       const d = await r.json();
-      if (Array.isArray(d.objects)) return { objects: d.objects, source: doc, meta: d };
+      if (Array.isArray(d.objects)) return { objects: removeOverlappingEntrance(d), source: doc, meta: d };
     }
   } catch { /* sin servidor PHP (pruebas locales): se usa el repositorio */ }
   const objects = await fetch(worldBase + 'objects.json').then(r => r.json());
   return { objects, source: 'repositorio', meta: null };
+}
+
+function removeOverlappingEntrance(data) {
+  const old = data.objects.find(o => o.id === 'obj-001073' && o.type === 'mod:5feedec3b0350d925a1e6d73');
+  const current = data.objects.find(o => o.id === 'obj-001282' && o.type === 'mod:1ff0c7adae95a98eaeb5ff21');
+  if (!old || !current || old.motionRoute || old.light || Object.keys(old.surfaces || {}).length ||
+      (old.title && current.title) || (old.label && current.label) ||
+      (old.annotation && current.annotation)) return data.objects;
+  const subjects = [...(data.storytelling?.markers || []), ...(data.storytelling?.stories || [])];
+  if (subjects.some(item => item.objectId === old.id)) return data.objects;
+  const distance = Math.hypot(...old.position.map((coordinate, axis) => coordinate - current.position[axis]));
+  if (distance >= 0.75) return data.objects;
+  return data.objects.filter(o => o !== old).map(o => o === current ? {
+    ...current,
+    title: current.title || old.title,
+    label: current.label || old.label,
+    annotation: current.annotation || old.annotation,
+  } : o);
 }
 
 export async function createWorld(app, { worldBase, objects, modbase = null, masksUrls = null, batchModules = true, windSettings, requestWindFrame, animateRoutes = false, onProgress = () => {} }) {
@@ -164,7 +182,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       const measured = measureModel(container);
       normalization = { offset: measured.offset, scale: entry.heightM / measured.height, yawDeg: entry.yawDeg };
     }
-    modules.set(id, { container, normalization, dynamic: entry.dynamic });
+    modules.set(id, { container, normalization, dynamic: entry.dynamic, keepSeparate: entry.keepSeparate });
   }
 
   // La escena sólo precarga tipos colocados. Las solicitudes simultáneas
@@ -249,7 +267,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       wrap.setLocalEulerAngles(0, nz.yawDeg, 0);
       wrap.setLocalScale(nz.scale, nz.scale, nz.scale);
       const moving = animateRoutes && o.motionRoute?.points?.length >= 2;
-      const batchGroupId = moving || Object.keys(o.surfaces || {}).length ? -1 : modulesBatch?.id;
+      const batchGroupId = moving || m.keepSeparate || Object.keys(o.surfaces || {}).length ? -1 : modulesBatch?.id;
       const model = m.container.instantiateRenderEntity({ castShadows: true, receiveShadows: true, batchGroupId });
       if (m.dynamic) model.setLocalPosition(model.getLocalPosition().clone().add(new pc.Vec3(...nz.offset)));
       else model.setLocalPosition(...nz.offset);

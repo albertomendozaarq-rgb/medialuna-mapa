@@ -14,10 +14,10 @@
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261206-6';
+import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261206-7';
 import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';
 import { mountRain } from './rain.js?v=20261206-3';
-import { createLighting } from './lighting.js?v=20261204-5';
+import { createLighting } from './lighting.js?v=20261206-6';
 
 import { mountStoryVisitor, storyData } from './story.js?v=20261206-6';
 
@@ -73,12 +73,12 @@ app.render = () => { framesRendered++; renderOriginal(); };
 // ---------------------------------------------------------------- escena
 app.scene.fog.type = pc.FOG_LINEAR;
 app.scene.fog.color = new pc.Color(0.80, 0.85, 0.84);
-app.scene.fog.start = 700;
-app.scene.fog.end = 2400;
+app.scene.fog.start = 95;
+app.scene.fog.end = 390;
 
 
 const camera = new pc.Entity('camara');
-camera.addComponent('camera', { clearColor: new pc.Color(0.80, 0.85, 0.84), farClip: 4000, nearClip: 0.5, fov: 42 });
+camera.addComponent('camera', { clearColor: new pc.Color(0.80, 0.85, 0.84), farClip: 4000, nearClip: 0.5, fov: 48 });
 app.root.addChild(camera);
 
 // ---------------------------------------------------------------- datos
@@ -108,11 +108,11 @@ const stats = { get objectsPlaced() { return W.stats.objects; }, get missing() {
 const loadMs = performance.now() - t0;
 
 // ---------------------------------------------------------------- cámara
-// Vista general (la misma del mapa actual). ?vista=guardada usa la última
+// Encuadre de llegada al rancho. ?vista=guardada usa la última
 // cámara guardada en el avance.
 const saved = params.get('vista') === 'guardada';
 const target = saved ? new pc.Vec3(...env.camera.target) : new pc.Vec3(-16, 59, 171);
-const position = saved ? new pc.Vec3(...env.camera.position) : new pc.Vec3(-16, 118, 292);
+const position = saved ? new pc.Vec3(...env.camera.position) : new pc.Vec3(-16, 81, 247);
 camera.setPosition(position);
 camera.lookAt(target);
 camera.addComponent('script');

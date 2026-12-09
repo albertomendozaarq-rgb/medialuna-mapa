@@ -19,14 +19,14 @@ import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';
 import { mountRain } from './rain.js?v=20261206-3';
 import { createLighting } from './lighting.js?v=20261206-6';
 
-import { mountStoryVisitor, storyData } from './story.js?v=20261206-6';
+import { mountStoryVisitor, storyData } from './story.js?v=20261208-1';
 
 const WORLD = '../world/medialuna/';
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const settings = {
   fpsCap: +(params.get('fps') ?? 60),            // 0 = sin límite
-  pixelRatio: +(params.get('pr') ?? Math.min(devicePixelRatio, 1.5)),
+  pixelRatio: +(params.get('pr') ?? Math.min(devicePixelRatio, 1)),
   shadows: params.get('shadows') !== '0',
   onDemand: params.get('ondemand') !== '0',
 };
@@ -103,6 +103,7 @@ const lighting = createLighting(app, { camera, catalog: W.catalog, settings: par
 lighting.sync(W.records.values());
 const sun = lighting.sun;
 sun.light.castShadows = settings.shadows;
+sun.light.shadowResolution = 1024;
 const world = { source };
 const stats = { get objectsPlaced() { return W.stats.objects; }, get missing() { return W.stats.missing; }, get instancedDraws() { return W.stats.batches; }, perObjectDraws: 0 };
 const loadMs = performance.now() - t0;
@@ -117,10 +118,10 @@ camera.setPosition(position);
 camera.lookAt(target);
 camera.addComponent('script');
 const controls = camera.script.create(CameraControls, {
-  properties: { enableFly: false, groundPan: true, zoomRange: new pc.Vec2(2.5, 1600), pitchRange: new pc.Vec2(-88, -4), rotateSpeed: 0.25, zoomSpeed: 0.0015 },
+  properties: { enableFly: true, groundPan: true, moveSpeed: 24, moveFastSpeed: 48, moveDamping: 0.92, rotateDamping: 0.9, zoomDamping: 0.9, zoomRange: new pc.Vec2(2.5, 1600), pitchRange: new pc.Vec2(-88, -4), rotateSpeed: 0.25, zoomSpeed: 0.0015 },
 });
 controls.leftButton = 'pan';
-controls.middleButton = 'orbit';
+controls.middleButton = 'pan';
 controls.rightButton = 'orbit';
 // reset() después del primer cuadro: el script se inicializa en ese momento.
 app.once('update', () => controls.reset(target, position));
@@ -137,7 +138,7 @@ app.on('update', () => {
   if (moved) { lastCam.set(m); dirty(); }
 });
 
-mountStoryVisitor(app, camera, canvas, controls, storyData(meta?.storytelling), W.records, dirty);
+mountStoryVisitor(app, camera, canvas, controls, storyData(meta?.storytelling), W.records, dirty, W.catalog);
 $('#loading').hidden = true;
 dirty(4);
 
@@ -174,6 +175,9 @@ carga <b>${(loadMs / 1000).toFixed(1)} s</b> · resolución <b>${device.width}×
     app.resizeCanvas(); dirty(3);
   };
 }
-setInterval(() => { if (!hud.matches(':hover')) renderHud(); }, 1000);
-renderHud();
+if (params.get('debug') === '1') {
+  hud.hidden = false;
+  setInterval(() => { if (!hud.matches(':hover')) renderHud(); }, 1000);
+  renderHud();
+}
 globalThis.__mlpc = { app, stats, settings, world, wind: W.wind, routePlayers: W.routePlayers, loadMs, camera, controls, heightAt, framesRendered: () => framesRendered, drawCalls: () => drawCalls };

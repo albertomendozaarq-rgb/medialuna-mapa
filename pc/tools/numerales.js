@@ -1,4 +1,4 @@
-import { orderedMarkers } from '../story.js?v=20261206-4';
+import { visitCategories, orderedMarkers } from '../story.js?v=20261208-1';
 
 export default {
   id: 'numerales',
@@ -11,6 +11,7 @@ export default {
       <label>Numeral <select name="existing"></select></label>
       <label>Número <input name="number" type="number" min="1" max="9999" required></label>
       <label>Nombre del sitio <input name="title" maxlength="100" required></label>
+      <label>Categoría <select name="category" aria-label="Categoría"></select></label>
       <label>¿Sabías que? <textarea name="info" rows="3" maxlength="2000"></textarea></label>
       <label>Mascota <select name="mascot" aria-label="Mascota"></select></label>
       <label>Tamaño <input name="size" type="number" min="18" max="75" value="32" required></label>
@@ -20,20 +21,23 @@ export default {
       <button type="button" name="remove">Eliminar numeral</button>
       <p role="status"></p>`;
     const fields = form.elements, status = form.querySelector('p');
+    fields.category.replaceChildren(new Option('Sin categoría', ''), ...Object.entries(visitCategories)
+      .map(([id, label]) => new Option(label, id)));
     let pending, relocate = false;
     const choose = id => {
       fields.existing.value = id || '';
       const marker = story.markers.find(item => item.id === id);
       if (!marker) {
         fields.number.value = Math.max(0, ...story.markers.map(item => Number(item.number))) + 1;
-        fields.title.value = fields.info.value = fields.mascot.value = '';
+        fields.title.value = fields.info.value = fields.mascot.value = fields.category.value = '';
         fields.size.value = 32; fields.opacity.value = 100;
         fields.remove.hidden = true;
         return;
       }
-      fields.number.value = marker.number; fields.title.value = marker.name; fields.info.value = marker.info;
+      fields.number.value = marker.number; fields.title.value = marker.name; fields.info.value = marker.info || '';
+      fields.category.value = marker.category || '';
       fields.mascot.value = marker.mascotId || '';
-      fields.size.value = marker.size; fields.opacity.value = Math.round(marker.opacity * 100);
+      fields.size.value = marker.size ?? 32; fields.opacity.value = Math.round((marker.opacity ?? 1) * 100);
       fields.remove.hidden = false;
     };
     this.refresh = id => {
@@ -77,7 +81,7 @@ export default {
         return;
       }
       const marker = { ...existing, id: existing?.id || crypto.randomUUID(), number, name: fields.title.value.trim(),
-        info: fields.info.value.trim(), mascotId: fields.mascot.value, size: fields.size.valueAsNumber,
+        info: fields.info.value.trim(), category: fields.category.value, mascotId: fields.mascot.value, size: fields.size.valueAsNumber,
         opacity: fields.opacity.valueAsNumber / 100 };
       const object = records.get(selection.keys().next().value);
       if (relocate) {

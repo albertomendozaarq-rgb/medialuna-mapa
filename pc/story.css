@@ -32,3 +32,12 @@
 .story-editor{margin:0 0 8px}
 .story-editor h3{margin:0}
 .story-mascots .remove-mascot{min-height:25px;color:#ffd5cc;background:#422d2a}
+[data-category="naturaleza"]{--visit-color:#41734a}
+[data-category="gastronomia"]{--visit-color:#a64d17}
+[data-category="experiencias"]{--visit-color:#795036}
+[data-category="aventura"]{--visit-color:#70488e}
+[data-category="servicios"]{--visit-color:#285f8e}
+.story-index{padding-bottom:max(7px,env(safe-area-inset-bottom))}
+.story-index button{min-height:36px;border-color:var(--visit-color,#647565)}
+.story-index strong,.map-markers [data-category] .marker-number:not(:empty){display:grid;place-items:center;min-width:20px;height:20px;padding-inline:3px;box-sizing:border-box;border-radius:999px;background:var(--visit-color,#404b40);color:#fff}
+.story-index button > span{color:#f3d788}

@@ -20,19 +20,19 @@
  #loading{position:fixed;inset:0;display:grid;place-items:center;background:#e9e6da;font:16px Georgia,serif}
  #loading[hidden]{display:none}
  #hint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:#f6f3e8e6;padding:6px 12px;border-radius:999px;font-size:12px;white-space:nowrap}
- @media(max-width:700px){#hud{top:auto;bottom:52px;right:8px;left:8px;width:auto}#hint{font-size:11px}}
+ @media(max-width:700px){#hud{top:auto;bottom:100px;right:8px;left:8px;width:auto}#hint{display:none}}
  .rain-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;background:#28405518}
  .rain-overlay[hidden]{display:none}
  .context-toggle{cursor:pointer;padding:4px 7px;border:1px solid #7e8e71;border-radius:4px;background:#26372c;color:#f0f3e9;font:600 11px system-ui}
 </style>
-<link rel="stylesheet" href="./story.css?v=20261206-5">
+<link rel="stylesheet" href="./story.css?v=20261208-1">
 </head>
 <body>
 <canvas id="app"></canvas>
 <header><strong>MEDIA LUNA</strong><a href="./editor.html?modo=diseno">Modo diseño</a></header>
-<div id="hud" aria-label="Rendimiento"></div>
+<div id="hud" aria-label="Rendimiento" hidden></div>
 <div id="hint">Arrastra para mover · botón derecho gira · rueda acerca · flechas/WASD mueven</div>
 <div id="loading">Cargando Media Luna World Data…</div>
-<script type="module" src="./app.js?v=20261206-9"></script>
+<script type="module" src="./app.js?v=20261208-1"></script>
 </body>
 </html>

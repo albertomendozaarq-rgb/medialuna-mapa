@@ -1,4 +1,4 @@
-import { mascotUrl, orderedMarkers, storyPhotoUrl } from '../story.js?v=20261206-5';
+import { visitCategories, mascotUrl, orderedMarkers, storyPhotoUrl } from '../story.js?v=20261208-1';
 
 const maxPhotoEdge = 2048;
 const maxPhotoBytes = 1024 * 1024;
@@ -52,6 +52,7 @@ export default {
       <label class="object-story">Historias de objetos <select name="existing"></select></label>
       <p class="object-story" data-anchor></p>
       <label class="object-story">Nombre del objeto <input name="title" maxlength="100"></label>
+      <label class="object-story">Categoría <select name="category" aria-label="Categoría"></select></label>
       <label>Historia breve <textarea name="info" rows="3" maxlength="650" required></textarea></label>
       <label>Mascota narradora <select name="narrator" required></select></label>
       <label>¿Qué explica la mascota? <textarea name="dialogue" rows="2" maxlength="350" required></textarea></label>
@@ -63,6 +64,8 @@ export default {
       <p role="status"></p>`;
     panel.content.dom.append(article);
     const fieldsStory = article.elements;
+    fieldsStory.category.replaceChildren(new Option('Sin categoría', ''), ...Object.entries(visitCategories)
+      .map(([id, label]) => new Option(label, id)));
     const articleStatus = article.querySelector('[role=status]');
     const photoLink = article.querySelector('[data-photo]');
     let saving = false;
@@ -85,6 +88,7 @@ export default {
       for (const element of article.querySelectorAll('.object-story')) element.hidden = !!marker;
       fieldsStory.title.required = !marker;
       fieldsStory.title.value = item?.name || selectedObject()?.title || (selectedObject() ? nameOf(selectedObject().type) : '');
+      fieldsStory.category.value = item?.category || '';
       fieldsStory.info.value = item?.info || marker?.info || '';
       fieldsStory.narrator.value = item?.mascotId || marker?.mascotId || '';
       fieldsStory.dialogue.value = item?.dialogue || '';
@@ -148,7 +152,7 @@ export default {
         return;
       }
       if (markerId) item.markerId = markerId;
-      else Object.assign(item, { objectId: object.id, position: [...object.position] });
+      else Object.assign(item, { category: fieldsStory.category.value, objectId: object.id, position: [...object.position] });
       saving = true;
       const inputs = [...fieldsStory].filter(field => !field.disabled);
       inputs.forEach(field => { field.disabled = true; });

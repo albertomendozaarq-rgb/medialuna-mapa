@@ -15,7 +15,7 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261209-4';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261209-5';
 import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20261206-7';
 import { mountMarkers, storyData } from './story.js?v=20261208-1';
 import { MAX_WIND } from './wind.js';
@@ -252,11 +252,28 @@ canvas.addEventListener('pointerdown', e => {
   }
   if (e.button === 0) down = { x: e.clientX, y: e.clientY, t: performance.now(), ray: rayAt(e) };
 }, true);
-canvas.addEventListener('pointermove', e => { if (activeTool?.pointerMove && (toolDrag || e.buttons === 0)) activeTool.pointerMove(ctx, toolEvent(e)); });
-canvas.addEventListener('pointerleave', () => { if (!toolDrag) activeTool?.pointerMove?.(ctx, { hit: null, buttons: 0 }); });
-canvas.addEventListener('pointercancel', () => { if (toolDrag) activeTool?.pointerCancel?.(); toolDrag = false; down = null; });
+let soilMove, soilFrame;
+canvas.addEventListener('pointermove', e => {
+  if (!activeTool?.pointerMove || (!toolDrag && e.buttons !== 0)) return;
+  if (activeTool.id !== 'suelos') { activeTool.pointerMove(ctx, toolEvent(e)); return; }
+  soilMove = e;
+  if (soilFrame) return;
+  soilFrame = requestAnimationFrame(() => {
+    soilFrame = 0;
+    if (soilMove && activeTool?.id === 'suelos') activeTool.pointerMove(ctx, toolEvent(soilMove));
+    soilMove = null;
+  });
+});
+canvas.addEventListener('pointerleave', () => { if (!toolDrag) { soilMove = null; activeTool?.pointerMove?.(ctx, { hit: null, buttons: 0 }); } });
+canvas.addEventListener('pointercancel', () => { if (toolDrag) activeTool?.pointerCancel?.(ctx); soilMove = null; toolDrag = false; down = null; });
 canvas.addEventListener('pointerup', e => {
-  if (toolDrag) { toolDrag = false; activeTool?.pointerUp?.(ctx, toolEvent(e)); return; }
+  if (toolDrag) {
+    if (soilMove && activeTool?.id === 'suelos') activeTool.pointerMove(ctx, toolEvent(soilMove));
+    soilMove = null;
+    toolDrag = false;
+    activeTool?.pointerUp?.(ctx, toolEvent(e));
+    return;
+  }
   if (e.button !== 0 || !down) return;
   const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
   const { from, dir } = down.ray;
@@ -300,16 +317,17 @@ function pickObject(from, dir) {
 }
 function rayTerrain(from, dir) {
   let t = 0, prev = from.clone();
+  let p = new pc.Vec3();
   for (let i = 0; i < 2000; i++) {
     t += 1.5;
-    const p = from.clone().add(dir.clone().mulScalar(t));
+    p.set(dir.x * t + from.x, dir.y * t + from.y, dir.z * t + from.z);
     if (p.y <= heightAt(p.x, p.z)) {
       // Afinar entre el paso anterior y éste.
       let a = prev, b = p;
       for (let k = 0; k < 12; k++) { const m = a.clone().lerp(a, b, 0.5); if (m.y <= heightAt(m.x, m.z)) b = m; else a = m; }
       return new pc.Vec3(b.x, heightAt(b.x, b.z), b.z);
     }
-    prev = p;
+    [prev, p] = [p, prev];
   }
   return null;
 }
@@ -1109,7 +1127,7 @@ const ctx = {
 const toolIcons = { espacios: '≡', animacion: '▶', suelos: '◩', iluminacion: '☼', numerales: '№', storytelling: '★', materiales: '◈' };
 for (const file of TOOL_FILES) {
   try {
-    const def = (await import(`./tools/${file.replace('./', '')}?v=20261209-4`)).default;
+    const def = (await import(`./tools/${file.replace('./', '')}?v=20261209-5`)).default;
     const t = Object.assign(Object.create(def), def);
     t.box = new Panel({ headerText: def.name, collapsible: false });
     t.panel?.call(t, { ...ctx, panel: t.box });

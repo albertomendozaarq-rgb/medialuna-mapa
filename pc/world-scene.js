@@ -14,7 +14,7 @@ import { applySurfaces } from './surfaces.js?v=20261209-4';
 import { applyRelief, createReliefLibrary, enhanceExistingTexture, stoneTexture } from './relief-textures.js?v=20261209-4';
 import * as pc from 'playcanvas';
 import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261206-7';
-import { createTerrain } from './terrain-layer.js?v=20261209-2';
+import { createTerrain } from './terrain-layer.js?v=20261209-5';
 
 export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';
 

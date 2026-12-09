@@ -12,20 +12,19 @@ const GROUPS = [
 const BASE_SOIL = 0; // el borrador devuelve la Pradera (suelo base del rancho)
 
 let s = { soil: 10, radius: 3, blend: 0.45, strength: 0.7, eraser: false };
-let stroke = null, last = null, backup = null;
+let stroke = null;
+const MASK_SIZE = 1024;
+const TILE_SIZE = 32;
 
-function bbox(a, r) {
-  if (!a) return { ...r };
-  return { xa: Math.min(a.xa, r.xa), xb: Math.max(a.xb, r.xb), ya: Math.min(a.ya, r.ya), yb: Math.max(a.yb, r.yb) };
-}
-// Copia de una región (filas) de las tres máscaras.
-function cut(masks, r) {
-  const out = {}, RES = 1024;
-  for (const k of ['a', 'b', 'c']) {
-    out[k] = [];
-    for (let y = r.ya; y <= r.yb; y++) out[k].push(masks[k].slice((y * RES + r.xa) * 4, (y * RES + r.xb + 1) * 4));
+function captureTiles(terrain, region) {
+  for (let y = Math.floor(region.ya / TILE_SIZE); y <= Math.floor(region.yb / TILE_SIZE); y++) {
+    for (let x = Math.floor(region.xa / TILE_SIZE); x <= Math.floor(region.xb / TILE_SIZE); x++) {
+      const key = y * (MASK_SIZE / TILE_SIZE) + x;
+      if (stroke.before.has(key)) continue;
+      const xa = x * TILE_SIZE, ya = y * TILE_SIZE;
+      stroke.before.set(key, terrain.snapshot({ xa, ya, xb: xa + TILE_SIZE - 1, yb: ya + TILE_SIZE - 1 }));
+    }
   }
-  return { r, s: out };
 }
 
 export default {
@@ -93,6 +92,7 @@ export default {
     ctx.controls.rightButton = 'orbit';
   },
   deactivate(ctx) {
+    this.pointerUp(ctx);
     ctx.controls.leftButton = 'pan';
     ctx.terrain.setBrush(0, 0, 0);
     ctx.dirty();
@@ -100,38 +100,55 @@ export default {
 
   pointerDown(ctx, ev) {
     if (!ev.hit) return false;
-    const T = ctx.terrain;
-    // Copia completa sólo al empezar el trazo; al terminar se guarda
-    // únicamente la región tocada (antes y después) para deshacer.
-    backup = backup || { a: new Uint8Array(T.masks.a), b: new Uint8Array(T.masks.b), c: new Uint8Array(T.masks.c) };
-    for (const k of ['a', 'b', 'c']) backup[k].set(T.masks[k]);
-    stroke = null;
-    last = null;
+    if (stroke) this.pointerUp(ctx);
+    stroke = { before: new Map(), last: null };
     this._dab(ctx, ev.hit);
     return true;
   },
   pointerMove(ctx, ev) {
-    if (!ev.hit) { ctx.terrain.setBrush(0, 0, 0); ctx.dirty(); return; }
-    ctx.terrain.setBrush(ev.hit.x, ev.hit.z, s.radius);
-    if (ev.buttons & 1 && backup && stroke) {
-      // Puntos intermedios: trazo continuo aunque el puntero vaya rápido.
-      const step = Math.max(0.3, s.radius * 0.35);
-      const dx = ev.hit.x - last.x, dz = ev.hit.z - last.z, d = Math.hypot(dx, dz);
-      for (let t = step; t <= d; t += step) this._dab(ctx, { x: last.x + dx * t / d, z: last.z + dz * t / d });
+    if (!ev.hit) {
+      ctx.terrain.setBrush(0, 0, 0);
+      if (stroke) stroke.last = null;
+      ctx.dirty();
+      return;
     }
+    ctx.terrain.setBrush(ev.hit.x, ev.hit.z, s.radius);
+    if (ev.buttons & 1 && stroke) this._trace(ctx, ev.hit);
     ctx.dirty();
   },
-  pointerUp(ctx) {
+  pointerUp(ctx, ev) {
     if (!stroke) return;
-    const T = ctx.terrain, region = stroke, before = cut(backup, region), after = cut(T.masks, region);
+    if (ev?.hit) this._trace(ctx, ev.hit);
+    const before = [...stroke.before.values()];
     stroke = null;
-
+    if (!before.length) return;
+    const after = before.map(tile => ctx.terrain.snapshot(tile.r));
+    const restore = tiles => {
+      for (const tile of tiles) ctx.terrain.restore(tile);
+      ctx.markUnsaved(true);
+      ctx.dirty();
+    };
     ctx.markUnsaved(true);
-    ctx.history.add({
-      name: 'pintar suelo',
-      undo: () => { T.restore(before); ctx.markUnsaved(true); ctx.dirty(); },
-      redo: () => { T.restore(after); ctx.markUnsaved(true); ctx.dirty(); },
-    });
+    ctx.history.add({ name: 'pintar suelo', undo: () => restore(before), redo: () => restore(after) });
+  },
+  pointerCancel(ctx) {
+    this.pointerUp(ctx);
+  },
+  _trace(ctx, hit) {
+    const start = stroke.last;
+    if (!start) { this._dab(ctx, hit); return; }
+    const dx = hit.x - start.x, dz = hit.z - start.z;
+    const distance = Math.hypot(dx, dz);
+    const spacing = Math.max(.15, s.radius * .42);
+    const count = Math.floor(distance / spacing);
+    if (!count) return;
+    // Para un salto largo, pintar desde el mismo origen y evitar bloquear el cuadro.
+    const passes = Math.min(count, 192);
+    const step = count > passes ? distance / passes : spacing;
+    for (let i = 1; i <= passes; i++) {
+      const t = i * step / distance;
+      this._dab(ctx, { x: start.x + dx * t, z: start.z + dz * t });
+    }
   },
   keyDown(ctx, e) {
     if (e.key === '[' || e.key === ']') {
@@ -143,9 +160,10 @@ export default {
   },
 
   _dab(ctx, p) {
-    const r = ctx.terrain.paint(p.x, p.z, { soil: s.eraser ? BASE_SOIL : s.soil, radius: s.radius, blend: s.blend, strength: s.strength });
-    stroke = bbox(stroke, r);
-    last = { x: p.x, z: p.z };
-    ctx.dirty();
+    const region = ctx.terrain.region(p.x, p.z, s.radius);
+    if (region.xa > region.xb || region.ya > region.yb) return;
+    captureTiles(ctx.terrain, region);
+    ctx.terrain.paint(p.x, p.z, { soil: s.eraser ? BASE_SOIL : s.soil, radius: s.radius, blend: s.blend, strength: s.strength });
+    stroke.last = { x: p.x, z: p.z };
   },
 };

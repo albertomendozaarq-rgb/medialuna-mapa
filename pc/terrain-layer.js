@@ -187,28 +187,31 @@ export async function createTerrain(app, { worldBase, heightmap, masksUrls = nul
     for (const k of ['a', 'b', 'c']) s[k].forEach((row, i) => masks[k].set(row, ((r.ya + i) * RES + r.xa) * 4));
     upload();
   }
-  // Se sube a la GPU como máximo una vez por cuadro.
+  // Agrupa las subidas de las tres máscaras mientras se arrastra el pincel.
   let pendingUpload = false;
   function upload() {
     if (pendingUpload) return;
     pendingUpload = true;
-    requestAnimationFrame(() => { pendingUpload = false; for (const k of ['a', 'b', 'c']) maskTex[k].upload(); app.renderNextFrame = true; });
+    setTimeout(() => { pendingUpload = false; for (const k of ['a', 'b', 'c']) maskTex[k].upload(); app.renderNextFrame = true; }, 34);
   }
+  const channels = [masks.a, masks.b, masks.c];
+  const channelIds = { a: 0, b: 1, c: 2 };
   // soil = índice 0–11; blend 0.1–0.75 = ancho del borde orgánico; strength 0–1
   function paint(cx, cz, { soil, radius, blend = 0.4, strength = 0.6 }) {
-    const r = region(cx, cz, radius), target = CH[soil];
+    const r = region(cx, cz, radius), target = CH[soil], targetIndex = channelIds[target.mask];
     for (let y = r.ya; y <= r.yb; y++) for (let x = r.xa; x <= r.xb; x++) {
-      const dx = (x - r.px) / r.rx, dy = (y - r.pz) / r.rz, d = Math.sqrt(dx * dx + dy * dy);
+      const dx = (x - r.px) / r.rx, dy = (y - r.pz) / r.rz, distance2 = dx * dx + dy * dy;
+      if (distance2 > 1) continue;
+      const d = Math.sqrt(distance2);
       // Borde orgánico: el radio varía con un ruido determinista.
       const edge = 1 - blend * (0.55 + 0.45 * hash(Math.floor(x / 3), Math.floor(y / 3)));
-      if (d > 1) continue;
       const f = strength * (d <= edge ? 1 : 1 - (d - edge) / (1 - edge));
       if (f <= 0) continue;
       const p = (y * RES + x) * 4;
-      for (const k of ['a', 'b', 'c']) {
-        const m = masks[k];
+      for (let layer = 0; layer < channels.length; layer++) {
+        const m = channels[layer];
         for (let c = 0; c < 4; c++) {
-          const goal = k === target.mask && c === target.c ? 255 : 0;
+          const goal = layer === targetIndex && c === target.c ? 255 : 0;
           m[p + c] = Math.round(m[p + c] + (goal - m[p + c]) * f);
         }
       }

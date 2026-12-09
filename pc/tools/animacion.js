@@ -1,4 +1,4 @@
-import { buildMotionPath, createRoutePlayer, initialRoute, MAX_ROUTE_POINTS, motionKind } from '../motion-route.js?v=20261206-5';
+import { buildMotionPath, createRoutePlayer, initialRoute, MAX_ROUTE_POINTS, motionKind } from '../motion-route.js?v=20261208-3';
 
 export default {
   id: 'animacion',
@@ -19,6 +19,8 @@ export default {
         <p class="route-instructions"></p>
         <label>Punto de la ruta <select name="point"></select></label>
         <label>Tipo de nodo <select name="nodeType"><option value="smooth">Curva suave</option><option value="corner">Esquina</option><option value="straight">Tramo recto al siguiente</option></select></label>
+        <label class="route-parking" hidden>Estacionamiento (segundos) <input name="parking" type="number" min="0" max="600" step="1"></label>
+        <label hidden><input name="reverse" type="checkbox"> En reversa desde este punto (R)</label>
         <button type="button" name="insert">Insertar punto después</button>
         <div class="ml-chips"><button type="button" name="removePoint">Quitar punto</button>
         <button type="button" name="removeRoute">Quitar ruta</button></div>
@@ -86,6 +88,14 @@ export default {
       fields.nodeType.disabled = fields.removePoint.disabled = index < 0;
       fields.nodeType.value = route?.nodeTypes?.[index] || 'smooth';
       fields.insert.disabled = index < 0;
+      fields.parking.closest('label').hidden = kind !== 'vehicle' || index < 0;
+      fields.parking.disabled = kind !== 'vehicle' || index < 0;
+      fields.parking.value = route?.parkingSeconds?.[index] ?? 0;
+      const canReverse = kind === 'vehicle' && index >= 0 &&
+        (index < points.length - 1 || (route?.mode === 'loop' && points.length > 2));
+      fields.reverse.closest('label').hidden = !canReverse;
+      fields.reverse.disabled = !canReverse;
+      fields.reverse.checked = route?.reverseSegments?.[index] === true;
       instructions.textContent = adding
         ? insertAfter === null ? 'Arrastra Fin desde el primer tramo o haz clic en el terreno para continuar. Pulsa Terminar trazado al llegar al destino.' : 'Haz clic en el terreno para insertar el nodo.'
         : points.length ? 'Arrastra Inicio, Fin o cualquier nodo. Selecciónalo para cambiar la curva o insertar otro punto.' : '';
@@ -169,6 +179,23 @@ export default {
     }
     fields.point.onchange = () => { index = fields.point.value === '' ? -1 : Number(fields.point.value); refresh(); };
     const nodeTypes = route => route.points.map((_, i) => route.nodeTypes?.[i] || 'smooth');
+    const parkingTimes = route => route.points.map((_, i) => route.parkingSeconds?.[i] ?? 0);
+    const reverseSegments = route => route.points.map((_, i) => route.reverseSegments?.[i] === true);
+    fields.reverse.onchange = () => {
+      const route = currentRoute();
+      if (!route || fields.reverse.disabled) return;
+      const shifts = reverseSegments(route);
+      shifts[index] = fields.reverse.checked;
+      write({ ...route, reverseSegments: shifts }, 'Ajustar reversa');
+    };
+    fields.parking.onchange = () => {
+      const route = currentRoute();
+      if (kindOf(current()) !== 'vehicle' || !route || index < 0) return;
+      if (!fields.parking.validity.valid) { refresh(); return; }
+      const parkingSeconds = parkingTimes(route);
+      parkingSeconds[index] = fields.parking.valueAsNumber || 0;
+      write({ ...route, parkingSeconds }, 'Ajustar estacionamiento');
+    };
     fields.nodeType.onchange = () => {
       const route = currentRoute();
       if (!route || index < 0) return;
@@ -187,11 +214,14 @@ export default {
     fields.removePoint.onclick = () => {
       const route = currentRoute();
       if (!route || index < 0) return;
+      const removedIndex = index;
       const points = route.points.filter((_, i) => i !== index);
       const types = nodeTypes(route).filter((_, i) => i !== index);
       hover = insertAfter = null;
       index = -1;
-      write(points.length ? { ...route, points, nodeTypes: types } : null, 'Quitar punto de ruta');
+      const parkingSeconds = parkingTimes(route).filter((_, i) => i !== removedIndex);
+      const shifts = reverseSegments(route).filter((_, i) => i !== removedIndex);
+      write(points.length ? { ...route, points, nodeTypes: types, parkingSeconds, reverseSegments: shifts } : null, 'Quitar punto de ruta');
     };
     fields.removeRoute.onclick = () => { adding = false; index = -1; write(null, 'Quitar ruta'); };
 
@@ -221,6 +251,10 @@ export default {
       points.forEach((point, i) => {
         const label = labels.children[i];
         label.textContent = i === 0 ? 'Inicio' : i === points.length - 1 ? 'Fin' : String(i + 1);
+        const reverse = route?.reverseSegments?.[i] === true &&
+          (i < points.length - 1 || (route.mode === 'loop' && points.length > 2));
+        if (reverse) label.textContent += ' · R';
+        label.classList.toggle('reverse', reverse);
         label.hidden = point.z <= 0;
         label.classList.toggle('active', i === index);
         label.style.transform = `translate(${point.x}px,${point.y}px) translate(-50%,-50%)`;
@@ -258,13 +292,16 @@ export default {
       const after = insertAfter ?? route.points.length - 1;
       const previous = route.points[after];
       if (previous && Math.hypot(previous[0] - point[0], previous[1] - point[1]) < .1) return true;
-      const points = [...route.points], types = nodeTypes(route);
+      const points = [...route.points], types = nodeTypes(route), parkingSeconds = parkingTimes(route);
       index = after + 1;
       points.splice(index, 0, point);
       types.splice(index, 0, 'smooth');
+      parkingSeconds.splice(index, 0, 0);
+      const shifts = reverseSegments(route);
+      shifts.splice(index, 0, shifts[after] && (after < route.points.length - 1 || route.mode === 'loop'));
       if (insertAfter !== null) adding = false;
       hover = insertAfter = null;
-      write({ ...route, points, nodeTypes: types }, 'Añadir punto de ruta');
+      write({ ...route, points, nodeTypes: types, parkingSeconds, reverseSegments: shifts }, 'Añadir punto de ruta');
       return true;
     };
     this.beginDrag = event => {

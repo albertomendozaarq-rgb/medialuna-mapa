@@ -1,4 +1,5 @@
 import * as pc from 'playcanvas';
+import { createVehicleLights } from './vehicle-lights.js?v=20261208-3';
 
 export const MAX_ROUTE_POINTS = 80;
 
@@ -33,12 +34,13 @@ export function buildMotionPath(route) {
   if (points.length < 2) return null;
   const loop = route.mode === 'loop' && points.length > 2;
   const tension = Number.isFinite(route.smoothing) ? pc.math.clamp(route.smoothing, 0, 1) : .7;
+  const nodeDistances = [0];
   const samples = [{ x: points[0][0], z: points[0][1], distance: 0 }];
   const at = i => points[loop ? (i + points.length) % points.length : pc.math.clamp(i, 0, points.length - 1)];
   for (let i = 0; i < points.length - (loop ? 0 : 1); i++) {
     const a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2);
     const length = Math.hypot(c[0] - b[0], c[1] - b[1]);
-    if (length < .01) continue;
+    if (length < .01) { nodeDistances[i + 1] = samples.at(-1).distance; continue; }
     const next = (i + 1) % points.length;
     const startType = route.nodeTypes?.[i], endType = route.nodeTypes?.[next];
     const smoothing = startType === 'straight' ? 0 : tension;
@@ -58,9 +60,10 @@ export function buildMotionPath(route) {
       const delta = Math.hypot(x - last.x, z - last.z);
       if (delta > .0001) samples.push({ x, z, distance: last.distance + delta });
     }
+    nodeDistances[i + 1] = samples.at(-1).distance;
   }
   const length = samples.at(-1).distance;
-  return length > .01 ? { samples, length, mode: loop ? 'loop' : route.mode === 'once' ? 'once' : 'return' } : null;
+  return length > .01 ? { samples, nodeDistances, length, mode: loop ? 'loop' : route.mode === 'once' ? 'once' : 'return' } : null;
 }
 
 function pointAt(path, distance) {
@@ -86,7 +89,46 @@ export function routePose(path, traveled) {
   const from = pointAt(path, mode === 'loop' ? (distance - look + length) % length : Math.max(0, distance - look));
   const to = pointAt(path, mode === 'loop' ? (distance + look) % length : Math.min(length, distance + look));
   return { ...position, yaw: Math.atan2(to.x - from.x, to.z - from.z) * pc.math.RAD_TO_DEG + (reverse ? 180 : 0),
-    finished: mode === 'once' && traveled >= length };
+    distance, reverse, finished: mode === 'once' && traveled >= length };
+}
+
+export function vehicleGear(path, route, pose) {
+  const nodes = path.nodeDistances;
+  const lastSegment = nodes.length - 2;
+  const segment = nodes.findIndex((distance, index) => index > 0 &&
+    (pose.reverse ? pose.distance <= distance : pose.distance < distance)) - 1;
+  return route.reverseSegments?.[segment < 0 ? lastSegment : segment] === true ? -1 : 1;
+}
+
+export function vehicleSchedule(path, route, speed) {
+  const cycleDistance = path.length * (path.mode === 'return' ? 2 : 1);
+  const stops = [];
+  for (let index = 0; index < route.points.length; index++) {
+    const distance = path.nodeDistances[index];
+    const seconds = Number(route.parkingSeconds?.[index]);
+    if (!(seconds > 0) || !Number.isFinite(distance)) continue;
+    const duration = Math.min(seconds, 600);
+    stops.push({ distance, duration });
+    if (path.mode === 'return' && distance > 0 && distance < path.length) {
+      stops.push({ distance: cycleDistance - distance, duration });
+    }
+  }
+  stops.sort((a,b) => a.distance-b.distance);
+  const duration = cycleDistance/speed + stops.reduce((sum,stop)=>sum+stop.duration,0);
+  return elapsed => {
+    const repeats = path.mode !== 'once';
+    const cycle = repeats ? Math.floor(elapsed/duration) : 0;
+    const origin = cycle*cycleDistance;
+    let time = elapsed-cycle*duration;
+    for (const { distance, duration: wait } of stops) {
+      const arrival = distance/speed;
+      if (time < arrival) break;
+      if (time < arrival+wait) return { distance:origin+distance, parked:true, finished:false };
+      time -= wait;
+    }
+    const finished = !repeats && elapsed >= duration;
+    return { distance:origin+Math.min(cycleDistance,time*speed), parked:finished, finished };
+  };
 }
 
 export function createRoutePlayer(entity, record, kind, heightAt, {
@@ -119,18 +161,29 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
   });
   const strideScale = Math.max(.05, entity.getWorldTransform().getScale().y);
   const joint = new pc.Quat();
-  let distance = 0, rolling = 0, finished = false, yaw;
+  const schedule = kind === 'vehicle' ? vehicleSchedule(path, route, speed) : null;
+  const lights = schedule ? createVehicleLights(entity, heading) : null;
+  let distance = 0, elapsed = 0, rolling = 0, finished = false, yaw;
   return {
     get finished() { return finished; },
     step(dt) {
       const previous = distance;
-      distance = path.mode === 'once' ? Math.min(distance + dt * speed, path.length) : distance + dt * speed;
+      elapsed += dt;
+      const drive = schedule?.(elapsed);
+      distance = drive?.distance ?? (path.mode === 'once' ? Math.min(distance + dt * speed, path.length) : distance + dt * speed);
       const pose = routePose(path, distance);
-      finished = pose.finished;
+      finished = drive?.finished ?? pose.finished;
+      if (lights) lights.powered = !drive.parked;
       const gait = finished || !limbs.length ? 0 : Math.sin(distance / strideScale * (kind === 'person' ? 11 : 8));
-      const targetYaw = pose.yaw + heading;
-      yaw = yaw === undefined || !dt ? targetYaw : yaw + ((((targetYaw - yaw) % 360 + 540) % 360) - 180) * Math.min(1, dt * 9);
-      rolling += (distance - previous) * Math.cos((targetYaw - yaw) * pc.math.DEG_TO_RAD);
+      const directionPose = drive?.parked && distance > 0 ? routePose(path, distance - .00001) : pose;
+      const gear = schedule ? vehicleGear(path, route, directionPose) : 1;
+      const targetYaw = directionPose.yaw + heading + (gear === -1 ? 180 : 0);
+      if (yaw === undefined || !dt) yaw = targetYaw;
+      else if (!drive?.parked || distance !== previous) {
+        const turn = ((targetYaw - yaw) % 360 + 540) % 360 - 180;
+        yaw += turn * Math.min(1, dt * 9);
+      }
+      rolling += (distance - previous) * gear * Math.max(0, Math.cos((targetYaw - yaw) * pc.math.DEG_TO_RAD));
       const visible = initiallyEnabled && isOnTerrain(pose.x, pose.z) && isLayerVisible(record.layer);
       entity.enabled = visible;
       if (!visible) return;
@@ -150,6 +203,7 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
       if (limbs.length) entity.setLocalPosition(pose.x, ground + groundOffset(), pose.z);
     },
     reset() {
+      lights?.destroy();
       entity.enabled = initiallyEnabled && isLayerVisible(record.layer) &&
         isOnTerrain(record.position[0], record.position[2]);
       entity.setLocalPosition(...record.position);

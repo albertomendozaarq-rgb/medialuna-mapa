@@ -36,24 +36,6 @@ function categoryFor(marker, object) {
   return Object.hasOwn(visitCategories, category) ? category : '';
 }
 
-function visitorPlaces(story, records, catalog) {
-  const numbers = new Set(story.markers.map(marker => Number(marker.number)));
-  const objects = new Set(story.markers.map(marker => marker.objectId));
-  const legacy = [];
-  for (const object of records.values()) {
-    const annotation = object.annotation;
-    const number = Number(annotation?.number);
-    if (!Number.isInteger(number) || number < 1 || numbers.has(number) || objects.has(object.id)) continue;
-    const entry = catalog?.procedural[object.type] || catalog?.modules[object.type];
-    const name = object.label || object.title || entry?.name;
-    if (!name) continue;
-    legacy.push({ id: 'annotation:' + object.id, objectId: object.id, name, number,
-      category: categoryFor({}, object), opacity: annotation.opacity });
-    numbers.add(number);
-  }
-  return orderedMarkers([...story.markers, ...legacy]);
-}
-
 function markerPosition(marker, records) {
   const base = records.get(marker.objectId)?.position || marker.position;
   return Array.isArray(base) && base.length === 3 && base.every(Number.isFinite) ? new pc.Vec3(...base) : null;
@@ -74,7 +56,14 @@ function imageUrl(kind, asset) {
 const storyFadeStart = 35;
 const storyFadeEnd = 90;
 
-export function mountMarkers(app, camera, canvas, story, records, onClick) {
+function visitorOpacity(distance) {
+  if (distance <= 5) return 1;
+  if (distance >= 30) return 0;
+  if (distance <= 20) return 1 - .75 * (distance - 5) / 15;
+  return .25 * (30 - distance) / 10;
+}
+
+export function mountMarkers(app, camera, canvas, story, records, onClick, { visitor = false } = {}) {
   const layer = document.createElement('div');
   layer.className = 'map-markers';
   canvas.after(layer);
@@ -100,7 +89,8 @@ export function mountMarkers(app, camera, canvas, story, records, onClick) {
       const position = markerPosition(marker, records);
       if (!position) { button.hidden = true; continue; }
       let visibility = 1;
-      if (isStory) {
+      if (visitor) visibility = visitorOpacity(cameraPosition.distance(position));
+      else if (isStory) {
         const distance = cameraPosition.distance(position);
         const progress = Math.max(0, Math.min(1, (distance - storyFadeStart) / (storyFadeEnd - storyFadeStart)));
         visibility = 1 - progress * progress * (3 - 2 * progress);
@@ -111,7 +101,7 @@ export function mountMarkers(app, camera, canvas, story, records, onClick) {
       button.style.transform = `translate(${screen.x}px,${screen.y}px) translate(-50%,-100%)`;
       button.style.setProperty('--marker-size', `${Math.min(75, Math.max(18, Number(marker.size) || 32))}px`);
       const opacity = Number.isFinite(marker.opacity) ? Math.max(0.15, Math.min(1, marker.opacity)) : 1;
-      button.style.opacity = String(opacity * visibility);
+      button.style.opacity = String((visitor ? 1 : opacity) * visibility);
       button.querySelector('.marker-number').textContent = isStory ? '' : marker.number;
       button.querySelector('.marker-title').textContent = isStory ? `${marker.name} · Conoce más` : marker.name;
       button.setAttribute('aria-label', isStory ? `${marker.name} · Conoce más` : `${marker.number}. ${marker.name}`);
@@ -259,7 +249,7 @@ export function mountStoryVisitor(app, camera, canvas, controls, story, records,
   index.className = 'story-index';
   index.id = 'visit-destinations';
   index.setAttribute('aria-label', 'Lugares del recorrido');
-  const places = visitorPlaces(story, records, catalog);
+  const places = orderedMarkers(story.markers);
   const indexedStories = new Set();
   for (const marker of [...places, ...independentStories]) {
     const isStory = marker.number == null;
@@ -326,5 +316,5 @@ export function mountStoryVisitor(app, camera, canvas, controls, story, records,
     };
     document.body.classList.add('has-story-index');
   }
-  mountMarkers(app, camera, canvas, { ...story, markers: places }, records, visit);
+  mountMarkers(app, camera, canvas, story, records, visit, { visitor: true });
 }

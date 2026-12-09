@@ -13,7 +13,7 @@ import { createWind, windPart } from './wind.js';
 import { applySurfaces } from './surfaces.js';
 import * as pc from 'playcanvas';
 import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261206-7';
-import { createTerrain } from './terrain-layer.js?v=20261206-6';
+import { createTerrain } from './terrain-layer.js?v=20261209-1';
 
 export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';
 
@@ -23,7 +23,7 @@ export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';
 // las del repositorio.
 export async function masksFor(doc = 'published', apiBase = '../api/') {
   try {
-    const r = await fetch(`${apiBase}world.php?masks=${doc}`, { cache: 'no-store' });
+    const r = await fetch(`${apiBase}world.php?masks=${doc}`, { cache: 'no-store', signal: AbortSignal.timeout(6500) });
     if (r.ok) {
       const d = await r.json();
       if (d && d.a && d.b && d.c) return { a: apiBase + d.a, b: apiBase + d.b, c: apiBase + d.c, source: doc };
@@ -34,7 +34,7 @@ export async function masksFor(doc = 'published', apiBase = '../api/') {
 
 export async function loadObjects(worldBase, doc = 'published', apiBase = '../api/') {
   try {
-    const r = await fetch(`${apiBase}world.php?doc=${doc}`, { cache: 'no-store' });
+    const r = await fetch(`${apiBase}world.php?doc=${doc}`, { cache: 'no-store', signal: AbortSignal.timeout(6500) });
     if (r.ok) {
       const d = await r.json();
       if (Array.isArray(d.objects)) return { objects: removeOverlappingEntrance(d), source: doc, meta: d };
@@ -62,7 +62,7 @@ function removeOverlappingEntrance(data) {
   } : o);
 }
 
-export async function createWorld(app, { worldBase, objects, modbase = null, masksUrls = null, batchModules = true, windSettings, requestWindFrame, animateRoutes = false, onProgress = () => {} }) {
+export async function createWorld(app, { worldBase, objects, modbase = null, masksUrls = null, localMasks = null, batchModules = true, windSettings, requestWindFrame, animateRoutes = false, onProgress = () => {} }) {
   const device = app.graphicsDevice;
   const getJSON = p => fetch(worldBase + p).then(r => { if (!r.ok) throw Error(`${p}: ${r.status}`); return r.json(); });
   const [catalog, heightmap, env] = await Promise.all([loadCatalog(worldBase), getJSON('terrain/heightmap.json'), getJSON('environment.json')]);
@@ -119,7 +119,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
 
   // ------------------------------------------------------------ terreno
   // 12 suelos pintables con textura real (ver terrain-layer.js).
-  const terrainLayer = await createTerrain(app, { worldBase, heightmap: H, masksUrls });
+  const terrainLayer = await createTerrain(app, { worldBase, heightmap: H, masksUrls, localMasks });
   const terrain = terrainLayer.entity;
   const surfaceTextures = new Map();
   function textureFor(index) {

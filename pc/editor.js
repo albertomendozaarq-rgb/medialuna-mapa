@@ -1,3 +1,4 @@
+import { readDraft, writeDraft } from './local-draft.js?v=20261209-1';
 // Media Luna · Editor PlayCanvas (Fase 6 de la migración)
 // ------------------------------------------------------------------------
 // Construido con piezas de los repositorios oficiales de PlayCanvas que
@@ -14,7 +15,7 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261208-3';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261209-1';
 import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20261206-7';
 import { mountMarkers, storyData } from './story.js?v=20261208-1';
 import { MAX_WIND } from './wind.js';
@@ -64,11 +65,20 @@ camera.addComponent('camera', { clearColor: new pc.Color(0.80, 0.85, 0.84), farC
 app.root.addChild(camera);
 
 // ======================================================================= datos
-const [loaded, masksUrls] = await Promise.all([loadObjects(WORLD, 'draft', '../api/'), masksFor('draft', '../api/')]);
+const backup = await readDraft().catch(() => null);
+const [serverDraft, masksUrls] = !navigator.onLine && backup ? [{ source: 'repositorio' }, null] : await Promise.all([
+  loadObjects(WORLD, 'draft', '../api/').catch(error => {
+    if (backup) return { source: 'repositorio' };
+    throw error;
+  }),
+  masksFor('draft', '../api/'),
+]);
+const restored = backup && (backup.pending || serverDraft.source === 'repositorio') ? backup : null;
+const loaded = restored ? { objects: restored.data.objects, meta: restored.data, source: 'local' } : serverDraft;
 let objects = loaded.objects.map(o => structuredClone(o));
 $('#loading').textContent = `Cargando ${objects.length} elementos…`;
 const story = storyData(loaded.meta?.storytelling);
-const W = await createWorld(app, { worldBase: WORLD, objects, masksUrls, batchModules: false, windSettings: loaded.meta?.environment?.wind || loaded.meta?.wind, requestWindFrame: () => dirty(1), modbase: params.get('modbase') });
+const W = await createWorld(app, { worldBase: WORLD, objects, masksUrls, localMasks: restored?.masks, batchModules: false, windSettings: loaded.meta?.environment?.wind || loaded.meta?.wind, requestWindFrame: () => dirty(1), modbase: params.get('modbase') });
 const { catalog, heightAt, records } = W;
 // Sol, cielo y lámparas (la hora se guarda con el borrador).
 let updateClimate = () => {};
@@ -307,7 +317,19 @@ function rayTerrain(from, dir) {
 // ======================================================================= edición + historial
 const history = new History();
 history.on('add', updateStatus); history.on('undo', updateStatus); history.on('redo', updateStatus);
-let unsaved = false;
+let unsaved = !!restored?.pending;
+let masksChanged = !!restored?.pending && !!restored.masks;
+let revision = 0, localRevision = restored ? 0 : -1, autosave, writing = Promise.resolve();
+let saving = false, sampledMasks = null;
+function markDraftChanged(soil = false) {
+  unsaved = true;
+  masksChanged ||= soil;
+  if (soil) sampledMasks = null;
+  revision++;
+  clearTimeout(autosave);
+  autosave = setTimeout(() => { void keepDraft().catch(localSaveFailed); }, 600);
+  updateStatus();
+}
 const snapshot = ids => ids.map(id => structuredClone(records.get(id)));
 function applyRecord(o) {
   const cur = records.get(o.id);
@@ -319,11 +341,10 @@ function applyRecord(o) {
   W.updateRecord(cur);
 }
 function commit(name, before, after) {
-  unsaved = true;
   history.add({ name, undo: () => { before.forEach(applyRecord); after0(); }, redo: () => { after.forEach(applyRecord); after0(); } });
   after0();
 }
-function after0(preserveGroupScale = false) { if (!preserveGroupScale) resetGroupScale(); refreshLayers(); refreshInspector(); attachGizmo(); lighting.sync(records.values()); for (const t of tools) t.onSelection?.(ctx, [...selection.keys()]); dirty(3); unsaved = true; updateStatus(); }
+function after0(preserveGroupScale = false) { if (!preserveGroupScale) resetGroupScale(); refreshLayers(); refreshInspector(); attachGizmo(); lighting.sync(records.values()); for (const t of tools) t.onSelection?.(ctx, [...selection.keys()]); dirty(3); markDraftChanged(); }
 
 let transformBefore = null;
 function beginTransform() { transformBefore = snapshot([...selection.keys()]); }
@@ -698,8 +719,7 @@ updateClimate = () => {
 function rememberClimate() {
   if (previewClimate.checked) return;
   savedClimate = climateSettings();
-  unsaved = true;
-  updateStatus();
+  markDraftChanged();
 }
 hourSlider.oninput = () => {
   lighting.setHour(hourSlider.valueAsNumber);
@@ -724,7 +744,7 @@ addButton('Eliminar', deleteSelected, 'Eliminar la selección', 'Supr');
 addButton('Vista general', () => controls.reset(home.target, home.position), 'Volver a la vista general', 'H');
 toolbar.append(Object.assign(document.createElement('span'), { className: 'spacer' }));
 const designButton = addButton('Modo diseño', authenticateDesign, 'Validar clave de diseño');
-addButton('Guardar borrador', () => save(), 'Guarda en el servidor sin mostrarlo al cliente', '⌘S');
+const saveButton = addButton('Guardar borrador', () => save(), 'Guarda el borrador en el equipo y lo sincroniza cuando hay conexión', '⌘S');
 addButton('Publicar', () => publish(), 'Hace visible el borrador en el visualizador del cliente');
 addButton('Ver como cliente', () => window.open('./', '_blank'), 'Abre el visualizador con lo publicado');
 
@@ -1071,7 +1091,7 @@ function changeStory(name, patch) {
   apply(next);
   history.add({ name, undo: () => apply(initial), redo: () => apply(next) });
 }
-const saveHooks = [], pendingChecks = [];
+
 const ctx = {
   app, pc, W, records, heightAt, camera, controls, lighting, terrain: W.terrainLayer, catalog, story, changeStory, nameOf,
   ui: { Panel, Button, Label, LabelGroup, NumericInput, SelectInput, BooleanInput, TextInput, Container, VectorInput },
@@ -1082,14 +1102,13 @@ const ctx = {
     activeTool?.selectMarker?.(id);
   },
   openReplacement: () => { setTool('modelos'); activeTool?.openReplace?.(); },
-  markUnsaved: () => { unsaved = true; updateStatus(); },
-  onSave: fn => saveHooks.push(fn), hasPending: fn => pendingChecks.push(fn),
+  markUnsaved: markDraftChanged,
   post, flash: m => flash(m),
 };
 const toolIcons = { espacios: '≡', animacion: '▶', suelos: '◩', iluminacion: '☼', numerales: '№', storytelling: '★', materiales: '◈' };
 for (const file of TOOL_FILES) {
   try {
-    const def = (await import(`./tools/${file.replace('./', '')}?v=20261208-3`)).default;
+    const def = (await import(`./tools/${file.replace('./', '')}?v=20261209-1`)).default;
     const t = Object.assign(Object.create(def), def);
     t.box = new Panel({ headerText: def.name, collapsible: false });
     t.panel?.call(t, { ...ctx, panel: t.box });
@@ -1136,7 +1155,7 @@ windSlider.oninput = () => applyWind(windSlider.valueAsNumber);
 windSlider.onchange = () => {
   const before = previousWind, after = W.wind.speed;
   if (before === after) return;
-  const change = speed => { previousWind = speed; applyWind(speed); unsaved = true; updateStatus(); };
+  const change = speed => { previousWind = speed; applyWind(speed); markDraftChanged(); };
   history.add({ name: 'Velocidad del viento', undo: () => change(before), redo: () => change(after) });
   change(after);
 };
@@ -1212,7 +1231,7 @@ window.addEventListener('keydown', e => {
   else if (!mod && e.key === 't') snapToTerrain();
   else if (!mod && e.key === 'h') controls.reset(home.target, home.position);
 });
-window.addEventListener('beforeunload', e => { if (unsaved) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (unsaved && revision !== localRevision) { e.preventDefault(); e.returnValue = ''; } });
 
 // ======================================================================= servidor
 let token = sessionStorage.getItem('ml-admin-token') || '';
@@ -1240,7 +1259,7 @@ async function authenticateDesign() {
   })();
   try { return await authInProgress; } finally { authInProgress = null; }
 }
-let lastSaved = loaded.meta?.savedAt || null, lastPublished = loaded.meta?.publishedAt || null;
+let lastSaved = restored?.baseSavedAt ?? loaded.meta?.savedAt ?? null, lastPublished = loaded.meta?.publishedAt || null;
 function askToken() {
   return new Promise(resolve => {
     const box = document.createElement('div');
@@ -1379,7 +1398,12 @@ async function writeRequest(url, body, { reportError = false } = {}) {
   if (!token && !await authenticateDesign()) {
     return reportError ? reject('Activa el modo diseño para subir la foto.') : null;
   }
-  const r = await fetch(url, { method: 'POST', headers: { 'X-Admin-Token': token }, body });
+  let r;
+  try {
+    r = await fetch(url, { method: 'POST', headers: { 'X-Admin-Token': token }, body, signal: AbortSignal.timeout(25000) });
+  } catch {
+    return reject('No se pudo conectar con el servidor.');
+  }
   const d = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
   if (r.status === 401) {
     token = '';
@@ -1391,16 +1415,84 @@ async function writeRequest(url, body, { reportError = false } = {}) {
   sessionStorage.setItem('ml-admin-token', token);
   return d;
 }
-async function save() {
-  finishGroupScale();
-  const data = { format: 'medialuna-world-objects', formatVersion: '1.0.0', environment: { ...savedClimate, wind: W.wind.serialize() }, storytelling: story, objects: [...records.values()] };
-  const d = await post('save', { payload: new Blob([JSON.stringify(data)], { type: 'application/json' }) });
-  let ok = !!d;
-  for (const hook of saveHooks) if (ok) ok = await hook();
-  if (ok) { unsaved = false; lastSaved = d.savedAt; flash(`Borrador guardado · ${d.objects} elementos${pendingChecks.length ? ' y suelos' : ''}`); }
-  updateStatus();
+function draftData() {
+  return { format: 'medialuna-world-objects', formatVersion: '1.0.0',
+    environment: { ...savedClimate, wind: W.wind.serialize() }, storytelling: story,
+    objects: [...records.values()], savedAt: lastSaved, publishedAt: lastPublished };
 }
+function keepDraft() {
+  clearTimeout(autosave);
+  const version = revision;
+  const pending = unsaved;
+  const data = structuredClone(draftData());
+  const masks = sampledMasks ??= Object.fromEntries(Object.entries(W.terrainLayer.masks).map(([key, value]) => [key, value.slice()]));
+  const entry = { data, masks, pending, masksChanged, baseSavedAt: lastSaved };
+  writing = writing.catch(() => {}).then(() => writeDraft(entry));
+  return writing.then(() => {
+    localRevision = version;
+    updateStatus();
+    return { ...entry, version };
+  });
+}
+function localSaveFailed() {
+  flash('El navegador no pudo guardar la copia local. Mantén abierto el editor.', true);
+}
+async function save() {
+  if (saving) return;
+  finishGroupScale();
+  saving = true;
+  updateStatus();
+  try {
+    let entry;
+    try { entry = await keepDraft(); }
+    catch { localSaveFailed(); }
+    if (!navigator.onLine) {
+      if (entry) flash('Borrador guardado en este equipo. Pendiente de sincronizar.');
+      return;
+    }
+    const data = entry?.data || structuredClone(draftData());
+    const version = entry?.version ?? revision;
+    const remote = await fetch(API + '?doc=draft', { cache: 'no-store', signal: AbortSignal.timeout(7000) });
+    if (!remote.ok && remote.status !== 404) throw new Error('El servidor no pudo comprobar la versión del borrador.');
+    const current = remote.ok ? (await remote.json()).savedAt || null : null;
+    if (current !== lastSaved) {
+      flash('Hay un borrador distinto en el servidor. Tu copia local sigue guardada.', true);
+      return;
+    }
+    if (masksChanged) {
+      const masks = entry?.masks || W.terrainLayer.masks;
+      const files = {};
+      for (const [key, bytes] of Object.entries(masks)) {
+        const gzip = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
+        files[key] = await new Response(gzip).blob();
+      }
+      if (!await post('save_masks', files)) return;
+    }
+    const d = await post('save', { payload: new Blob([JSON.stringify(data)], { type: 'application/json' }) });
+    if (!d) return;
+    lastSaved = d.savedAt;
+    if (revision === version) { unsaved = false; masksChanged = false; }
+    await keepDraft().catch(localSaveFailed);
+    flash(`Borrador guardado en el servidor · ${d.objects} elementos`);
+  } catch (error) {
+    flash(`Sin sincronizar · ${error.message}`, true);
+  } finally {
+    saving = false;
+    updateStatus();
+  }
+}
+function askToSync() {
+  updateStatus();
+  if (navigator.onLine && unsaved && !saving &&
+      window.confirm('Hay cambios guardados en este equipo. ¿Quieres guardar el borrador en el servidor ahora?')) void save();
+}
+window.addEventListener('online', askToSync);
+window.addEventListener('offline', updateStatus);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && unsaved && revision !== localRevision) void keepDraft().catch(localSaveFailed);
+});
 async function publish() {
+  if (!navigator.onLine || saving) return;
   if (unsaved) await save();
   if (unsaved) return;
   const d = await post('publish');
@@ -1411,8 +1503,14 @@ let flashMsg = '', flashWarn = false;
 function flash(m, warn = false) { flashMsg = m; flashWarn = warn; updateStatus(); setTimeout(() => { if (flashMsg === m) { flashMsg = ''; updateStatus(); } }, 5000); }
 const fmt = t => t ? new Date(t).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '—';
 function updateStatus() {
+  const stored = unsaved && localRevision === revision;
+  const state = saving ? 'saving' : !unsaved && lastSaved ? 'saved' : stored ? 'local' : 'pending';
+  saveButton.dom.dataset.saveState = state;
+  saveButton.dom.setAttribute('aria-label', 'Guardar borrador · ' + ({
+    saving: 'guardando', saved: 'guardado en servidor', local: 'guardado en este equipo', pending: 'pendiente',
+  })[state]);
   $('#status').innerHTML = `<span>${records.size} elementos · ${selection.size} seleccionados</span>
-  <span class="${unsaved ? 'warn' : ''}">${unsaved ? 'Cambios sin guardar' : 'Sin cambios pendientes'}</span>
+  <span class="${unsaved ? 'warn' : ''}">${stored ? 'Guardado en este equipo · pendiente de sincronizar' : unsaved ? 'Cambios sin guardar' : 'Sin cambios pendientes'}${navigator.onLine ? '' : ' · Sin conexión'}</span>
   <span>Borrador: ${fmt(lastSaved)}</span><span>Publicado: ${fmt(lastPublished)}</span><span>Fuente: ${loaded.source}</span>
   <span id="status-message" class="${flashWarn ? 'warn' : ''}" ${flashMsg ? '' : 'hidden'}></span>`;
   $('#status-message').textContent = flashMsg;
@@ -1431,5 +1529,27 @@ $('#loading').hidden = true;
 setTool('select');
 updateStatus();
 fit();
-if (params.get('modo') === 'diseno' && !token) void authenticateDesign();
+if (navigator.onLine && params.get('modo') === 'diseno' && !token) void authenticateDesign();
 globalThis.__mleditor = { tools, ctx, lighting, setActive: id => setTool(id), get lastClick() { return lastClick; }, pickObject, app, W, records, selection, setSelection, history, save, publish, replaceModels, setTool, controls, camera, gizmos, startPlacing, placeAt, duplicateSelected, deleteSelected };
+
+if (restored?.pending) {
+  masksChanged = restored.masksChanged ?? !!restored.masks;
+  if (navigator.onLine) setTimeout(askToSync, 0);
+} else if (navigator.onLine && !restored) {
+  void keepDraft().catch(localSaveFailed);
+}
+if ('serviceWorker' in navigator && navigator.onLine) {
+  navigator.serviceWorker.register('./editor-offline.js').then(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    const urls = [location.href, ...performance.getEntriesByType('resource')
+      .filter(entry => entry.responseStatus !== 404).map(entry => entry.name)];
+    if (masksUrls) for (const key of ['a', 'b', 'c']) urls.push(new URL(masksUrls[key], location.href).href);
+    if (!registration.active) return;
+    const channel = new MessageChannel();
+    channel.port1.onmessage = ({ data }) => {
+      document.documentElement.dataset.offlineReady = data.missing === 0 ? 'true' : 'partial';
+      channel.port1.close();
+    };
+    registration.active.postMessage({ type: 'prepare-editor', urls }, [channel.port2]);
+  }).catch(() => {});
+}

@@ -81,7 +81,7 @@ async function decodeTile(url) {
   return { w: img.width, h: img.height, data: new Uint8Array(x.getImageData(0, 0, img.width, img.height).data.buffer) };
 }
 
-export async function createTerrain(app, { worldBase, heightmap, masksUrls = null }) {
+export async function createTerrain(app, { worldBase, heightmap, masksUrls = null, localMasks = null }) {
   const device = app.graphicsDevice, H = heightmap, { x0, x1, z0, z1 } = H.bounds;
   const W = x1 - x0, D = z1 - z0;
   const soilsInfo = await fetch(worldBase + 'terrain/soils.json').then(r => r.json());
@@ -116,7 +116,7 @@ export async function createTerrain(app, { worldBase, heightmap, masksUrls = nul
     mipmaps: true, addressU: pc.ADDRESS_REPEAT, addressV: pc.ADDRESS_REPEAT, anisotropy: 8,
     minFilter: pc.FILTER_LINEAR_MIPMAP_LINEAR, magFilter: pc.FILTER_LINEAR, levels: [tiles.map(t => t.data)],
   });
-  const masks = await loadMasks(worldBase, masksUrls);
+  const masks = localMasks || await loadMasks(worldBase, masksUrls);
   const maskTex = {};
   for (const k of ['a', 'b', 'c']) {
     maskTex[k] = new pc.Texture(device, {

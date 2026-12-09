@@ -12,7 +12,7 @@ const GROUPS = [
 const BASE_SOIL = 0; // el borrador devuelve la Pradera (suelo base del rancho)
 
 let s = { soil: 10, radius: 3, blend: 0.45, strength: 0.7, eraser: false };
-let stroke = null, last = null, dirtyMasks = false, backup = null;
+let stroke = null, last = null, backup = null;
 
 function bbox(a, r) {
   if (!a) return { ...r };
@@ -76,15 +76,6 @@ export default {
     panel.append(new ui.LabelGroup({ text: 'Intensidad (%)', field: strength }));
     panel.append(new ui.LabelGroup({ text: 'Borrador', field: eraser }));
     this._radius = radius;
-
-    ctx.onSave(async () => {
-      if (!dirtyMasks) return true;
-      const m = await terrain.serialize();
-      const d = await ctx.post('save_masks', m);
-      if (d) dirtyMasks = false;
-      return !!d;
-    });
-    ctx.hasPending(() => dirtyMasks);
   },
 
   activate(ctx) {
@@ -125,12 +116,12 @@ export default {
     if (!stroke) return;
     const T = ctx.terrain, region = stroke, before = cut(backup, region), after = cut(T.masks, region);
     stroke = null;
-    dirtyMasks = true;
-    ctx.markUnsaved();
+
+    ctx.markUnsaved(true);
     ctx.history.add({
       name: 'pintar suelo',
-      undo: () => { T.restore(before); dirtyMasks = true; ctx.markUnsaved(); ctx.dirty(); },
-      redo: () => { T.restore(after); dirtyMasks = true; ctx.markUnsaved(); ctx.dirty(); },
+      undo: () => { T.restore(before); ctx.markUnsaved(true); ctx.dirty(); },
+      redo: () => { T.restore(after); ctx.markUnsaved(true); ctx.dirty(); },
     });
   },
   keyDown(ctx, e) {

@@ -19,7 +19,7 @@ import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';
 import { mountRain } from './rain.js?v=20261206-3';
 import { createLighting } from './lighting.js?v=20261206-6';
 
-import { mountStoryVisitor, storyData } from './story.js?v=20261208-1';
+import { mountStoryVisitor, storyData } from './story.js?v=20261208-2';
 
 const WORLD = '../world/medialuna/';
 const $ = s => document.querySelector(s);
@@ -138,7 +138,7 @@ app.on('update', () => {
   if (moved) { lastCam.set(m); dirty(); }
 });
 
-mountStoryVisitor(app, camera, canvas, controls, storyData(meta?.storytelling), W.records, dirty, W.catalog);
+mountStoryVisitor(app, camera, canvas, controls, storyData(meta?.storytelling), W.records, dirty, W.catalog, heightAt);
 $('#loading').hidden = true;
 dirty(4);
 

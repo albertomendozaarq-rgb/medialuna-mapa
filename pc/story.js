@@ -1,3 +1,4 @@
+import { thumbnailFile } from './catalog-assets.js?v=20261206-7';
 import * as pc from 'playcanvas';
 
 export function storyData(raw) {
@@ -125,7 +126,7 @@ export function mountMarkers(app, camera, canvas, story, records, onClick) {
   return refresh;
 }
 
-export function mountStoryVisitor(app, camera, canvas, controls, story, records, dirty, catalog) {
+export function mountStoryVisitor(app, camera, canvas, controls, story, records, dirty, catalog, heightAt) {
   const dialog = document.createElement('dialog');
   dialog.className = 'story-dialog';
   dialog.innerHTML = '<form method="dialog"><button aria-label="Cerrar historia">×</button></form><strong>¿Sabías que?</strong><h2></h2><figure class="story-photo-figure" hidden><img class="story-photo" alt=""><figcaption></figcaption></figure><figure class="mascot-picture" hidden><img alt=""><figcaption></figcaption></figure><p></p><blockquote class="mascot-history" hidden></blockquote>';
@@ -136,7 +137,49 @@ export function mountStoryVisitor(app, camera, canvas, controls, story, records,
   const photoFigure = photo.closest('figure');
   photo.onerror = () => { photoFigure.hidden = true; };
   document.body.append(dialog);
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const dock = document.createElement('section');
+  dock.className = 'visitor-dock';
+  dock.innerHTML = `<div class="visitor-dock-head">
+    <div class="visitor-guide"><img alt=""></div>
+    <div class="visitor-dock-title"><h2>Explora el rancho</h2><p role="status"></p></div>
+    <div class="visitor-dock-controls">
+      <button type="button" data-scroll="-1" aria-label="Destinos anteriores">‹</button>
+      <button type="button" data-scroll="1" aria-label="Más destinos">›</button>
+      <button type="button" data-collapse aria-controls="visit-destinations" aria-expanded="true" aria-label="Plegar destinos">⌄</button>
+    </div>
+  </div>`;
+  const guide = dock.querySelector('img');
+  const travelStatus = dock.querySelector('[role=status]');
+  const guides = [
+    ['burrita', 'La burrita'], ['chivo-enano', 'El chivo'], ['pavo-real', 'El pavo real'], ['gavilan-vuelo', 'El gavilán'],
+  ];
+  function showGuide(mascot, number = 0) {
+    const [type, name] = guides[Math.abs(number) % guides.length];
+    const entry = catalog?.procedural?.[type];
+    const thumbnail = entry && thumbnailFile(type, entry);
+    const art = mascot && mascotUrl(mascot.asset);
+    const fallback = thumbnail ? './thumbnails/' + thumbnail : '';
+    guide.hidden = !(art || fallback);
+    guide.alt = art ? mascot.name : name;
+    guide.onerror = () => {
+      guide.onerror = null;
+      if (art && fallback) { guide.src = fallback; guide.alt = name; }
+      else guide.hidden = true;
+    };
+    if (!guide.hidden) guide.src = art || fallback;
+    guide.classList.toggle('visitor-guide-illustration', !!art);
+  }
+  showGuide(story.mascots.find(item => mascotUrl(item.asset)));
   let frame, timer;
+  function cancelTravel() {
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+    dock.classList.remove('is-traveling');
+    travelStatus.textContent = '';
+  }
+  canvas.addEventListener('pointerdown', cancelTravel);
+  canvas.addEventListener('wheel', cancelTravel, { passive: true });
   dialog.addEventListener('close', () => {
     cancelAnimationFrame(frame);
     clearTimeout(timer);
@@ -153,9 +196,9 @@ export function mountStoryVisitor(app, camera, canvas, controls, story, records,
     photo.alt = `Foto de ${marker.name}`;
     if (url) photo.src = url;
     else photo.removeAttribute('src');
-    cancelAnimationFrame(frame);
-    clearTimeout(timer);
+    cancelTravel();
     const mascot = story.mascots.find(item => item.id === (article ? article.mascotId : marker.mascotId));
+    showGuide(mascot, Number(marker.number) || 0);
     const picture = dialog.querySelector('.mascot-picture');
     picture.hidden = !mascot;
     if (mascot) {
@@ -170,20 +213,42 @@ export function mountStoryVisitor(app, camera, canvas, controls, story, records,
     narration.hidden = !narration.textContent;
     picture.append(narration);
     if (!mascot) picture.after(narration);
-    const start = camera.getPosition().clone(), direction = start.clone().sub(position).normalize();
+    const start = camera.getPosition().clone();
+    const ray = start.clone().sub(position);
+    ray.y = 0;
+    if (ray.lengthSq() < 0.01) ray.set(0, 0, 1);
+    const distance = start.distance(position);
     index.querySelectorAll("button").forEach(button => button.setAttribute("aria-current", String(button.dataset.id === marker.id || button.dataset.id === article?.id)));
-    const finish = position.clone().add(direction.mulScalar(11));
-    finish.y = Math.max(finish.y, position.y + 4);
-    const previousTarget = start.clone().add(camera.forward.clone().mulScalar(start.distance(position)));
-    const shown = () => { if ((article || marker.info || mascot) && !dialog.open) dialog.showModal(); };
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      controls.reset(position, finish); dirty(3); shown(); return;
+    const focus = position.clone();
+    focus.y += 1.5;
+    const finish = position.clone().add(ray.normalize().mulScalar(13));
+    const clearGround = point => {
+      if (heightAt) point.y = Math.max(point.y, heightAt(point.x, point.z) + 2);
+      return point;
+    };
+    finish.y += 5;
+    clearGround(finish);
+    const previousTarget = start.clone().add(camera.forward.clone().mulScalar(Math.max(5, distance)));
+    const shown = () => {
+      dock.classList.remove('is-traveling');
+      travelStatus.textContent = `En ${marker.name}`;
+      if ((article || marker.info || mascot) && !dialog.open) dialog.showModal();
+    };
+    if (reducedMotion.matches) {
+      controls.reset(focus, finish); dirty(3); shown(); return;
     }
+    dock.classList.add('is-traveling');
+    travelStatus.textContent = `Rumbo a ${marker.name}`;
     const began = performance.now();
+    const duration = Math.min(1550, 650 + 48 * Math.sqrt(distance));
+    const lift = Math.min(26, distance * 0.13);
+    const viewpoint = new pc.Vec3(), lookAt = new pc.Vec3();
     function animate(now) {
-      const f = Math.min(1, (now - began) / 700);
-      const easing = f * f * (3 - 2 * f);
-      controls.reset(new pc.Vec3().lerp(previousTarget, position, easing), new pc.Vec3().lerp(start, finish, easing));
+      const f = Math.min(1, (now - began) / duration);
+      const easing = f * f * f * (f * (f * 6 - 15) + 10);
+      viewpoint.lerp(start, finish, easing);
+      viewpoint.y += Math.sin(Math.PI * easing) * lift;
+      controls.reset(lookAt.lerp(previousTarget, focus, easing), clearGround(viewpoint));
       dirty(2);
       if (f < 1) frame = requestAnimationFrame(animate);
       else timer = setTimeout(shown, 100);
@@ -192,6 +257,7 @@ export function mountStoryVisitor(app, camera, canvas, controls, story, records,
   }
   const index = document.createElement('nav');
   index.className = 'story-index';
+  index.id = 'visit-destinations';
   index.setAttribute('aria-label', 'Lugares del recorrido');
   const places = visitorPlaces(story, records, catalog);
   const indexedStories = new Set();
@@ -212,9 +278,21 @@ export function mountStoryVisitor(app, camera, canvas, controls, story, records,
     badge.setAttribute('aria-hidden', 'true');
     button.setAttribute('aria-label', [isStory ? marker.name : `${marker.number}. ${marker.name}`,
       visitCategories[category], hasStory ? 'Conoce más' : ''].filter(Boolean).join(' · '));
-    button.append(badge, document.createTextNode(marker.name));
+    const copy = document.createElement('span');
+    copy.className = 'visitor-stop-copy';
+    const title = document.createElement('span');
+    title.className = 'visitor-stop-name';
+    title.textContent = marker.name;
+    copy.append(title);
+    if (category || hasStory) {
+      const label = document.createElement('small');
+      label.textContent = visitCategories[category] || 'Conoce más';
+      copy.append(label);
+    }
+    button.append(badge, copy);
     if (hasStory && !isStory) {
       const star = document.createElement('span');
+      star.className = 'visitor-story-star';
       star.textContent = '✦';
       star.setAttribute('aria-hidden', 'true');
       button.append(star);
@@ -226,7 +304,26 @@ export function mountStoryVisitor(app, camera, canvas, controls, story, records,
     index.append(button);
   }
   if (index.children.length) {
-    document.body.append(index);
+    dock.append(index);
+    document.body.append(dock);
+    const fold = dock.querySelector('[data-collapse]');
+    const arrows = [...dock.querySelectorAll('[data-scroll]')];
+    function updateArrows() {
+      arrows[0].disabled = index.scrollLeft < 2;
+      arrows[1].disabled = index.scrollLeft + index.clientWidth >= index.scrollWidth - 2;
+    }
+    for (const arrow of arrows) arrow.onclick = () => index.scrollBy({
+      left: Number(arrow.dataset.scroll) * Math.max(150, index.clientWidth * 0.8),
+      behavior: reducedMotion.matches ? 'instant' : 'smooth',
+    });
+    index.addEventListener('scroll', updateArrows, { passive: true });
+    new ResizeObserver(updateArrows).observe(index);
+    fold.onclick = () => {
+      index.hidden = !index.hidden;
+      fold.setAttribute('aria-expanded', String(!index.hidden));
+      fold.setAttribute('aria-label', index.hidden ? 'Mostrar destinos' : 'Plegar destinos');
+      dock.classList.toggle('is-collapsed', index.hidden);
+    };
     document.body.classList.add('has-story-index');
   }
   mountMarkers(app, camera, canvas, { ...story, markers: places }, records, visit);

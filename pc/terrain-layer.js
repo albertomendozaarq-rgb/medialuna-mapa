@@ -23,6 +23,7 @@ uniform vec4 ml_bounds;
 uniform float ml_brushRadius;
 uniform vec3 ml_brush;
 uniform vec3 material_diffuse;
+float ml_surfaceHeight;
 vec3 ml_layer(float i, vec2 uv, vec2 gx, vec2 gy) {
   mat2 r1 = mat2(.819, .574, -.574, .819);
   mat2 r2 = mat2(.342, -.940, .940, .342);
@@ -45,12 +46,23 @@ void getAlbedo() {
   vec2 gx = dFdx(u), gy = dFdy(u);
   vec3 soil = vec3(0.0);
   float sum = 0.0;
+  float relief = 0.0;
+  vec2 detailUV = xz * .29;
+  vec2 dx = dFdx(detailUV), dy = dFdy(detailUV);
   for (int i = 0; i < 12; i++) {
     if (w[i] > 0.0) {
-      soil += ml_layer(float(i), u * s[i], gx * s[i], gy * s[i]) * w[i];
+      vec3 broad = ml_layer(float(i), u * s[i], gx * s[i], gy * s[i]);
+      if (i != 6 && i != 9) {
+        vec3 detail = textureGrad(ml_soils, vec3(detailUV * s[i], float(i)), dx * s[i], dy * s[i]).rgb;
+        float grain = dot(detail, vec3(.2126,.7152,.0722));
+        relief += sqrt(max(grain, 0.0)) * w[i];
+        broad *= mix(.89, 1.13, sqrt(max(grain, 0.0)));
+      }
+      soil += broad * w[i];
       sum += w[i];
     }
   }
+  ml_surfaceHeight = relief / max(sum, .001);
   soil = sum > 0.001 ? soil / sum : ml_layer(0.0, u, gx, gy);
   float macro = .94 + .06 * sin(xz.x * .009 + sin(xz.y * .007)) * sin(xz.y * .011);
   dAlbedo = soil * macro * material_diffuse;
@@ -130,6 +142,18 @@ export async function createTerrain(app, { worldBase, heightmap, masksUrls = nul
   mat.diffuse = new pc.Color(1, 1, 1);
   mat.gloss = 0.12; mat.metalness = 0; mat.useMetalness = true;
   mat.getShaderChunks(pc.SHADERLANGUAGE_GLSL).set('diffusePS', CHUNK);
+  mat.getShaderChunks(pc.SHADERLANGUAGE_GLSL).set('normalPS', `
+    void getNormal() {
+      vec3 dx = dFdx(vPositionW);
+      vec3 dy = dFdy(vPositionW);
+      vec3 n = normalize(dVertexNormalW);
+      vec3 alongX = cross(dy, n), alongY = cross(n, dx);
+      float det = dot(dx, alongX);
+      vec3 gradient = alongX * dFdx(ml_surfaceHeight) + alongY * dFdy(ml_surfaceHeight);
+      float fade = 1.0 - smoothstep(.45, 1.8, max(length(dx), length(dy)));
+      dNormalW = normalize(n - clamp(sign(det) * gradient / max(abs(det), .00001), vec3(-2.0), vec3(2.0)) * fade * .17);
+    }
+  `);
   mat.shaderChunksVersion = '2.24';
   mat.setParameter('ml_wa', maskTex.a); mat.setParameter('ml_wb', maskTex.b); mat.setParameter('ml_wc', maskTex.c);
   mat.setParameter('ml_soils', soils);

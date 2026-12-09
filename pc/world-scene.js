@@ -10,10 +10,11 @@
 //    (el editor «levanta» los objetos seleccionados para moverlos).
 import { createRoutePlayer, motionKind } from './motion-route.js?v=20261208-3';
 import { createWind, windPart } from './wind.js';
-import { applySurfaces } from './surfaces.js';
+import { applySurfaces } from './surfaces.js?v=20261209-2';
+import { applyRelief, createReliefLibrary, enhanceExistingTexture, stoneTexture } from './relief-textures.js?v=20261209-2';
 import * as pc from 'playcanvas';
 import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261206-7';
-import { createTerrain } from './terrain-layer.js?v=20261209-1';
+import { createTerrain } from './terrain-layer.js?v=20261209-2';
 
 export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';
 
@@ -121,19 +122,13 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   // 12 suelos pintables con textura real (ver terrain-layer.js).
   const terrainLayer = await createTerrain(app, { worldBase, heightmap: H, masksUrls, localMasks });
   const terrain = terrainLayer.entity;
-  const surfaceTextures = new Map();
-  function textureFor(index) {
-    const soil = terrainLayer.soils[index];
-    if (!soil) return;
-    if (!surfaceTextures.has(index)) {
-      const request = load(worldBase + 'terrain/' + soil.tile, 'texture').then(texture => {
-        app.once('update', () => { app.renderNextFrame = true; });
-        return texture;
-      }).catch(error => { surfaceTextures.delete(index); throw error; });
-      surfaceTextures.set(index, request);
-    }
-    return surfaceTextures.get(index);
-  }
+  const getRelief = createReliefLibrary(device, worldBase, terrainLayer.soils);
+  const textureFor = key => getRelief(key)?.then(maps => {
+    app.renderNextFrame = true;
+    return maps;
+  });
+  const ranchRocks = new Set(['piedraS', 'piedraM', 'piedraL']);
+  const ranchWalls = new Set(['barda-piedra-3m', 'muro-piedra-bajo-3m', 'pilar-piedra', 'murete-mixto-piedra-tabique']);
 
   // ------------------------------------------------------------ objetos
   const instancingFormat = pc.VertexFormat.getDefaultInstancingFormat(device);
@@ -156,6 +151,25 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   async function loadProceduralType(type, entry) {
     const container = await load(worldBase + entry.file, 'container');
     const root = container.instantiateRenderEntity();
+    if (ranchRocks.has(type)) {
+      const materials = new Set(root.findComponents('render').flatMap(render => render.meshInstances.map(mesh => mesh.material)));
+      for (const material of materials) enhanceExistingTexture(device, material);
+    }
+    if (ranchWalls.has(type)) {
+      try {
+        const maps = await textureFor(stoneTexture);
+        const materials = new Set(root.findComponents('render').flatMap(render => render.meshInstances)
+          .map(mesh => mesh.material).filter(material => material.name === 'piedra'));
+        for (const material of materials) {
+          material.diffuse.set(1, 1, 1);
+          material.glossMap = maps.arm;
+          material.glossMapChannel = 'g';
+          material.glossInvert = true;
+          material.gloss = 1;
+          applyRelief(material, maps, { bump: 1.25, relief: .045 });
+        }
+      } catch (error) { console.warn('Relieve de la piedra:', error); }
+    }
     for (let n = 0; n < entry.variants.length; n++) {
       const variant = root.findByName(`variant-${n}`);
       if (!variant) continue;
@@ -177,6 +191,12 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     if (entry.missing || !entry.server) return;
     const url = moduleUrl(id, entry, modbase);
     const container = await load(url, 'container');
+    if (entry.bundled && /acceso-principal-medialuna/.test(url)) {
+      const model = container.instantiateRenderEntity();
+      const materials = new Set(model.findComponents('render').flatMap(render => render.meshInstances.map(mesh => mesh.material)));
+      for (const material of materials) if (/piedra|barro|madera/i.test(material.name)) enhanceExistingTexture(device, material);
+      model.destroy();
+    }
     let normalization = entry.normalization;
     if (!normalization) {
       const measured = measureModel(container);

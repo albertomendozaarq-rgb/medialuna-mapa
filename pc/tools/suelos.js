@@ -52,7 +52,16 @@ export default {
         const b = document.createElement('button');
         b.className = 'ml-swatch';
         b.title = `${soil.name} · ${soil.note || ''}`;
-        b.innerHTML = `<span style="background-image:url(${terrain.worldBase}terrain/${soil.tile})"></span><small>${soil.name}</small>`;
+        const swatch = document.createElement('span');
+        swatch.style.backgroundColor = `rgb(${soil.colorB.join(' ')})`;
+        const image = document.createElement('img');
+        image.src = new URL(terrain.worldBase + 'terrain/' + soil.tile, location.href).href;
+        image.alt = '';
+        image.onerror = () => image.remove();
+        swatch.append(image);
+        const label = document.createElement('small');
+        label.textContent = soil.name;
+        b.append(swatch, label);
         b.onclick = () => { s.soil = i; s.eraser = false; eraser.value = false; mark(); };
         buttons.set(i, b);
         row.append(b);

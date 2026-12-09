@@ -1,4 +1,5 @@
-import { namedSurfaces } from '../surfaces.js';
+import { isPhotoTexture, prepareSurfacePhoto, stoneTexture } from '../relief-textures.js?v=20261209-2';
+import { namedSurfaces } from '../surfaces.js?v=20261209-2';
 
 const palette = [
   ['Adobe crudo','#b68d69',.92,.09,0], ['Adobe quemado','#905739',.88,.1,0], ['Cal blanca','#e4dec9',.78,.18,0],
@@ -24,7 +25,11 @@ export default {
       <label>Rugosidad (%) <input name="roughness" type="number" min="0" max="100" step="1" required></label>
       <label>Reflectancia (%) <input name="reflectance" type="number" min="0" max="100" step="1" required></label>
       <label>Metalización (%) <input name="metalness" type="number" min="0" max="100" step="1" required></label>
-      <label>Textura del rancho <select name="texture"></select></label>
+      <label>Textura <select name="texture" aria-label="Textura"></select></label>
+      <img class="material-preview" alt="Muestra de la textura" hidden>
+      <label>Cargar una textura <input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <label>Bump (%) <input name="bump" type="number" min="0" max="200" required></label>
+      <label>Profundidad aparente (%) <input name="relief" type="number" min="0" max="20" step="1" required></label>
       <label>Escala de textura UV <input name="uvScale" type="number" min=".05" max="20" step=".05" required></label>
       <button type="submit">Aplicar a la superficie</button>
       <button type="button" name="resetSurface">Restaurar superficie original</button>
@@ -33,6 +38,36 @@ export default {
     const status = form.querySelector('p'), fieldset = form.querySelector('fieldset');
     const gallery = form.querySelector('[aria-label="Paleta de rancho"]');
     fields.texture.add(new Option('Conservar textura original', ''));
+    fields.texture.add(new Option('Muro de piedra · Rancho', stoneTexture));
+    const custom = new Option('Mi textura cargada', 'photo', false, false);
+    custom.disabled = true;
+    fields.texture.add(custom);
+    const preview = form.querySelector('.material-preview');
+    let photo = '';
+    function updatePreview() {
+      const soil = fields.texture.value !== '' && W.terrainLayer.soils[Number(fields.texture.value)];
+      const url = fields.texture.value === 'photo' ? photo : fields.texture.value === stoneTexture ?
+        W.terrainLayer.worldBase + 'materials/stone-wall/diff.jpg' :
+        soil ? W.terrainLayer.worldBase + 'terrain/' + soil.tile : '';
+      if (url) preview.src = url;
+      else preview.removeAttribute('src');
+      preview.hidden = !url;
+    }
+    fields.texture.onchange = updatePreview;
+    fields.photo.onchange = async () => {
+      const file = fields.photo.files[0];
+      if (!file) return;
+      const instance = id, face = fields.surface.value;
+      try {
+        const prepared = await prepareSurfacePhoto(file);
+        if (instance !== id || face !== fields.surface.value || fields.photo.files[0] !== file) return;
+        photo = prepared;
+        custom.disabled = false;
+        fields.texture.value = 'photo';
+        fields.color.value = '#ffffff';
+        updatePreview();
+      } catch { status.textContent = 'No se pudo leer la imagen. Elige un JPG, PNG o WebP más pequeño.'; }
+    };
     for (const soil of W.terrainLayer.soils) fields.texture.add(new Option(soil.name, String(soil.index)));
     let id = '', slots = [];
     this.pickSurface = mesh => {
@@ -51,7 +86,13 @@ export default {
       fields.roughness.value = Math.round((override?.roughness ?? (slot.glossInvert ? slot.gloss : 1 - (slot.gloss ?? .5))) * 100);
       fields.reflectance.value = Math.round((override?.reflectance ?? slot.reflectivity ?? .3) * 100);
       fields.metalness.value = Math.round((override?.metalness ?? (slot.useMetalness ? slot.metalness : 0)) * 100);
-      fields.texture.value = override?.texture == null ? '' : String(override.texture);
+      photo = isPhotoTexture(override?.texture) ? override.texture : '';
+      custom.disabled = !photo;
+      fields.photo.value = '';
+      fields.texture.value = photo ? 'photo' : override?.texture == null ? '' : String(override.texture);
+      fields.bump.value = Math.round((override?.bump ?? 1.1) * 100);
+      fields.relief.value = Math.round((override?.relief ?? .055) * 100);
+      updatePreview();
       fields.uvScale.value = override?.uvScale ?? 1;
     };
     this.refresh = () => {
@@ -74,14 +115,20 @@ export default {
         else delete record.surfaces[index];
       }, 'Editar superficie');
     };
-    const texture = () => fields.texture.value === '' ? undefined : Number(fields.texture.value);
+    const texture = () => {
+      const value = fields.texture.value;
+      if (value === '') return undefined;
+      if (value === 'photo') return photo;
+      return value === stoneTexture ? value : Number(value);
+    };
+    const reliefControls = () => ({ bump: fields.bump.valueAsNumber / 100, relief: fields.relief.valueAsNumber / 100 });
     fields.surface.onchange = read;
     fields.resetSurface.onclick = () => change(null);
     form.onsubmit = event => {
       event.preventDefault();
       change({ color: fields.color.value, roughness: fields.roughness.valueAsNumber / 100,
         reflectance: fields.reflectance.valueAsNumber / 100, metalness: fields.metalness.valueAsNumber / 100,
-        uvScale: fields.uvScale.valueAsNumber, texture: texture() });
+        uvScale: fields.uvScale.valueAsNumber, texture: texture(), ...reliefControls() });
     };
     for (const [name, color, roughness, reflectance, metalness] of palette) {
       const button = document.createElement('button');
@@ -89,7 +136,7 @@ export default {
       const swatch = document.createElement('span'), label = document.createElement('small');
       swatch.style.background = color; label.textContent = name;
       button.append(swatch, label);
-      button.onclick = () => change({ color, roughness, reflectance, metalness, uvScale: fields.uvScale.valueAsNumber || 1, texture: texture() });
+      button.onclick = () => change({ color, roughness, reflectance, metalness, uvScale: fields.uvScale.valueAsNumber || 1, texture: name === 'Piedra bola' ? stoneTexture : texture(), ...reliefControls() });
       gallery.append(button);
     }
     panel.content.dom.append(form);

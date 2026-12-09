@@ -1,3 +1,4 @@
+import { applyRelief } from './relief-textures.js?v=20261209-2';
 const originals = new WeakMap();
 
 export function namedSurfaces(entity) {
@@ -25,10 +26,9 @@ export function applySurfaces(entity, overrides = {}, textureFor) {
     }
     if (!override) return;
     const material = item.original.clone();
-    if (Number.isInteger(override.texture) && textureFor) textureFor(override.texture)?.then(texture => {
+    if (override.texture != null && textureFor) textureFor(override.texture)?.then(maps => {
       if (item.custom !== material) return;
-      material.diffuseMap = texture;
-      material.update();
+      applyRelief(material, maps, override);
     }).catch(error => console.warn('Textura de superficie:', error));
     if (/^#[0-9a-f]{6}$/i.test(override.color)) material.diffuse.fromString(override.color);
     if (Number.isFinite(override.roughness)) {
@@ -44,11 +44,13 @@ export function applySurfaces(entity, overrides = {}, textureFor) {
       material.metalness = Math.max(0, Math.min(1, override.metalness));
     }
     if (Number.isFinite(override.uvScale) && override.uvScale > 0) {
-      for (const map of ['diffuse', 'normal', 'gloss', 'metalness', 'ao']) {
+      for (const map of ['diffuse', 'normal', 'height', 'gloss', 'metalness', 'ao']) {
         const original = item.original[map + 'MapTiling'];
         if (original) material[map + 'MapTiling'].set(original.x * override.uvScale, original.y * override.uvScale);
       }
     }
+    if (Number.isFinite(override.bump)) material.bumpiness = Math.max(0, Math.min(2, override.bump));
+    if (Number.isFinite(override.relief)) material.heightMapFactor = Math.max(0, Math.min(.2, override.relief));
     material.update();
     item.custom = material;
     item.mesh.material = material;

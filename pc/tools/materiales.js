@@ -1,24 +1,14 @@
-import { isPhotoTexture, prepareSurfacePhoto, stoneTexture } from '../relief-textures.js?v=20261209-2';
-import { namedSurfaces } from '../surfaces.js?v=20261209-2';
-
-const palette = [
-  ['Adobe crudo','#b68d69',.92,.09,0], ['Adobe quemado','#905739',.88,.1,0], ['Cal blanca','#e4dec9',.78,.18,0],
-  ['Estuco arena','#c6ab83',.82,.15,0], ['Cantera rosa','#ae857a',.8,.14,0], ['Cantera gris','#8c8981',.82,.12,0],
-  ['Piedra bola','#716d59',.88,.12,0], ['Basalto','#484847',.77,.2,0], ['Concreto aparente','#a4a49c',.72,.2,0],
-  ['Teja de barro','#9f5439',.67,.22,0], ['Terracota','#ad6746',.55,.26,0], ['Ladrillo envejecido','#7c4837',.87,.12,0],
-  ['Encino','#8d623f',.68,.21,0], ['Pino claro','#c5a16e',.59,.24,0], ['Madera quemada','#453126',.78,.12,0],
-  ['Acero negro','#3e4240',.38,.65,.8], ['Acero galvanizado','#a1aaa9',.31,.72,.9], ['Corten','#884e32',.79,.31,.6],
-  ['Bronce','#82704b',.36,.65,.85], ['Cobre envejecido','#796446',.58,.49,.6], ['Esmalte verde','#455d47',.33,.46,.1],
-];
+import { isPhotoTexture, prepareSurfacePhoto, presetTextureUrl, ranchMaterials } from '../relief-textures.js?v=20261209-4';
+import { namedSurfaces } from '../surfaces.js?v=20261209-4';
 
 export default {
   id: 'materiales',
   name: 'Materiales',
-  help: 'Selecciona un GLB y elige una de sus superficies.',
-  panel({ panel, W, records, selection, setField }) {
+  help: 'Selecciona un modelo en el mapa o desde la lista y elige su superficie.',
+  panel({ panel, W, records, selection, setField, setSelection, nameOf }) {
     const form = document.createElement('form');
     form.className = 'model-import';
-    form.innerHTML = `<p role="status"></p><fieldset class="import-fields" disabled>
+    form.innerHTML = `<label>Modelo en el mapa <select name="model" aria-label="Modelo en el mapa"></select></label><p role="status"></p><fieldset class="import-fields" disabled>
       <label>Superficie <select name="surface"></select></label>
       <div class="ml-gallery-row" aria-label="Paleta de rancho"></div>
       <label>Color <input name="color" type="color"></label>
@@ -38,7 +28,7 @@ export default {
     const status = form.querySelector('p'), fieldset = form.querySelector('fieldset');
     const gallery = form.querySelector('[aria-label="Paleta de rancho"]');
     fields.texture.add(new Option('Conservar textura original', ''));
-    fields.texture.add(new Option('Muro de piedra · Rancho', stoneTexture));
+    for (const material of ranchMaterials) fields.texture.add(new Option(material.name, material.id));
     const custom = new Option('Mi textura cargada', 'photo', false, false);
     custom.disabled = true;
     fields.texture.add(custom);
@@ -46,9 +36,8 @@ export default {
     let photo = '';
     function updatePreview() {
       const soil = fields.texture.value !== '' && W.terrainLayer.soils[Number(fields.texture.value)];
-      const url = fields.texture.value === 'photo' ? photo : fields.texture.value === stoneTexture ?
-        W.terrainLayer.worldBase + 'materials/stone-wall/diff.jpg' :
-        soil ? W.terrainLayer.worldBase + 'terrain/' + soil.tile : '';
+      const url = fields.texture.value === 'photo' ? photo :
+        presetTextureUrl(W.terrainLayer.worldBase, fields.texture.value) || (soil ? W.terrainLayer.worldBase + 'terrain/' + soil.tile : '');
       if (url) preview.src = url;
       else preview.removeAttribute('src');
       preview.hidden = !url;
@@ -95,13 +84,20 @@ export default {
       updatePreview();
       fields.uvScale.value = override?.uvScale ?? 1;
     };
+    fields.model.onchange = () => setSelection(fields.model.value ? [fields.model.value] : []);
     this.refresh = () => {
+      const available = [...records.values()]
+        .filter(record => W.moduleEntityOf(record.id) || W.batches.has(W.keyOf(record)))
+        .map(record => new Option(`${record.title || record.label || nameOf(record.type)} · ${record.id}`, record.id))
+        .sort((a, b) => a.text.localeCompare(b.text, 'es'));
+      fields.model.replaceChildren(new Option('Elige un modelo', ''), ...available);
       const nextId = selection.size === 1 ? selection.keys().next().value : '';
       const index = nextId === id ? Number(fields.surface.value) : 0;
       id = nextId;
-      slots = namedSurfaces(W.moduleEntityOf(id));
+      fields.model.value = id;
+      slots = namedSurfaces(selection.get(id) || W.moduleEntityOf(id));
       fieldset.disabled = !slots.length;
-      status.textContent = slots.length ? (records.get(id)?.title || 'Superficies del GLB seleccionado') : 'Selecciona un solo edificio o modelo GLB.';
+      status.textContent = slots.length ? (records.get(id)?.title || 'Superficies del modelo seleccionado') : 'Selecciona un modelo de la lista o del mapa.';
       fields.surface.replaceChildren(...slots.map((slot, i) => new Option(slot.name, String(i))));
       fields.surface.value = String(Math.min(index, slots.length - 1));
       read();
@@ -109,6 +105,10 @@ export default {
     const change = override => {
       const index = fields.surface.value;
       if (!slots.length || selection.size !== 1 || !selection.has(id)) return;
+      if (override?.texture != null && !slots[index]?.mesh.mesh.vertexBuffer.format.elements.some(element => element.name === 'TEXCOORD0')) {
+        status.textContent = 'Esta superficie no tiene coordenadas UV. Elige otra para aplicar la textura.';
+        return;
+      }
       setField(record => {
         record.surfaces = { ...record.surfaces };
         if (override) record.surfaces[index] = override;
@@ -119,7 +119,7 @@ export default {
       const value = fields.texture.value;
       if (value === '') return undefined;
       if (value === 'photo') return photo;
-      return value === stoneTexture ? value : Number(value);
+      return Number.isNaN(Number(value)) ? value : Number(value);
     };
     const reliefControls = () => ({ bump: fields.bump.valueAsNumber / 100, relief: fields.relief.valueAsNumber / 100 });
     fields.surface.onchange = read;
@@ -130,19 +130,30 @@ export default {
         reflectance: fields.reflectance.valueAsNumber / 100, metalness: fields.metalness.valueAsNumber / 100,
         uvScale: fields.uvScale.valueAsNumber, texture: texture(), ...reliefControls() });
     };
-    for (const [name, color, roughness, reflectance, metalness] of palette) {
+    for (const material of ranchMaterials) {
       const button = document.createElement('button');
-      button.type = 'button'; button.className = 'ml-swatch';
-      const swatch = document.createElement('span'), label = document.createElement('small');
-      swatch.style.background = color; label.textContent = name;
+      button.type = 'button';
+      button.className = 'ml-swatch';
+      button.title = `${material.name} · Bump ${Math.round(material.bump * 100)} % · Profundidad ${Math.round(material.relief * 100)} %`;
+      const swatch = document.createElement('span');
+      const image = document.createElement('img');
+      image.src = presetTextureUrl(W.terrainLayer.worldBase, material.id);
+      image.alt = '';
+      image.loading = 'lazy';
+      swatch.append(image);
+      const label = document.createElement('small');
+      label.textContent = material.name;
       button.append(swatch, label);
-      button.onclick = () => change({ color, roughness, reflectance, metalness, uvScale: fields.uvScale.valueAsNumber || 1, texture: name === 'Piedra bola' ? stoneTexture : texture(), ...reliefControls() });
+      button.onclick = () => change({ color: '#ffffff', roughness: material.roughness, reflectance: .13,
+        metalness: material.metalness ?? 0, uvScale: fields.uvScale.valueAsNumber || 1,
+        texture: material.id, bump: material.bump, relief: material.relief });
       gallery.append(button);
     }
     panel.content.dom.append(form);
     this.refresh();
   },
-  onSelection() { this.refresh(); },
+  activate() { this.refresh(); },
+  onSelection() { if (!this.box.dom.hidden) this.refresh(); },
   clickScene({ app, pc, camera, selection }, event) {
     if (selection.size !== 1) return false;
     const rect = app.graphicsDevice.canvas.getBoundingClientRect();

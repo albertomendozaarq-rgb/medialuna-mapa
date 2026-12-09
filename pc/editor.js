@@ -15,7 +15,7 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261209-2';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261209-4';
 import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20261206-7';
 import { mountMarkers, storyData } from './story.js?v=20261208-1';
 import { MAX_WIND } from './wind.js';
@@ -339,6 +339,7 @@ function applyRecord(o) {
   const ent = selection.get(o.id);
   if (ent) { ent.setLocalPosition(...cur.position); ent.setLocalRotation(new pc.Quat(...cur.rotation.quaternion)); ent.setLocalScale(...cur.scale); }
   W.updateRecord(cur);
+  if (ent && !cur.type.startsWith('mod:')) W.applyMaterialEdits(ent, cur.surfaces);
 }
 function commit(name, before, after) {
   history.add({ name, undo: () => { before.forEach(applyRecord); after0(); }, redo: () => { after.forEach(applyRecord); after0(); } });
@@ -1108,7 +1109,7 @@ const ctx = {
 const toolIcons = { espacios: '≡', animacion: '▶', suelos: '◩', iluminacion: '☼', numerales: '№', storytelling: '★', materiales: '◈' };
 for (const file of TOOL_FILES) {
   try {
-    const def = (await import(`./tools/${file.replace('./', '')}?v=20261209-2`)).default;
+    const def = (await import(`./tools/${file.replace('./', '')}?v=20261209-4`)).default;
     const t = Object.assign(Object.create(def), def);
     t.box = new Panel({ headerText: def.name, collapsible: false });
     t.panel?.call(t, { ...ctx, panel: t.box });

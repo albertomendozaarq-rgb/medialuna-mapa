@@ -1,6 +1,24 @@
 import * as pc from 'playcanvas';
 
 export const stoneTexture = 'piedra-rancho';
+export const ranchMaterials = [
+  { id: stoneTexture, name: 'Muro de piedra', file: 'stone-wall/diff.jpg', roughness: .88, bump: 1.3, relief: .075 },
+  { id: 'adobe', name: 'Adobe crudo', roughness: .92, bump: 1.1, relief: .05 },
+  { id: 'cal', name: 'Cal y estuco', roughness: .85, bump: .65, relief: .025 },
+  { id: 'cantera', name: 'Cantera rosa', roughness: .86, bump: .95, relief: .04 },
+  { id: 'basalto', name: 'Basalto', roughness: .8, bump: 1.15, relief: .055 },
+  { id: 'ladrillo', name: 'Ladrillo envejecido', roughness: .89, bump: 1.25, relief: .07 },
+  { id: 'teja', name: 'Teja de barro', roughness: .76, bump: .9, relief: .055 },
+  { id: 'encino', name: 'Madera de encino', roughness: .75, bump: .9, relief: .045 },
+  { id: 'pino', name: 'Pino claro', roughness: .68, bump: .8, relief: .04 },
+  { id: 'concreto', name: 'Concreto aparente', roughness: .83, bump: .85, relief: .035 },
+  { id: 'corten', name: 'Acero corten', roughness: .79, bump: .75, relief: .035, metalness: .55 },
+];
+const presets = new Map(ranchMaterials.map(item => [item.id, item]));
+export function presetTextureUrl(base, id) {
+  const item = presets.get(id);
+  return item ? base + 'materials/' + (item.file || `presets/${item.id}.jpg`) : '';
+}
 export const isPhotoTexture = value => typeof value === 'string' && value.length < 420000 &&
   /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(value);
 
@@ -90,7 +108,7 @@ export function enhanceExistingTexture(device, material, bump = .9, relief = .02
 
 export function createReliefLibrary(device, base, soils) {
   const requests = new Map();
-  const isSupported = key => key === stoneTexture || isPhotoTexture(key) || (Number.isInteger(key) && !!soils[key]);
+  const isSupported = key => presets.has(key) || isPhotoTexture(key) || (Number.isInteger(key) && !!soils[key]);
   return key => {
     if (!isSupported(key)) return;
     if (!requests.has(key)) {
@@ -100,7 +118,7 @@ export function createReliefLibrary(device, base, soils) {
           const [color, normal, depth, arm] = await Promise.all(['diff','nor_gl','disp','arm'].map(name => pixels(directory + name + '.jpg')));
           return { color: texture(device, color, true), normal: texture(device, normal), depth: texture(device, depth), arm: texture(device, arm) };
         }
-        const color = await pixels(isPhotoTexture(key) ? key : base + 'terrain/' + soils[key].tile);
+        const color = await pixels(isPhotoTexture(key) ? key : presetTextureUrl(base, key) || base + 'terrain/' + soils[key].tile);
         const [normal, depth] = deriveRelief(color);
         return { color: texture(device, color, true), normal: texture(device, normal), depth: texture(device, depth) };
       };

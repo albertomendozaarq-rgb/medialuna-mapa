@@ -10,8 +10,8 @@
 //    (el editor «levanta» los objetos seleccionados para moverlos).
 import { createRoutePlayer, motionKind } from './motion-route.js?v=20261208-3';
 import { createWind, windPart } from './wind.js';
-import { applySurfaces } from './surfaces.js?v=20261209-2';
-import { applyRelief, createReliefLibrary, enhanceExistingTexture, stoneTexture } from './relief-textures.js?v=20261209-2';
+import { applySurfaces } from './surfaces.js?v=20261209-4';
+import { applyRelief, createReliefLibrary, enhanceExistingTexture, stoneTexture } from './relief-textures.js?v=20261209-4';
 import * as pc from 'playcanvas';
 import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261206-7';
 import { createTerrain } from './terrain-layer.js?v=20261209-2';
@@ -138,6 +138,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   const batches = new Map();   // "tipo|variante" -> { parts, members:Set(id), entities:[] }
   const modules = new Map();   // id de tipo -> { container, entry }
   const records = new Map();   // id de objeto -> registro World Data
+  const styled = new Map(); // objetos procedurales con materiales propios
   const lifted = new Set();    // ids sacados de su lote (selección del editor)
   const moduleEntities = new Map(); // id de objeto -> entidad (modelos GLB)
   const modulesBatch = batchModules && app.batcher ? app.batcher.addGroup('modelos', false, 400) : null;
@@ -231,7 +232,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     b.entities = [];
     for (const part of b.windParts) wind.parts.delete(part);
     b.windParts = [];
-    const list = [...b.members].filter(id => !lifted.has(id) && !layerHidden.has(records.get(id)?.layer)).map(id => records.get(id));
+    const list = [...b.members].filter(id => !lifted.has(id) && !styled.has(id) && !layerHidden.has(records.get(id)?.layer)).map(id => records.get(id));
     if (!list.length) return;
     const mats = list.map(objectMatrix);
     for (const part of b.parts) {
@@ -309,6 +310,26 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     return pivot;
   }
 
+  function refreshStyled(o) {
+    const previous = styled.get(o.id);
+    if (lifted.has(o.id) || !Object.keys(o.surfaces || {}).length) {
+      previous?.destroy();
+      styled.delete(o.id);
+      return;
+    }
+    const entity = previous || standaloneEntity(o);
+    if (!previous) {
+      holder.addChild(entity);
+      styled.set(o.id, entity);
+    } else {
+      entity.setLocalPosition(...o.position);
+      entity.setLocalRotation(new pc.Quat(...o.rotation.quaternion));
+      entity.setLocalScale(...o.scale);
+      applySurfaces(entity, o.surfaces, textureFor);
+    }
+    entity.enabled = !layerHidden.has(o.layer);
+  }
+
   function addRecord(o, { rebuildNow = true } = {}) {
     records.set(o.id, o);
     if (o.type.startsWith('mod:')) {
@@ -321,6 +342,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       const b = batches.get(keyOf(o));
       if (!b) { stats.missing++; return; }
       b.members.add(o.id);
+      refreshStyled(o);
       if (rebuildNow) rebuild(keyOf(o));
     }
     stats.objects++;
@@ -331,6 +353,8 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     if (!o) return;
     records.delete(id);
     lifted.delete(id);
+    styled.get(id)?.destroy();
+    styled.delete(id);
     if (moduleEntities.has(id)) {
       moduleEntities.get(id).destroy();
       moduleEntities.delete(id);
@@ -356,7 +380,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       const e = moduleEntities.get(o.id);
       e.setLocalPosition(...o.position); e.setLocalRotation(new pc.Quat(...o.rotation.quaternion)); e.setLocalScale(...o.scale);
       applySurfaces(e, o.surfaces, textureFor);
-    } else if (!lifted.has(o.id)) rebuild(keyOf(o));
+    } else if (!lifted.has(o.id)) { refreshStyled(o); rebuild(keyOf(o)); }
   }
 
   function updateScales(scales) {
@@ -365,7 +389,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       const record = records.get(id);
       if (!record) continue;
       record.scale = [...scale];
-      const module = moduleEntities.get(id);
+      const module = moduleEntities.get(id) || styled.get(id);
       if (module) module.setLocalScale(...scale);
       else if (!lifted.has(id)) changed.add(keyOf(record));
     }
@@ -374,18 +398,19 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
 
   function lift(ids) {
     const keys = new Set();
-    for (const id of ids) { const o = records.get(id); if (o && !o.type.startsWith('mod:')) { lifted.add(id); keys.add(keyOf(o)); } }
+    for (const id of ids) { const o = records.get(id); if (o && !o.type.startsWith('mod:')) { lifted.add(id); refreshStyled(o); keys.add(keyOf(o)); } }
     keys.forEach(rebuild);
   }
   function drop(ids) {
     const keys = new Set();
-    for (const id of ids) { const o = records.get(id); if (o && lifted.delete(id)) keys.add(keyOf(o)); }
+    for (const id of ids) { const o = records.get(id); if (o && lifted.delete(id)) { refreshStyled(o); keys.add(keyOf(o)); } }
     keys.forEach(rebuild);
   }
 
   function setLayerVisible(layer, visible) {
     if (visible) layerHidden.delete(layer); else layerHidden.add(layer);
     for (const [id, e] of moduleEntities) e.enabled = !layerHidden.has(records.get(id)?.layer);
+    for (const [id, e] of styled) e.enabled = !layerHidden.has(records.get(id)?.layer);
     for (const key of batches.keys()) rebuild(key);
   }
 
@@ -412,11 +437,15 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       const kind = motionKind(o, catalog);
       const isModule = o.type.startsWith('mod:');
       if (!isModule && !batches.has(keyOf(o))) continue;
-      const entity = isModule ? moduleEntities.get(o.id) : standaloneEntity(o, models[index]);
-      if (!isModule) holder.addChild(entity);
+      const custom = models[index] ? null : styled.get(o.id);
+      const entity = isModule ? moduleEntities.get(o.id) : custom || standaloneEntity(o, models[index]);
+      if (!isModule && !custom) holder.addChild(entity);
       const player = createRoutePlayer(entity, o, kind, heightAt, { isOnTerrain, isLayerVisible });
-      if (!player) { if (!isModule) entity.destroy(); continue; }
-      if (!isModule) lifted.add(o.id);
+      if (!player) { if (!isModule && !custom) entity.destroy(); continue; }
+      if (!isModule) {
+        lifted.add(o.id);
+        if (!custom) refreshStyled(o);
+      }
       routePlayers.push(player);
     }
   }
@@ -442,6 +471,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     catalog, env, wind, routePlayers, heightAt, isOnTerrain, isLayerVisible, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord, updateScales,
     lift, drop, setLayerVisible, pickSphere, keyOf, holder, loadType, inspectModel, changeRecords,
     moduleEntityOf: id => moduleEntities.get(id), prepareMotion,
+    applyMaterialEdits: (entity, overrides) => applySurfaces(entity, overrides, textureFor),
     regenerateModules: () => modulesBatch && app.batcher.generate(),
   };
 }

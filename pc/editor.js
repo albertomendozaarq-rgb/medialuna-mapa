@@ -1,4 +1,4 @@
-import { readDraft, writeDraft, writePreview } from './local-draft.js?v=20261230-7';
+import { readDraft, writeDraft, writePreview } from './local-draft.js?v=20261231-1';
 // Media Luna · Editor PlayCanvas (Fase 6 de la migración)
 // ------------------------------------------------------------------------
 // Construido con piezas de los repositorios oficiales de PlayCanvas que
@@ -15,7 +15,7 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261230-7';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261231-1';
 import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20261230-7';
 import { mountMarkers, storyData } from './story.js?v=20261208-1';
 import { MAX_WIND } from './wind.js';
@@ -55,6 +55,12 @@ app.start();
 app.autoRender = false;
 let needs = 3;
 const dirty = (n = 2) => { needs = Math.max(needs, n); };
+// Agua y viento redibujan toda la escena 20 veces por segundo: se detienen si
+// nadie usa el editor durante 30 s o si la ventana no está en primer plano.
+let lastInput = performance.now();
+for (const type of ['pointerdown', 'pointermove', 'wheel', 'keydown'])
+  window.addEventListener(type, () => { lastInput = performance.now(); }, { passive: true, capture: true });
+app.on('update', () => { app.ambientPaused = performance.now() - lastInput > 30000 || !document.hasFocus(); });
 app.on('update', () => { if (needs > 0) { app.renderNextFrame = true; needs--; } });
 
 app.scene.fog.type = pc.FOG_LINEAR;
@@ -98,7 +104,12 @@ const controls = camera.script.create(CameraControls, {
   properties: { enableFly: false, groundPan: true, zoomRange: new pc.Vec2(2.5, 1600), pitchRange: new pc.Vec2(-88, -4), rotateSpeed: 0.25, zoomSpeed: 0.0015 },
 });
 controls.leftButton = 'pan'; controls.middleButton = 'pan'; controls.rightButton = 'orbit';
-app.once('update', () => controls.reset(home.target, home.position));
+// Tras una actualización se vuelve a la misma vista (ver prepareReload).
+let resumed = null;
+try { resumed = JSON.parse(sessionStorage.getItem('ml-resume')); sessionStorage.removeItem('ml-resume'); } catch {}
+app.once('update', () => resumed
+  ? controls.reset(new pc.Vec3(...resumed.target), new pc.Vec3(...resumed.position))
+  : controls.reset(home.target, home.position));
 const lastCam = new pc.Mat4();
 app.on('update', () => {
   const p = camera.getPosition(), floor = heightAt(p.x, p.z) + 1.7;
@@ -1472,6 +1483,16 @@ function keepDraft() {
 function localSaveFailed() {
   flash('El navegador no pudo guardar la copia local. Mantén abierto el editor.', true);
 }
+// La app de escritorio lo llama antes de recargar con una versión nueva:
+// conserva los cambios pendientes en este equipo y la vista de la cámara.
+async function prepareReload() {
+  if (saving) return false;
+  finishGroupScale();
+  if (unsaved) await keepDraft();
+  const p = camera.getPosition(), t = controls.focusPoint;
+  sessionStorage.setItem('ml-resume', JSON.stringify({ position: [p.x, p.y, p.z], target: [t.x, t.y, t.z] }));
+  return true;
+}
 async function save() {
   if (saving) return;
   finishGroupScale();
@@ -1518,6 +1539,8 @@ async function save() {
 }
 function askToSync() {
   updateStatus();
+  // En la app de escritorio basta la barra de estado: un diálogo la detendría.
+  if (navigator.userAgent.includes('Electron/')) return;
   if (navigator.onLine && unsaved && !saving &&
       window.confirm('Hay cambios guardados en este equipo. ¿Quieres guardar el borrador en el servidor ahora?')) void save();
 }
@@ -1569,11 +1592,11 @@ setTool('select');
 updateStatus();
 fit();
 if (navigator.onLine && params.get('modo') === 'diseno' && !token) void authenticateDesign();
-globalThis.__mleditor = { tools, ctx, lighting, setActive: id => setTool(id), get lastClick() { return lastClick; }, pickObject, app, W, records, selection, setSelection, history, save, publish, replaceModels, setTool, controls, camera, gizmos, startPlacing, placeAt, duplicateSelected, deleteSelected };
+globalThis.__mleditor = { prepareReload, status: () => ({ unsaved, saving }), tools, ctx, lighting, setActive: id => setTool(id), get lastClick() { return lastClick; }, pickObject, app, W, records, selection, setSelection, history, save, publish, replaceModels, setTool, controls, camera, gizmos, startPlacing, placeAt, duplicateSelected, deleteSelected };
 
 if (restored?.pending) {
   masksChanged = restored.masksChanged ?? !!restored.masks;
-  if (navigator.onLine) setTimeout(askToSync, 0);
+  if (navigator.onLine && !resumed) setTimeout(askToSync, 0);
 } else if (navigator.onLine && !restored) {
   void keepDraft().catch(localSaveFailed);
 }

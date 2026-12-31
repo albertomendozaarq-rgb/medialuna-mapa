@@ -18,8 +18,24 @@ async function draftTransaction(mode, run) {
     tx.onabort = () => reject(tx.error);
   });
 }
-export const readDraft = () => draftTransaction('readonly', store => store.get(key));
-export const writeDraft = draft => draftTransaction('readwrite', store => store.put(draft, key));
+// Las máscaras de suelo pesan 16 MB: van en su propio registro y sólo se
+// reescriben cuando cambian, no en cada edición de un objeto.
+const masksKey = key + ':masks';
+let writtenMasks = null;
+export async function readDraft() {
+  const draft = await draftTransaction('readonly', store => store.get(key));
+  if (!draft || draft.masks) return draft; // formato anterior: todo junto
+  const masks = await draftTransaction('readonly', store => store.get(masksKey));
+  return masks ? { ...draft, masks } : draft;
+}
+export async function writeDraft({ masks, ...draft }) {
+  const changed = masks && masks !== writtenMasks;
+  await draftTransaction('readwrite', store => {
+    if (changed) store.put(masks, masksKey);
+    return store.put(draft, key);
+  });
+  if (changed) writtenMasks = masks;
+}
 
 // A preview is a separate local snapshot and never publishes the draft.
 export const readPreview = () => draftTransaction('readonly', store => store.get(key + ':preview'));

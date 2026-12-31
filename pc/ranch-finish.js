@@ -164,7 +164,7 @@ export function animateRanchWater(app, requestFrame) {
   let time=0,frame=0;
   app.on('update',dt=>{
     const state=waterByDevice.get(app.graphicsDevice);
-    if(!state?.materials.size||document.hidden)return;
+    if(!state?.materials.size||document.hidden||app.ambientPaused)return;
     time+=dt;frame+=dt;if(frame<.05)return;frame=0;
     for(const material of state.materials){material.normalMapOffset.set(time*.027%1,time*.013%1);material.update();}
     requestFrame?.();

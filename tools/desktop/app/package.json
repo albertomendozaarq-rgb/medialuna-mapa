@@ -1,0 +1,8 @@
+{
+  "name": "medialuna-editor",
+  "productName": "Media Luna Editor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "main": "main.js"
+}

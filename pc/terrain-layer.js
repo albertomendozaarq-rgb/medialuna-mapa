@@ -350,7 +350,7 @@ export async function createTerrain(app, { worldBase, heightmap, masksUrls = nul
   entity.addComponent('render', { meshInstances: [new pc.MeshInstance(mesh, mat)], castShadows: true, receiveShadows: true });
   app.root.addChild(entity);
   let waterTime=0,waterFrame=0;
-  app.on('update',dt=>{if(document.hidden)return;waterTime+=dt;waterFrame+=dt;if(waterFrame<.05)return;waterFrame=0;mat.setParameter('ml_waterTime',waterTime%3600);app.renderNextFrame=true;});
+  app.on('update',dt=>{if(document.hidden||app.ambientPaused)return;waterTime+=dt;waterFrame+=dt;if(waterFrame<.05)return;waterFrame=0;mat.setParameter('ml_waterTime',waterTime%3600);app.renderNextFrame=true;});
 
   // The growth texture also drives actual tapered grass blades. Meshes are
   // rebuilt in small tiles only where the brush has changed the growth mask.

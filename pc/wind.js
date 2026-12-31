@@ -81,7 +81,7 @@ export function createWind(app, settings, requestFrame = () => { app.renderNextF
 
   setSpeed(settings?.speed);
   app.on('update', dt => {
-    if (!speed || reduced.matches || (!parts.size && !nodes.size) || document.hidden) return;
+    if (!speed || reduced.matches || (!parts.size && !nodes.size) || document.hidden || app.ambientPaused) return;
     time += dt;
     elapsed += dt;
     if (elapsed < .05) return;

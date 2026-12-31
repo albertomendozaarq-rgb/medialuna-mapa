@@ -5,3 +5,4 @@ api/config.php
 node_modules/
 .snap
 data/world/
+tools/desktop/dist/

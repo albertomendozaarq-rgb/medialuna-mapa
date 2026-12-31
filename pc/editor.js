@@ -1,4 +1,4 @@
-import { readDraft, writeDraft } from './local-draft.js?v=20261209-1';
+import { readDraft, writeDraft, writePreview } from './local-draft.js?v=20261230-7';
 // Media Luna · Editor PlayCanvas (Fase 6 de la migración)
 // ------------------------------------------------------------------------
 // Construido con piezas de los repositorios oficiales de PlayCanvas que
@@ -15,14 +15,14 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261230-6';
-import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20261230-6';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261230-7';
+import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20261230-7';
 import { mountMarkers, storyData } from './story.js?v=20261208-1';
 import { MAX_WIND } from './wind.js';
 import { inspectGLB } from '../module-format.js';
 import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';
 import { mountRain } from './rain.js?v=20261206-3';
-import { createLighting } from './lighting.js?v=20261230-6';
+import { createLighting } from './lighting.js?v=20261230-7';
 import TOOL_FILES from './tools/index.js?v=20261206-6';
 
 const WORLD = '../world/medialuna/';
@@ -66,13 +66,9 @@ app.root.addChild(camera);
 
 // ======================================================================= datos
 const backup = await readDraft().catch(() => null);
-const [serverDraft, masksUrls] = !navigator.onLine && backup ? [{ source: 'repositorio' }, null] : await Promise.all([
-  loadObjects(WORLD, 'draft', '../api/').catch(error => {
-    if (backup) return { source: 'repositorio' };
-    throw error;
-  }),
-  masksFor('draft', '../api/'),
-]);
+const [serverDraft, masksUrls] = !navigator.onLine && backup ? [{source:'repositorio'},null] : await Promise.all([
+  loadObjects(WORLD,'draft','../api/'), masksFor('draft','../api/'),
+]).catch(error=>{if(backup)return [{source:'repositorio'},null];throw error;});
 const restored = backup && (backup.pending || serverDraft.source === 'repositorio') ? backup : null;
 const loaded = restored ? { objects: restored.data.objects, meta: restored.data, source: 'local' } : serverDraft;
 let objects = loaded.objects.map(o => structuredClone(o));
@@ -225,8 +221,6 @@ function setTool(t, keepPlacement = false) {
   if (tool === 'scale' && selection.size > 1) setSidebar(transformButtons.parentElement);
   if (gizmos[tool] && (tool !== 'scale' || selection.size === 1) && [...selection.values()].some(entity => !entity)) setSelection([...selection.keys()]);
   for (const [k, b] of Object.entries(toolButtons)) b.class[k === t ? 'add' : 'remove']('active');
-  editMoveButton.class.toggle('active', t === 'move');
-  editMoveButton.dom.setAttribute('aria-pressed', String(t === 'move'));
   attachGizmo();
   resetGroupScale();
   $('#mode').textContent = placing ? placementHint() :
@@ -367,6 +361,13 @@ function after0(preserveGroupScale = false) { if (!preserveGroupScale) resetGrou
 
 let transformBefore = null;
 function beginTransform() { transformBefore = snapshot([...selection.keys()]); }
+function translateMotionRoute(record, previous) {
+  const points = record.motionRoute?.points;
+  if (!points?.length || !previous.position) return;
+  const dx = record.position[0]-previous.position[0], dz=record.position[2]-previous.position[2];
+  if (Math.abs(dx)+Math.abs(dz)<.00001) return;
+  record.motionRoute = {...record.motionRoute, points:points.map(([x,z])=>[+(x+dx).toFixed(4),+(z+dz).toFixed(4)])};
+}
 function endTransform() {
   const before = transformBefore;
   transformBefore = null;
@@ -383,6 +384,7 @@ function endTransform() {
       o.rotation = { quaternion, euler: quatToEuler(quaternion).map(v => +v.toFixed(4)) };
     }
     o.scale = changed(previous.scale, [s.x, s.y, s.z], 4);
+    translateMotionRoute(o,previous);
     applyRecord(o);
   }
   const after = snapshot(before.map(o => o.id));
@@ -393,7 +395,7 @@ function setField(mutator, name) {
   const ids = [...selection.keys()];
   if (!ids.length) return;
   const before = snapshot(ids);
-  for (const id of ids) { mutator(records.get(id)); applyRecord(records.get(id)); }
+  for (const previous of before) { const record=records.get(previous.id); mutator(record); translateMotionRoute(record,previous); applyRecord(record); }
   commit(name, before, snapshot(ids));
 }
 
@@ -514,7 +516,7 @@ const railOrderKey = 'ml-editor-rail-order';
 let railOrder = [];
 try {
   const saved = JSON.parse(localStorage.getItem(railOrderKey));
-  if (Array.isArray(saved)) railOrder = saved;
+  if (Array.isArray(saved)) railOrder = [...new Set(saved.map(id => ['tool:Transformar','tool:Edición'].includes(id) ? 'tool:Edición y transformación' : id))];
 } catch {}
 const organizeRail = document.createElement('button');
 organizeRail.type = 'button';
@@ -617,7 +619,7 @@ function commandPanel(label, icon) {
   railButton(label, icon, section);
   return buttons;
 }
-const transformButtons = commandPanel('Transformar', '✥');
+const transformButtons = commandPanel('Edición y transformación', '✥');
 toolButtons.select = addButton('Seleccionar', () => setTool('select'), 'Seleccionar', 'Q', transformButtons);
 toolButtons.move = addButton('Mover', () => setTool('move'), 'Mover en XYZ', 'W', transformButtons);
 toolButtons.rotate = addButton('Rotar', () => setTool('rotate'), 'Rotar en XYZ', 'E', transformButtons);
@@ -691,11 +693,9 @@ function selectSimilar() {
   setSelection([...records.values()].filter(o => types.has(o.type)).map(o => o.id), true);
   flash(`${selection.size} elementos similares seleccionados`);
 }
-const editButtons = commandPanel('Edición', '↶');
-addButton('Deshacer', () => history.undo(), 'Deshacer', '⌘Z', editButtons);
-addButton('Rehacer', () => history.redo(), 'Rehacer', '⌘⇧Z', editButtons);
-addButton('Duplicar', duplicateSelected, 'Duplicar la selección', '⌘D', editButtons);
-const editMoveButton = addButton('Mover', () => setTool('move'), 'Mover en XYZ', 'W', editButtons);
+addButton('Deshacer', () => history.undo(), 'Deshacer', '⌘Z', transformButtons);
+addButton('Rehacer', () => history.redo(), 'Rehacer', '⌘⇧Z', transformButtons);
+addButton('Duplicar', duplicateSelected, 'Duplicar la selección', '⌘D', transformButtons);
 const insertModels = railButton('Insertar modelos', '▦', library, () => {
   const wasOpen = sidebar === library || sidebar === modelManagementPanel && modelManagementPanel !== null;
   if (activeTool) setTool('select');
@@ -765,7 +765,7 @@ toolbar.append(Object.assign(document.createElement('span'), { className: 'space
 const designButton = addButton('Modo diseño', authenticateDesign, 'Validar clave de diseño');
 const saveButton = addButton('Guardar borrador', () => save(), 'Guarda el borrador en el equipo y lo sincroniza cuando hay conexión', '⌘S');
 addButton('Publicar', () => publish(), 'Hace visible el borrador en el visualizador del cliente');
-addButton('Ver como cliente', () => window.open('./', '_blank'), 'Abre el visualizador con lo publicado');
+addButton('Ver como cliente', () => openClientPreview(), 'Abre una vista previa de los cambios actuales sin publicar');
 
 const catPanel = new Container();
 library.append(catPanel.dom);
@@ -1064,7 +1064,7 @@ function refreshLayers() {
 refreshLayers();
 
 async function placeRuralContext() {
-  const response = await fetch('./ranch-buildings/layout.json?v=20261230-6');
+  const response = await fetch('./ranch-buildings/layout.json?v=20261230-7');
   if (!response.ok) throw new Error('No se pudo cargar la propuesta de edificios.');
   const sites = await response.json();
   await Promise.all([...new Set(sites.map(site => site.type))].map(type => W.loadType(type)));
@@ -1127,7 +1127,7 @@ const ctx = {
 const toolIcons = { espacios: '≡', animacion: '▶', suelos: '◩', iluminacion: '☼', numerales: '№', storytelling: '★', materiales: '◈' };
 for (const file of TOOL_FILES) {
   try {
-    const def = (await import(`./tools/${file.replace('./', '')}?v=20261230-6`)).default;
+    const def = (await import(`./tools/${file.replace('./', '')}?v=20261230-7`)).default;
     const t = Object.assign(Object.create(def), def);
     t.box = new Panel({ headerText: def.name, collapsible: false });
     t.panel?.call(t, { ...ctx, panel: t.box });
@@ -1441,6 +1441,20 @@ function draftData() {
     environment: { ...savedClimate, wind: W.wind.serialize() }, storytelling: story,
     objects: [...records.values()], savedAt: lastSaved, publishedAt: lastPublished };
 }
+async function openClientPreview() {
+  const tab = window.open('about:blank', '_blank');
+  if (!tab) { flash('Permite abrir una pestaña para la vista previa.', true); return; }
+  try {
+    finishGroupScale();
+    const data = structuredClone(draftData());
+    const masks = Object.fromEntries(Object.entries(W.terrainLayer.masks).map(([key,value]) => [key,value.slice()]));
+    const position = camera.getPosition(), target = controls.focusPoint;
+    await writePreview({ data, masks, hiddenLayers:[...hiddenLayers], camera:{position:[position.x,position.y,position.z],target:[target.x,target.y,target.z]} });
+    tab.location.href = './?preview=local';
+  } catch(error) {
+    tab.close(); flash(`No se pudo abrir la vista previa · ${error.message}`, true);
+  }
+}
 function keepDraft() {
   clearTimeout(autosave);
   const version = revision;
@@ -1516,6 +1530,10 @@ async function publish() {
   if (!navigator.onLine || saving) return;
   if (unsaved) await save();
   if (unsaved) return;
+  try {
+    const remote=await fetch(API+'?doc=draft',{cache:'no-store',signal:AbortSignal.timeout(10000)});
+    if(!remote.ok || (await remote.json()).savedAt!==lastSaved){flash('El borrador del servidor cambió. Vuelve a guardar antes de publicar.',true);return;}
+  } catch(error){flash(`No se pudo comprobar el borrador · ${error.message}`,true);return;}
   const d = await post('publish');
   if (d) { lastPublished = d.publishedAt; flash('Publicado: el cliente ya ve esta versión'); }
   updateStatus();

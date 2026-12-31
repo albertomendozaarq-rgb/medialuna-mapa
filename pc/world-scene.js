@@ -1,4 +1,4 @@
-import { mountCharacter, characterMotion } from './animated-characters.js?v=20261230-6';
+import { mountCharacter, characterMotion } from './animated-characters.js?v=20261230-7';
 // Media Luna · escena PlayCanvas a partir de Media Luna World Data
 // ------------------------------------------------------------------------
 // Compartido por el visualizador (pc/index.html) y el editor (pc/editor.html).
@@ -9,14 +9,14 @@ import { mountCharacter, characterMotion } from './animated-characters.js?v=2026
 //  · Modelos GLB publicados: una entidad por ejemplar, en un lote estático.
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
-import { createRoutePlayer, motionKind } from './motion-route.js?v=20261230-6';
-import { createWind, windPart } from './wind.js?v=20261230-6';
+import { createRoutePlayer, motionKind } from './motion-route.js?v=20261230-7';
+import { createWind, windPart } from './wind.js?v=20261230-7';
 import { applySurfaces } from './surfaces.js?v=20261209-4';
-import { createReliefLibrary } from './relief-textures.js?v=20261230-6';
-import { finishRanchModel, animateRanchWater } from './ranch-finish.js?v=20261230-6';
+import { createReliefLibrary } from './relief-textures.js?v=20261230-7';
+import { finishRanchModel, animateRanchWater } from './ranch-finish.js?v=20261230-7';
 import * as pc from 'playcanvas';
-import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261230-6';
-import { createTerrain } from './terrain-layer.js?v=20261230-6';
+import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261230-7';
+import { createTerrain } from './terrain-layer.js?v=20261230-7';
 
 export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';
 
@@ -24,27 +24,35 @@ export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';
 // inicial del repositorio.
 // Máscaras de suelo guardadas en el servidor (borrador/publicado); si no hay,
 // las del repositorio.
-export async function masksFor(doc = 'published', apiBase = '../api/') {
-  try {
-    const r = await fetch(`${apiBase}world.php?masks=${doc}`, { cache: 'no-store', signal: AbortSignal.timeout(6500) });
-    if (r.ok) {
-      const d = await r.json();
-      if (d && d.a && d.b && d.c) return { a: apiBase + d.a, b: apiBase + d.b, c: apiBase + d.c, ...(d.d ? { d: apiBase + d.d } : {}), source: doc };
-    }
-  } catch {}
-  return null;
+async function worldResponse(url) {
+  let failure;
+  for (let attempt=0; attempt<2; attempt++) {
+    try {
+      const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+      if (response.ok || response.status===404) return response;
+      failure=Error(`El servidor respondió ${response.status}.`);
+      if(response.status<500 && response.status!==429) break;
+    } catch(error) { failure=error; }
+  }
+  throw failure || Error('No se pudo consultar el mapa.');
 }
-
+export async function masksFor(doc = 'published', apiBase = '../api/') {
+  const response=await worldResponse(`${apiBase}world.php?masks=${doc}`);
+  if(response.status===404)return null;
+  const data=await response.json();
+  if(!data?.a||!data?.b||!data?.c)throw Error('El servidor no devolvió las máscaras de suelo completas.');
+  return {a:apiBase+data.a,b:apiBase+data.b,c:apiBase+data.c,...(data.d?{d:apiBase+data.d}:{}),source:doc};
+}
 export async function loadObjects(worldBase, doc = 'published', apiBase = '../api/') {
-  try {
-    const r = await fetch(`${apiBase}world.php?doc=${doc}`, { cache: 'no-store', signal: AbortSignal.timeout(6500) });
-    if (r.ok) {
-      const d = await r.json();
-      if (Array.isArray(d.objects)) return { objects: removeOverlappingEntrance(d), source: doc, meta: d };
-    }
-  } catch { /* sin servidor PHP (pruebas locales): se usa el repositorio */ }
-  const objects = await fetch(worldBase + 'objects.json').then(r => r.json());
-  return { objects, source: 'repositorio', meta: null };
+  const response=await worldResponse(`${apiBase}world.php?doc=${doc}`);
+  if(response.ok){
+    const data=await response.json();
+    if(!Array.isArray(data.objects))throw Error('El servidor no devolvió una lista válida de elementos.');
+    return {objects:removeOverlappingEntrance(data),source:doc,meta:data};
+  }
+  const initial=await fetch(worldBase+'objects.json');
+  if(!initial.ok)throw Error('No se pudo abrir el mapa inicial.');
+  return {objects:await initial.json(),source:'repositorio',meta:null};
 }
 
 function removeOverlappingEntrance(data) {
@@ -304,6 +312,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       if (m.dynamic) model.setLocalPosition(model.getLocalPosition().clone().add(new pc.Vec3(...nz.offset)));
       else model.setLocalPosition(...nz.offset);
       wrap.addChild(model); pivot.addChild(wrap);
+      if(m.container.animations?.length) mountCharacter(pivot,model,m.container,o,animateRoutes);
       if (wind.addModel(model)) {
         for (const render of model.findComponents('render')) render.batchGroupId = -1;
       }
@@ -440,6 +449,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   await Promise.all(jobs);
   for (const o of objects) addRecord(o, { rebuildNow: false });
   const routePlayers = [];
+  const activeRoutes = new Set();
   if (animateRoutes) {
     const animated = objects.filter(o => o.motionRoute?.points?.length >= 2 &&
       motionKind(o, catalog));
@@ -458,20 +468,22 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
         if (!custom) refreshStyled(o);
       }
       routePlayers.push(player);
+      activeRoutes.add(o.id);
     }
   }
-  if (animateRoutes && characters.size) {
+  if (animateRoutes && moduleEntities.size) {
     let elapsed = 0, frame = 0;
     app.on('update', dt => {
       if (document.hidden) return;
       elapsed += dt; frame += dt;
       if (frame < .05) return;
       frame = 0;
+      let animated=false;
       for (const [id, entity] of moduleEntities) {
         const record = records.get(id);
-        if (entity.enabled && characters.has(record?.type) && !record.motionRoute?.points?.length) characterMotion(entity, false, 1, elapsed + id.length);
+        if (entity.enabled && !activeRoutes.has(id)) { if(characterMotion(entity,false,1,elapsed+id.length)) animated=true; }
       }
-      requestWindFrame?.();
+      if(animated) requestWindFrame?.();
     });
   }
   if (routePlayers.length) {

@@ -1,3 +1,4 @@
+import { readPreview } from './local-draft.js?v=20261230-7';
 // Media Luna · visor PlayCanvas (Fases 4–5 de la migración)
 // ------------------------------------------------------------------------
 // Lee EXCLUSIVAMENTE Media Luna World Data (../world/medialuna/), el formato
@@ -14,10 +15,10 @@
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261230-6';
+import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261230-7';
 import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';
 import { mountRain } from './rain.js?v=20261206-3';
-import { createLighting } from './lighting.js?v=20261230-6';
+import { createLighting } from './lighting.js?v=20261230-7';
 
 import { mountStoryVisitor, storyData } from './story.js?v=20261209-3';
 
@@ -26,7 +27,7 @@ const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const settings = {
   fpsCap: +(params.get('fps') ?? 60),            // 0 = sin límite
-  pixelRatio: +(params.get('pr') ?? Math.min(devicePixelRatio, 1)),
+  pixelRatio: +(params.get('pr') ?? Math.min(devicePixelRatio, 1.5)),
   shadows: params.get('shadows') !== '0',
   onDemand: params.get('ondemand') !== '0',
 };
@@ -78,17 +79,41 @@ app.scene.fog.end = 820;
 
 
 const camera = new pc.Entity('camara');
-camera.addComponent('camera', { clearColor: new pc.Color(0.80, 0.85, 0.84), farClip: 4000, nearClip: 0.5, fov: 48 });
+camera.addComponent('camera', { clearColor: new pc.Color(0.80, 0.85, 0.84), farClip: 4000, nearClip: 0.5, fov: 42 });
 app.root.addChild(camera);
 
 // ---------------------------------------------------------------- datos
 // El visualizador del cliente muestra sólo lo PUBLICADO (api/world.php).
 const t0 = performance.now();
-const [{ objects, source, meta }, masksUrls] = await Promise.all([loadObjects(WORLD, 'published', '../api/'), masksFor('published', '../api/')]);
+const previewMode = params.get('preview') === 'local';
+let preview = null, loaded, masksUrls;
+try {
+  if (previewMode) {
+    preview = await readPreview();
+    if (!Array.isArray(preview?.data?.objects) || !preview.masks) throw Error('Abre la vista previa desde el editor para ver el borrador actual.');
+    loaded = {objects:preview.data.objects,source:'vista previa local',meta:preview.data};
+    masksUrls = null;
+  } else [loaded,masksUrls] = await Promise.all([loadObjects(WORLD,'published','../api/'),masksFor('published','../api/')]);
+} catch(error) {
+  const overlay=$('#loading');overlay.replaceChildren();
+  const message=document.createElement('p');message.textContent=`No se pudo cargar el mapa. ${error.message}`;
+  const retry=document.createElement('button');retry.textContent='Reintentar';retry.onclick=()=>location.reload();
+  const editor=document.createElement('a');editor.href='./editor.html';editor.textContent='Volver al editor';
+  overlay.append(message,retry,editor);throw error;
+}
+const {objects,source,meta}=loaded;
 $('#loading').textContent = `Cargando ${objects.length} elementos…`;
-const W = await createWorld(app, { worldBase: WORLD, objects, masksUrls, animateRoutes: true, windSettings: meta?.environment?.wind || meta?.wind, requestWindFrame: () => dirty(1), modbase: params.get('modbase'),
-  onProgress: f => { $('#loading').textContent = `Cargando ${objects.length} elementos… ${Math.round(f * 100)} %`; } });
+const W = await createWorld(app, { worldBase: WORLD, objects, masksUrls, localMasks:preview?.masks, batchModules:false, animateRoutes: true, windSettings: meta?.environment?.wind || meta?.wind, requestWindFrame: () => dirty(1), modbase: params.get('modbase'),
+  onProgress: f => { $('#loading').textContent = `Cargando ${objects.length} elementos… ${Math.round(f * 100)} %`; } }).catch(error => {
+  const overlay=$('#loading');overlay.textContent=`No se pudo cargar la escena. ${error.message}`;
+  const retry=document.createElement('button');retry.textContent='Reintentar';retry.onclick=()=>location.reload();overlay.append(retry);throw error;
+});
 const { heightAt, env } = W;
+if(preview){
+  for(const layer of preview.hiddenLayers||[]) W.setLayerVisible(layer,false);
+  const badge=document.createElement('span');badge.className='preview-badge';badge.textContent='Vista previa del borrador';document.querySelector('header').append(badge);
+  const published=document.createElement('a');published.href='./';published.textContent='Ver publicado';document.querySelector('header').append(published);
+}
 if (objects.some(o => o.layer === RURAL_CONTEXT_LAYER)) {
   const toggle = createContextToggle(() => W.isLayerVisible(RURAL_CONTEXT_LAYER), visible => {
     W.setLayerVisible(RURAL_CONTEXT_LAYER, visible);
@@ -112,8 +137,8 @@ const loadMs = performance.now() - t0;
 // Encuadre de llegada al rancho. ?vista=guardada usa la última
 // cámara guardada en el avance.
 const saved = params.get('vista') === 'guardada';
-const target = saved ? new pc.Vec3(...env.camera.target) : new pc.Vec3(-16, 59, 171);
-const position = saved ? new pc.Vec3(...env.camera.position) : new pc.Vec3(-16, 81, 247);
+const target = preview?.camera ? new pc.Vec3(...preview.camera.target) : saved ? new pc.Vec3(...env.camera.target) : new pc.Vec3(-16, 59, 171);
+const position = preview?.camera ? new pc.Vec3(...preview.camera.position) : saved ? new pc.Vec3(...env.camera.position) : new pc.Vec3(-16, 81, 247);
 camera.setPosition(position);
 camera.lookAt(target);
 camera.addComponent('script');
@@ -140,6 +165,7 @@ app.on('update', () => {
 
 mountStoryVisitor(app, camera, canvas, controls, storyData(meta?.storytelling), W.records, dirty, W.catalog, heightAt);
 $('#loading').hidden = true;
+if(W.stats.missing){const notice=document.createElement('span');notice.className='preview-badge';notice.textContent=`${W.stats.missing} elementos no pudieron cargarse`;document.querySelector('header').append(notice);}
 dirty(4);
 
 // ---------------------------------------------------------------- panel
@@ -180,4 +206,4 @@ if (params.get('debug') === '1') {
   setInterval(() => { if (!hud.matches(':hover')) renderHud(); }, 1000);
   renderHud();
 }
-globalThis.__mlpc = { app, stats, settings, world, wind: W.wind, routePlayers: W.routePlayers, loadMs, camera, controls, heightAt, framesRendered: () => framesRendered, drawCalls: () => drawCalls };
+globalThis.__mlpc = { app, stats, settings, world, W, wind: W.wind, routePlayers: W.routePlayers, loadMs, camera, controls, heightAt, framesRendered: () => framesRendered, drawCalls: () => drawCalls };

@@ -20,3 +20,7 @@ async function draftTransaction(mode, run) {
 }
 export const readDraft = () => draftTransaction('readonly', store => store.get(key));
 export const writeDraft = draft => draftTransaction('readwrite', store => store.put(draft, key));
+
+// A preview is a separate local snapshot and never publishes the draft.
+export const readPreview = () => draftTransaction('readonly', store => store.get(key + ':preview'));
+export const writePreview = preview => draftTransaction('readwrite', store => store.put(preview, key + ':preview'));

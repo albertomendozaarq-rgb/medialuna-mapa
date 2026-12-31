@@ -1,6 +1,6 @@
-import { characterMotion } from './animated-characters.js?v=20261230-6';
+import { characterMotion } from './animated-characters.js?v=20261230-7';
 import * as pc from 'playcanvas';
-import { createVehicleLights } from './vehicle-lights.js?v=20261230-6';
+import { createVehicleLights } from './vehicle-lights.js?v=20261230-7';
 
 export const MAX_ROUTE_POINTS = 80;
 

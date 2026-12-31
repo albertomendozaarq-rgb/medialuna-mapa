@@ -34,13 +34,14 @@ export function mountCharacter(pivot, model, container, record, enabled) {
     }
     pivot.once('destroy',()=>{for(const material of clones.values())material.destroy();});
   }
-  const clips = new Map(container.animations.map(asset => [asset.resource.name, asset.resource]));
+  const clips = new Map((container.animations || []).map(asset => [asset.resource.name, asset.resource]));
   if (!clips.size) return;
   model.addComponent('anim', { activate: true, playing: enabled });
-  const idle = clips.get('Idle') || clips.values().next().value;
-  const walk = clips.get('Walk') || clips.get('Run') || idle;
+  const findClip = (name,pattern) => clips.get(name) || [...clips].find(([key])=>pattern.test(key))?.[1];
+  const idle = findClip('Idle', /idle|stand|reposo/i) || clips.values().next().value;
+  const walk = findClip('Walk', /walk|camina|trot/i) || findClip('Run',/run|gallop|corre/i) || idle;
   const child = /(?:nino|nina)$/.test(record.type);
-  const states = { idle, walk, jump: clips.get('Jump'), wave: clips.get('Wave') };
+  const states = { idle, walk, jump: findClip('Jump',/jump|salto/i), wave: findClip('Wave',/wave|salud/i) };
   const restPosition=model.getLocalPosition().clone();
   let state = '';
   const choose = (next, rate = 1, play = true) => {

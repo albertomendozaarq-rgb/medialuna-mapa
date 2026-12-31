@@ -1,7 +1,9 @@
 import * as pc from 'playcanvas';
 
 export const stoneTexture = 'piedra-rancho';
+export const woodTexture = 'madera-fotografica';
 export const ranchMaterials = [
+  { id: woodTexture, name: 'Madera envejecida fotográfica', file: 'photographic/rough_wood_diff.jpg', roughness: .85, bump: 1.2, relief: .045 },
   { id: stoneTexture, name: 'Muro de piedra', file: 'stone-wall/diff.jpg', roughness: .88, bump: 1.3, relief: .075 },
   { id: 'adobe', name: 'Adobe crudo', roughness: .92, bump: 1.1, relief: .05 },
   { id: 'cal', name: 'Cal y estuco', roughness: .85, bump: .65, relief: .025 },
@@ -52,7 +54,8 @@ async function pixels(url) {
 function texture(device, image, srgb = false) {
   return new pc.Texture(device, {
     width: image.width, height: image.height, format: srgb ? pc.PIXELFORMAT_SRGBA8 : pc.PIXELFORMAT_RGBA8,
-    mipmaps: true, addressU: pc.ADDRESS_REPEAT, addressV: pc.ADDRESS_REPEAT, anisotropy: 4,
+    mipmaps: true, addressU: pc.ADDRESS_REPEAT, addressV: pc.ADDRESS_REPEAT, anisotropy: Math.min(16, device.maxAnisotropy || 1),
+    minFilter: pc.FILTER_LINEAR_MIPMAP_LINEAR, magFilter: pc.FILTER_LINEAR,
     levels: [image.bytes],
   });
 }
@@ -113,9 +116,9 @@ export function createReliefLibrary(device, base, soils) {
     if (!isSupported(key)) return;
     if (!requests.has(key)) {
       const load = async () => {
-        if (key === stoneTexture) {
-          const directory = base + 'materials/stone-wall/';
-          const [color, normal, depth, arm] = await Promise.all(['diff','nor_gl','disp','arm'].map(name => pixels(directory + name + '.jpg')));
+        if (key === stoneTexture || key === woodTexture) {
+          const prefix = key === woodTexture ? 'photographic/rough_wood_' : 'stone-wall/';
+          const [color, normal, depth, arm] = await Promise.all(['diff','nor_gl','disp','arm'].map(name => pixels(base + 'materials/' + prefix + name + '.jpg')));
           return { color: texture(device, color, true), normal: texture(device, normal), depth: texture(device, depth), arm: texture(device, arm) };
         }
         const color = await pixels(isPhotoTexture(key) ? key : presetTextureUrl(base, key) || base + 'terrain/' + soils[key].tile);
@@ -128,7 +131,7 @@ export function createReliefLibrary(device, base, soils) {
   };
 }
 
-export function applyRelief(material, maps, { bump = 1.1, relief = .055, uvScale = 1 } = {}) {
+export function applyRelief(material, maps, { bump = 1.1, relief = .055, uvScale = 1, roughness = 1 } = {}) {
   material.diffuseMap = maps.color;
   material.normalMap = maps.normal;
   material.heightMap = maps.depth;
@@ -149,6 +152,14 @@ export function applyRelief(material, maps, { bump = 1.1, relief = .055, uvScale
     material.aoMapOffset.set(0, 0);
     material.aoMapRotation = 0;
     material.aoMapTiling.set(uvScale, uvScale);
+    material.glossMap = maps.arm;
+    material.glossMapChannel = 'g';
+    material.glossMapUv = 0;
+    material.glossMapOffset.set(0, 0);
+    material.glossMapRotation = 0;
+    material.glossMapTiling.set(uvScale, uvScale);
+    material.glossInvert = true;
+    material.gloss = Math.max(0, Math.min(1, roughness));
   }
   material.update();
 }

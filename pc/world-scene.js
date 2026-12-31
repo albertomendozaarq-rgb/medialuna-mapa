@@ -11,10 +11,11 @@
 import { createRoutePlayer, motionKind } from './motion-route.js?v=20261208-3';
 import { createWind, windPart } from './wind.js';
 import { applySurfaces } from './surfaces.js?v=20261209-4';
-import { applyRelief, createReliefLibrary, enhanceExistingTexture, stoneTexture } from './relief-textures.js?v=20261209-4';
+import { createReliefLibrary } from './relief-textures.js?v=20261230-1';
+import { finishRanchModel } from './ranch-finish.js?v=20261230-1';
 import * as pc from 'playcanvas';
 import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261206-7';
-import { createTerrain } from './terrain-layer.js?v=20261209-5';
+import { createTerrain } from './terrain-layer.js?v=20261230-1';
 
 export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';
 
@@ -127,9 +128,6 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     app.renderNextFrame = true;
     return maps;
   });
-  const ranchRocks = new Set(['piedraS', 'piedraM', 'piedraL']);
-  const ranchWalls = new Set(['barda-piedra-3m', 'muro-piedra-bajo-3m', 'pilar-piedra', 'murete-mixto-piedra-tabique']);
-
   // ------------------------------------------------------------ objetos
   const instancingFormat = pc.VertexFormat.getDefaultInstancingFormat(device);
   const holder = new pc.Entity('objetos');
@@ -152,25 +150,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   async function loadProceduralType(type, entry) {
     const container = await load(worldBase + entry.file, 'container');
     const root = container.instantiateRenderEntity();
-    if (ranchRocks.has(type)) {
-      const materials = new Set(root.findComponents('render').flatMap(render => render.meshInstances.map(mesh => mesh.material)));
-      for (const material of materials) enhanceExistingTexture(device, material);
-    }
-    if (ranchWalls.has(type)) {
-      try {
-        const maps = await textureFor(stoneTexture);
-        const materials = new Set(root.findComponents('render').flatMap(render => render.meshInstances)
-          .map(mesh => mesh.material).filter(material => material.name === 'piedra'));
-        for (const material of materials) {
-          material.diffuse.set(1, 1, 1);
-          material.glossMap = maps.arm;
-          material.glossMapChannel = 'g';
-          material.glossInvert = true;
-          material.gloss = 1;
-          applyRelief(material, maps, { bump: 1.25, relief: .045 });
-        }
-      } catch (error) { console.warn('Relieve de la piedra:', error); }
-    }
+    await finishRanchModel(root, type, device, textureFor, entry.category);
     for (let n = 0; n < entry.variants.length; n++) {
       const variant = root.findByName(`variant-${n}`);
       if (!variant) continue;
@@ -192,12 +172,9 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     if (entry.missing || !entry.server) return;
     const url = moduleUrl(id, entry, modbase);
     const container = await load(url, 'container');
-    if (entry.bundled && /acceso-principal-medialuna/.test(url)) {
-      const model = container.instantiateRenderEntity();
-      const materials = new Set(model.findComponents('render').flatMap(render => render.meshInstances.map(mesh => mesh.material)));
-      for (const material of materials) if (/piedra|barro|madera/i.test(material.name)) enhanceExistingTexture(device, material);
-      model.destroy();
-    }
+    const model = container.instantiateRenderEntity();
+    await finishRanchModel(model, id, device, textureFor, entry.category);
+    model.destroy();
     let normalization = entry.normalization;
     if (!normalization) {
       const measured = measureModel(container);

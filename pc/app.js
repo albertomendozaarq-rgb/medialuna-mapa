@@ -14,10 +14,10 @@
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261209-5';
+import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261230-1';
 import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';
 import { mountRain } from './rain.js?v=20261206-3';
-import { createLighting } from './lighting.js?v=20261206-6';
+import { createLighting } from './lighting.js?v=20261230-1';
 
 import { mountStoryVisitor, storyData } from './story.js?v=20261209-3';
 

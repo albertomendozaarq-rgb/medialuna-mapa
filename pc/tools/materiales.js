@@ -1,4 +1,4 @@
-import { isPhotoTexture, prepareSurfacePhoto, presetTextureUrl, ranchMaterials } from '../relief-textures.js?v=20261209-4';
+import { isPhotoTexture, prepareSurfacePhoto, presetTextureUrl, ranchMaterials } from '../relief-textures.js?v=20261230-1';
 import { namedSurfaces } from '../surfaces.js?v=20261209-4';
 
 export default {

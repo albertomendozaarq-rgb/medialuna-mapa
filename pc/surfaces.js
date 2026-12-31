@@ -1,4 +1,4 @@
-import { applyRelief } from './relief-textures.js?v=20261209-4';
+import { applyRelief } from './relief-textures.js?v=20261230-1';
 const originals = new WeakMap();
 
 export function namedSurfaces(entity) {

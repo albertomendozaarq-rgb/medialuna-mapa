@@ -19,6 +19,7 @@ uniform sampler2D ml_wa;
 uniform sampler2D ml_wb;
 uniform sampler2D ml_wc;
 uniform mediump sampler2DArray ml_soils;
+uniform mediump sampler2DArray ml_photos;
 uniform vec4 ml_bounds;
 uniform float ml_brushRadius;
 uniform vec3 ml_brush;
@@ -47,16 +48,17 @@ void getAlbedo() {
   vec3 soil = vec3(0.0);
   float sum = 0.0;
   float relief = 0.0;
-  vec2 detailUV = xz * .29;
+  vec2 detailUV = xz * .48;
+  float detailFade = 1.0 - smoothstep(.12, 1.2, max(length(dFdx(xz)), length(dFdy(xz))));
   vec2 dx = dFdx(detailUV), dy = dFdy(detailUV);
   for (int i = 0; i < 12; i++) {
     if (w[i] > 0.0) {
       vec3 broad = ml_layer(float(i), u * s[i], gx * s[i], gy * s[i]);
       if (i != 6 && i != 9) {
-        vec3 detail = textureGrad(ml_soils, vec3(detailUV * s[i], float(i)), dx * s[i], dy * s[i]).rgb;
-        float grain = dot(detail, vec3(.2126,.7152,.0722));
-        relief += sqrt(max(grain, 0.0)) * w[i];
-        broad *= mix(.89, 1.13, sqrt(max(grain, 0.0)));
+        vec4 detail = textureGrad(ml_photos, vec3(detailUV * s[i], float(i)), dx * s[i], dy * s[i]);
+        relief += detail.a * w[i] * detailFade;
+        vec3 tint = (i == 0 || i == 11) ? vec3(.78, .96, .72) : vec3(1.06, .98, .87);
+        broad = mix(broad * .72, detail.rgb * tint, .92 * detailFade);
       }
       soil += broad * w[i];
       sum += w[i];
@@ -86,11 +88,14 @@ async function loadMasks(base, urls) {
   return out;
 }
 
-async function decodeTile(url) {
+async function decodeTile(url, size = 0) {
   const img = await createImageBitmap(await (await fetch(url)).blob());
-  const c = new OffscreenCanvas(img.width, img.height), x = c.getContext('2d');
-  x.drawImage(img, 0, 0);
-  return { w: img.width, h: img.height, data: new Uint8Array(x.getImageData(0, 0, img.width, img.height).data.buffer) };
+  const width = size || img.width, height = size || img.height;
+  const c = new OffscreenCanvas(width, height), x = c.getContext('2d');
+  try {
+    x.drawImage(img, 0, 0, width, height);
+    return { w: width, h: height, data: new Uint8Array(x.getImageData(0, 0, width, height).data.buffer) };
+  } finally { img.close(); }
 }
 
 export async function createTerrain(app, { worldBase, heightmap, masksUrls = null, localMasks = null }) {
@@ -128,6 +133,34 @@ export async function createTerrain(app, { worldBase, heightmap, masksUrls = nul
     mipmaps: true, addressU: pc.ADDRESS_REPEAT, addressV: pc.ADDRESS_REPEAT, anisotropy: 8,
     minFilter: pc.FILTER_LINEAR_MIPMAP_LINEAR, magFilter: pc.FILTER_LINEAR, levels: [tiles.map(t => t.data)],
   });
+  // Fotografías de suelo de 2–3 m, con altura lineal en el canal alfa.
+  const photoTypes = ['sparse_grass','withered_grass','dirt','dry_ground_rocks','dry_ground_rocks',
+    'forrest_ground_01',null,'sand_01','dry_ground_rocks',null,'dirt','sparse_grass'];
+  const photoCache = new Map();
+  const photoSize = 512;
+  async function photoFor(type, fallback) {
+    if (!type) return new Uint8Array(photoSize * photoSize * 4);
+    if (!photoCache.has(type)) {
+      const dir = worldBase + 'materials/photographic/' + type;
+      photoCache.set(type, Promise.all([decodeTile(dir + '_diff.jpg', photoSize), decodeTile(dir + '_disp.jpg', photoSize)])
+        .then(([color, height]) => {
+          for (let i = 0; i < color.data.length; i += 4) color.data[i + 3] = height.data[i];
+          return color.data;
+        }).catch(async () => {
+          const original = await decodeTile(worldBase + 'terrain/' + fallback.tile, photoSize);
+          for (let i = 0; i < original.data.length; i += 4) original.data[i + 3] = original.data[i];
+          return original.data;
+        }));
+    }
+    return photoCache.get(type);
+  }
+  const photoLayers = await Promise.all(photoTypes.map((type, index) => photoFor(type, soilsInfo.soils[index])));
+  const photos = new pc.Texture(device, {
+    name: 'suelo-fotografico', width: photoSize, height: photoSize, arrayLength: photoLayers.length,
+    format: pc.PIXELFORMAT_SRGBA8, mipmaps: true, addressU: pc.ADDRESS_REPEAT, addressV: pc.ADDRESS_REPEAT,
+    anisotropy: Math.min(16, device.maxAnisotropy || 1), minFilter: pc.FILTER_LINEAR_MIPMAP_LINEAR,
+    magFilter: pc.FILTER_LINEAR, levels: [photoLayers],
+  });
   const masks = localMasks || await loadMasks(worldBase, masksUrls);
   const maskTex = {};
   for (const k of ['a', 'b', 'c']) {
@@ -151,12 +184,13 @@ export async function createTerrain(app, { worldBase, heightmap, masksUrls = nul
       float det = dot(dx, alongX);
       vec3 gradient = alongX * dFdx(ml_surfaceHeight) + alongY * dFdy(ml_surfaceHeight);
       float fade = 1.0 - smoothstep(.45, 1.8, max(length(dx), length(dy)));
-      dNormalW = normalize(n - clamp(sign(det) * gradient / max(abs(det), .00001), vec3(-2.0), vec3(2.0)) * fade * .17);
+      dNormalW = normalize(n - clamp(sign(det) * gradient / max(abs(det), .00001), vec3(-2.0), vec3(2.0)) * fade * .28);
     }
   `);
   mat.shaderChunksVersion = '2.24';
   mat.setParameter('ml_wa', maskTex.a); mat.setParameter('ml_wb', maskTex.b); mat.setParameter('ml_wc', maskTex.c);
   mat.setParameter('ml_soils', soils);
+  mat.setParameter('ml_photos', photos);
   mat.setParameter('ml_bounds', [x0, z0, 1 / W, 1 / D]);
   mat.setParameter('ml_brushRadius', 0);
   mat.setParameter('ml_brush', [0, 0, 0]);

@@ -5,13 +5,13 @@
 // Los suelos se guardan con «Guardar borrador» y se publican con «Publicar».
 const GROUPS = [
   ['Caminos', [10, 2, 4, 8, 7]],
-  ['Pasto y tierra', [0, 1, 11, 5]],
+  ['Pasto y tierra', [0, 1, 11, 5, 12]],
   ['Piedra', [3]],
   ['Agua', [6, 9]],
 ];
 const BASE_SOIL = 0; // el borrador devuelve la Pradera (suelo base del rancho)
 
-let s = { soil: 10, radius: 3, blend: 0.45, strength: 0.7, eraser: false };
+let s = { soil: 10, radius: 3, blend: 0.45, strength: 0.7, eraser: false, grassHeight: 25 };
 let stroke = null;
 const MASK_SIZE = 1024;
 const TILE_SIZE = 32;
@@ -47,7 +47,7 @@ export default {
       const row = document.createElement('div');
       row.className = 'ml-gallery-row';
       for (const i of ids) {
-        const soil = terrain.soils[i];
+        const soil = i === 12 ? { ...terrain.soils[0], name: 'Pasto que crece', note: 'Relieve de altura regulable' } : terrain.soils[i];
         const b = document.createElement('button');
         b.className = 'ml-swatch';
         b.title = `${soil.name} · ${soil.note || ''}`;
@@ -83,6 +83,17 @@ export default {
     panel.append(new ui.LabelGroup({ text: 'Traslape (%)', field: blend }));
     panel.append(new ui.LabelGroup({ text: 'Intensidad (%)', field: strength }));
     panel.append(new ui.LabelGroup({ text: 'Borrador', field: eraser }));
+    const heightRow = document.createElement('label');
+    heightRow.textContent = 'Altura del pasto que crece';
+    heightRow.style.cssText = 'display:block;padding:8px;font-size:12px';
+    const range = document.createElement('input');
+    range.type = 'range'; range.min = '0'; range.max = '65'; range.step = '1'; range.value = s.grassHeight;
+    range.style.width = '100%';
+    const value = document.createElement('span');
+    value.textContent = `${s.grassHeight} cm`;
+    range.addEventListener('input', () => { s.grassHeight = Number(range.value); value.textContent = `${s.grassHeight} cm`; });
+    heightRow.append(range, value);
+    gallery.parentNode.insertBefore(heightRow, gallery);
     this._radius = radius;
   },
 
@@ -163,7 +174,7 @@ export default {
     const region = ctx.terrain.region(p.x, p.z, s.radius);
     if (region.xa > region.xb || region.ya > region.yb) return;
     captureTiles(ctx.terrain, region);
-    ctx.terrain.paint(p.x, p.z, { soil: s.eraser ? BASE_SOIL : s.soil, radius: s.radius, blend: s.blend, strength: s.strength });
+    ctx.terrain.paint(p.x, p.z, { soil: s.eraser || s.soil === 12 ? BASE_SOIL : s.soil, grassHeight: !s.eraser && s.soil === 12 ? s.grassHeight : 0, radius: s.radius, blend: s.blend, strength: s.strength });
     stroke.last = { x: p.x, z: p.z };
   },
 };

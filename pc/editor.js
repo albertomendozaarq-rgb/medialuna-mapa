@@ -15,14 +15,14 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261230-3';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261230-4';
 import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20261206-7';
 import { mountMarkers, storyData } from './story.js?v=20261208-1';
 import { MAX_WIND } from './wind.js';
 import { inspectGLB } from '../module-format.js';
 import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';
 import { mountRain } from './rain.js?v=20261206-3';
-import { createLighting } from './lighting.js?v=20261230-3';
+import { createLighting } from './lighting.js?v=20261230-4';
 import TOOL_FILES from './tools/index.js?v=20261206-6';
 
 const WORLD = '../world/medialuna/';
@@ -1127,7 +1127,7 @@ const ctx = {
 const toolIcons = { espacios: '≡', animacion: '▶', suelos: '◩', iluminacion: '☼', numerales: '№', storytelling: '★', materiales: '◈' };
 for (const file of TOOL_FILES) {
   try {
-    const def = (await import(`./tools/${file.replace('./', '')}?v=20261230-3`)).default;
+    const def = (await import(`./tools/${file.replace('./', '')}?v=20261230-4`)).default;
     const t = Object.assign(Object.create(def), def);
     t.box = new Panel({ headerText: def.name, collapsible: false });
     t.panel?.call(t, { ...ctx, panel: t.box });
@@ -1564,7 +1564,7 @@ if ('serviceWorker' in navigator && navigator.onLine) {
     const registration = await navigator.serviceWorker.ready;
     const urls = [location.href, ...performance.getEntriesByType('resource')
       .filter(entry => entry.responseStatus !== 404).map(entry => entry.name)];
-    if (masksUrls) for (const key of ['a', 'b', 'c']) urls.push(new URL(masksUrls[key], location.href).href);
+    if (masksUrls) for (const key of ['a', 'b', 'c', 'd']) if (masksUrls[key]) urls.push(new URL(masksUrls[key], location.href).href);
     if (!registration.active) return;
     const channel = new MessageChannel();
     channel.port1.onmessage = ({ data }) => {

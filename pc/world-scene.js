@@ -11,11 +11,11 @@
 import { createRoutePlayer, motionKind } from './motion-route.js?v=20261208-3';
 import { createWind, windPart } from './wind.js';
 import { applySurfaces } from './surfaces.js?v=20261209-4';
-import { createReliefLibrary } from './relief-textures.js?v=20261230-3';
-import { finishRanchModel } from './ranch-finish.js?v=20261230-3';
+import { createReliefLibrary } from './relief-textures.js?v=20261230-4';
+import { finishRanchModel } from './ranch-finish.js?v=20261230-4';
 import * as pc from 'playcanvas';
 import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261206-7';
-import { createTerrain } from './terrain-layer.js?v=20261230-3';
+import { createTerrain } from './terrain-layer.js?v=20261230-4';
 
 export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';
 
@@ -28,7 +28,7 @@ export async function masksFor(doc = 'published', apiBase = '../api/') {
     const r = await fetch(`${apiBase}world.php?masks=${doc}`, { cache: 'no-store', signal: AbortSignal.timeout(6500) });
     if (r.ok) {
       const d = await r.json();
-      if (d && d.a && d.b && d.c) return { a: apiBase + d.a, b: apiBase + d.b, c: apiBase + d.c, source: doc };
+      if (d && d.a && d.b && d.c) return { a: apiBase + d.a, b: apiBase + d.b, c: apiBase + d.c, ...(d.d ? { d: apiBase + d.d } : {}), source: doc };
     }
   } catch {}
   return null;

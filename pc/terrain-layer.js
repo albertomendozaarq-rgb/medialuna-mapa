@@ -18,6 +18,7 @@ const CHUNK = `
 uniform sampler2D ml_wa;
 uniform sampler2D ml_wb;
 uniform sampler2D ml_wc;
+uniform sampler2D ml_grass;
 uniform mediump sampler2DArray ml_soils;
 uniform mediump sampler2DArray ml_photos;
 uniform vec4 ml_bounds;
@@ -85,6 +86,7 @@ void getAlbedo() {
   // Fixed world scale and antialiasing keep the detail stable while orbiting.
   vec2 chips = ml_aggregate(xz * 3.8 + warp * 2.0, pixelSize * 3.8);
   vec2 tufts = ml_aggregate(xz * 2.9 + warp * 2.6, pixelSize * 2.9);
+  float grassHeight = texture2D(ml_grass, wuv).r * .65;
   float aggregateFade = 1.0 - smoothstep(.26, .8, pixelSize);
   float weights[12];
   for (int i = 0; i < 12; i++) {
@@ -99,7 +101,19 @@ void getAlbedo() {
       if (i == 6 || i == 9) {
         color = textureGrad(ml_soils, vec3(xz * .017, float(i)), dFdx(xz * .017), dFdy(xz * .017)).rgb;
       } else {
-        vec4 detail = ml_photo(float(i), detailUV * s[i], dx * s[i], dy * s[i], blend);
+        bool grass = i == 0 || i == 1 || i == 11;
+        vec2 uv = detailUV * s[i];
+        vec4 detail = ml_photo(float(i), uv, dx * s[i], dy * s[i], blend);
+        if (grass && grassHeight > .005) {
+          vec3 viewDir = normalize(view_position - vPositionW);
+          vec2 offset = viewDir.xz / max(.35, abs(viewDir.y)) * grassHeight * .48;
+          // Height-map parallax: trace toward the apparent top of the grass.
+          for (int step = 0; step < 4; step++) {
+            float depth = float(step + 1) * .25;
+            if (depth >= 1.0 - detail.a) break;
+            detail = ml_photo(float(i), uv - offset * depth, dx * s[i], dy * s[i], blend);
+          }
+        }
         float grain = dot(detail.rgb, vec3(.299,.587,.114));
         float textureContrast = clamp(.38 + grain * 2.55, .46, 1.85);
         vec3 dark, light;
@@ -120,8 +134,13 @@ void getAlbedo() {
         } else if (i == 0 || i == 1 || i == 5 || i == 11) {
           float tuft = tufts.x * aggregateFade * smoothstep(.035, .13, pixelSize);
           color = mix(color, mix(dark * .62, light * 1.15, clamp(tufts.y - .35, 0., 1.)), tuft * .57);
+          if (grass && grassHeight > .005) {
+            float raised = smoothstep(.22, .75, detail.a);
+            color *= mix(1.0, .52 + raised * .95, clamp(grassHeight * 2.5, 0., 1.));
+            color = mix(color, mix(dark, light, raised) * (.6 + tufts.y * .5), tuft * clamp(grassHeight * 2., 0., 1.));
+          }
         }
-        relief += ((detail.a - .5) + (clumps - .5) * .18) * weight;
+        relief += ((detail.a - .5) * (1.0 + (grass ? grassHeight * 8.0 : 0.0)) + (clumps - .5) * .18) * weight;
       }
       soil += color * weight;
     }
@@ -145,6 +164,12 @@ async function loadMasks(base, urls) {
     out[k] = new Uint8Array(await new Response(stream).arrayBuffer());
     if (out[k].length !== RES * RES * 4) throw Error(`máscara ${k}: tamaño ${out[k].length}`);
   }));
+  if (urls?.d) {
+    const response = await fetch(urls.d);
+    if (!response.ok) throw Error(`máscara d: ${response.status}`);
+    out.d = new Uint8Array(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    if (out.d.length !== RES * RES * 4) throw Error('máscara d: tamaño inválido');
+  }
   return out;
 }
 
@@ -222,8 +247,9 @@ export async function createTerrain(app, { worldBase, heightmap, masksUrls = nul
     magFilter: pc.FILTER_LINEAR, levels: [photoLayers],
   });
   const masks = localMasks || await loadMasks(worldBase, masksUrls);
+  masks.d ??= new Uint8Array(RES * RES * 4);
   const maskTex = {};
-  for (const k of ['a', 'b', 'c']) {
+  for (const k of ['a', 'b', 'c', 'd']) {
     maskTex[k] = new pc.Texture(device, {
       name: `mascara-${k}`, width: RES, height: RES, format: pc.PIXELFORMAT_RGBA8, mipmaps: false,
       minFilter: pc.FILTER_LINEAR, magFilter: pc.FILTER_LINEAR, addressU: pc.ADDRESS_CLAMP_TO_EDGE, addressV: pc.ADDRESS_CLAMP_TO_EDGE,
@@ -251,14 +277,68 @@ export async function createTerrain(app, { worldBase, heightmap, masksUrls = nul
   mat.setParameter('ml_wa', maskTex.a); mat.setParameter('ml_wb', maskTex.b); mat.setParameter('ml_wc', maskTex.c);
   mat.setParameter('ml_soils', soils);
   mat.setParameter('ml_photos', photos);
+  mat.setParameter('ml_grass', maskTex.d);
   mat.setParameter('ml_bounds', [x0, z0, 1 / W, 1 / D]);
   mat.setParameter('ml_brushRadius', 0);
   mat.setParameter('ml_brush', [0, 0, 0]);
   mat.update();
 
   const entity = new pc.Entity('terreno');
-  entity.addComponent('render', { meshInstances: [new pc.MeshInstance(mesh, mat)], castShadows: false, receiveShadows: true });
+  entity.addComponent('render', { meshInstances: [new pc.MeshInstance(mesh, mat)], castShadows: true, receiveShadows: true });
   app.root.addChild(entity);
+
+  // The growth texture also drives actual tapered grass blades. Meshes are
+  // rebuilt in small tiles only where the brush has changed the growth mask.
+  const grassRoot = new pc.Entity('pasto-crecido');
+  app.root.addChild(grassRoot);
+  const grassMaterial = new pc.StandardMaterial();
+  grassMaterial.diffuse.set(0.43, 0.55, 0.18);
+  grassMaterial.diffuseVertexColor = true;
+  grassMaterial.gloss = .08;
+  grassMaterial.cull = pc.CULLFACE_NONE;
+  grassMaterial.update();
+  const grassMeshes = new Map(), grassDirty = new Set();
+  const grassTile = 32, grassTiles = RES / grassTile;
+  function rebuildGrass(key) {
+    const previous = grassMeshes.get(key);
+    if (previous) { previous.entity.destroy(); previous.mesh.destroy(); grassMeshes.delete(key); }
+    const positions = [], colors = [];
+    const sx = key % grassTiles * grassTile, sz = Math.floor(key / grassTiles) * grassTile;
+    for (let j = sz; j < sz + grassTile; j++) for (let i = sx; i < sx + grassTile; i++) {
+      const height = masks.d[(j * RES + i) * 4] / 255 * .65;
+      if (height < .035) continue;
+      const seed = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+      const random = seed - Math.floor(seed);
+      const x = x0 + (i + .15 + random * .7) / RES * W;
+      const z = z0 + (j + .85 - random * .7) / RES * D;
+      const y = heightAt(x, z) + .015;
+      for (let blade = 0; blade < 3; blade++) {
+        const angle = random * 6.283 + blade * 2.094;
+        const width = .035 + height * .055;
+        const dx = Math.cos(angle) * width, dz = Math.sin(angle) * width;
+        const tipHeight = height * (.65 + blade * .17);
+        positions.push(x-dx,y,z-dz, x+dx,y,z+dz, x+dz*2,y+tipHeight,z-dx*2);
+        colors.push(.48,.58,.23,1, .48,.58,.23,1, .88,.97,.48,1);
+      }
+    }
+    if (!positions.length) return;
+    const mesh = new pc.Mesh(device);
+    mesh.setPositions(positions); mesh.setNormals(pc.calculateNormals(positions, Array.from({length:positions.length/3},(_,i)=>i))); mesh.setColors(colors);
+    mesh.update(pc.PRIMITIVE_TRIANGLES);
+    const entity = new pc.Entity();
+    entity.addComponent('render', { meshInstances: [new pc.MeshInstance(mesh, grassMaterial)], castShadows: false, receiveShadows: true });
+    grassRoot.addChild(entity);
+    grassMeshes.set(key, { entity, mesh });
+  }
+  function dirtyGrass(r) {
+    for (let j = Math.floor(r.ya / grassTile); j <= Math.floor(r.yb / grassTile); j++)
+      for (let i = Math.floor(r.xa / grassTile); i <= Math.floor(r.xb / grassTile); i++) grassDirty.add(j * grassTiles + i);
+  }
+  for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
+    if (masks.d[(j * RES + i) * 4]) grassDirty.add(Math.floor(j / grassTile) * grassTiles + Math.floor(i / grassTile));
+  }
+  for (const key of grassDirty) rebuildGrass(key);
+  grassDirty.clear();
 
   // -------------------------------------------------------------- pincel
   const CH = soilsInfo.soils.map(s => ({ mask: s.channel[0], c: 'rgba'.indexOf(s.channel[2]) }));
@@ -269,7 +349,7 @@ export async function createTerrain(app, { worldBase, heightmap, masksUrls = nul
   }
   function snapshot(r) {
     const s = {};
-    for (const k of ['a', 'b', 'c']) {
+    for (const k of ['a', 'b', 'c', 'd']) {
       const rows = [];
       for (let y = r.ya; y <= r.yb; y++) rows.push(masks[k].slice((y * RES + r.xa) * 4, (y * RES + r.xb + 1) * 4));
       s[k] = rows;
@@ -278,20 +358,21 @@ export async function createTerrain(app, { worldBase, heightmap, masksUrls = nul
   }
   function restore(snap) {
     const { r, s } = snap;
-    for (const k of ['a', 'b', 'c']) s[k].forEach((row, i) => masks[k].set(row, ((r.ya + i) * RES + r.xa) * 4));
+    for (const k of ['a', 'b', 'c', 'd']) s[k]?.forEach((row, i) => masks[k].set(row, ((r.ya + i) * RES + r.xa) * 4));
+    dirtyGrass(r);
     upload();
   }
-  // Agrupa las subidas de las tres máscaras mientras se arrastra el pincel.
+  // Agrupa las subidas de las máscaras mientras se arrastra el pincel.
   let pendingUpload = false;
   function upload() {
     if (pendingUpload) return;
     pendingUpload = true;
-    setTimeout(() => { pendingUpload = false; for (const k of ['a', 'b', 'c']) maskTex[k].upload(); app.renderNextFrame = true; }, 34);
+    setTimeout(() => { pendingUpload = false; for (const k of ['a', 'b', 'c', 'd']) maskTex[k].upload(); for (const key of grassDirty) rebuildGrass(key); grassDirty.clear(); app.renderNextFrame = true; }, 34);
   }
   const channels = [masks.a, masks.b, masks.c];
   const channelIds = { a: 0, b: 1, c: 2 };
   // soil = índice 0–11; blend 0.1–0.75 = ancho del borde orgánico; strength 0–1
-  function paint(cx, cz, { soil, radius, blend = 0.4, strength = 0.6 }) {
+  function paint(cx, cz, { soil, radius, blend = 0.4, strength = 0.6, grassHeight = 0 }) {
     const r = region(cx, cz, radius), target = CH[soil], targetIndex = channelIds[target.mask];
     for (let y = r.ya; y <= r.yb; y++) for (let x = r.xa; x <= r.xb; x++) {
       const dx = (x - r.px) / r.rx, dy = (y - r.pz) / r.rz, distance2 = dx * dx + dy * dy;
@@ -302,6 +383,12 @@ export async function createTerrain(app, { worldBase, heightmap, masksUrls = nul
       const f = strength * (d <= edge ? 1 : 1 - (d - edge) / (1 - edge));
       if (f <= 0) continue;
       const p = (y * RES + x) * 4;
+      const growth = Math.round(pc.math.clamp(grassHeight, 0, 65) / 65 * 255);
+      const nextGrowth = Math.round(masks.d[p] + (growth - masks.d[p]) * f);
+      if (nextGrowth !== masks.d[p]) {
+        masks.d[p] = nextGrowth;
+        grassDirty.add(Math.floor(y / grassTile) * grassTiles + Math.floor(x / grassTile));
+      }
       for (let layer = 0; layer < channels.length; layer++) {
         const m = channels[layer];
         for (let c = 0; c < 4; c++) {
@@ -317,7 +404,7 @@ export async function createTerrain(app, { worldBase, heightmap, masksUrls = nul
 
   async function serialize() {
     const out = {};
-    for (const k of ['a', 'b', 'c']) {
+    for (const k of ['a', 'b', 'c', 'd']) {
       const stream = new Blob([masks[k]]).stream().pipeThrough(new CompressionStream('gzip'));
       out[k] = await new Response(stream).blob();
     }

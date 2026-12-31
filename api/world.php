@@ -13,8 +13,8 @@
  *   POST world.php  action=publish      publica el borrador       (clave)
  *   POST world.php  action=restore      historial → borrador      (clave)
  *   GET  world.php?masks=draft|published   dónde están las máscaras de suelo
- *   GET  world.php?mask=draft&ch=a         máscara a|b|c (RGBA 1024², gzip)
- *   POST world.php  action=save_masks   archivos a, b, c (gzip)   (clave)
+ *   GET  world.php?mask=draft&ch=a         máscara a|b|c|d (RGBA 1024², gzip)
+ *   POST world.php  action=save_masks   archivos a, b, c, d opcional (gzip)   (clave)
  *
  * Si todavía no hay borrador ni publicado, responde 404 y el cliente usa
  * world/medialuna/objects.json del repositorio (la exportación inicial).
@@ -64,12 +64,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $t = filemtime(mask_path($doc, 'a'));
         $out = ['ok' => true, 'doc' => $doc];
         foreach (['a', 'b', 'c'] as $ch) $out[$ch] = "world.php?mask=$doc&ch=$ch&t=$t";
+        if (is_file(mask_path($doc, 'd'))) $out['d'] = "world.php?mask=$doc&ch=d&t=" . filemtime(mask_path($doc, 'd'));
         echo json_encode($out);
         exit;
     }
     if (isset($_GET['mask'])) {
         $ch = $_GET['ch'] ?? '';
-        if (!in_array($ch, ['a', 'b', 'c'], true)) fail(400, 'Canal inválido');
+        if (!in_array($ch, ['a', 'b', 'c', 'd'], true)) fail(400, 'Canal inválido');
         $f = mask_path($_GET['mask'] === 'draft' ? 'draft' : 'published', $ch);
         if (!file_exists($f)) fail(404, 'No existe');
         header('Content-Type: application/octet-stream');
@@ -148,7 +149,8 @@ if ($action === 'save') {
 if ($action === 'save_masks') {
     if (!is_dir($DIR . '/masks') && !mkdir($DIR . '/masks', 0755, true)) fail(500, 'No se pudo crear data/world/masks/');
     $ok = [];
-    foreach (['a', 'b', 'c'] as $ch) {
+    foreach (['a', 'b', 'c', 'd'] as $ch) {
+        if ($ch === 'd' && !isset($_FILES[$ch])) continue;
         if (!isset($_FILES[$ch]) || !is_uploaded_file($_FILES[$ch]['tmp_name'])) fail(400, "Falta la máscara $ch");
         $gz = file_get_contents($_FILES[$ch]['tmp_name']);
         if (strlen($gz) > 8 * 1024 * 1024) fail(413, 'Máscara demasiado grande');
@@ -176,7 +178,8 @@ if ($action === 'publish') {
     foreach (array_slice($all, 0, max(0, count($all) - 60)) as $old) @unlink($old);
     // Suelos pintados: el borrador pasa a publicado (con copia en el historial).
     if (file_exists(mask_path('draft', 'a'))) {
-        foreach (['a', 'b', 'c'] as $ch) {
+        foreach (['a', 'b', 'c', 'd'] as $ch) {
+            if ($ch === 'd' && !is_file(mask_path('draft', $ch))) { if (is_file(mask_path('published', $ch))) @unlink(mask_path('published', $ch)); continue; }
             $gz = file_get_contents(mask_path('draft', $ch));
             write_atomic($DIR . "/history/masks-$stamp-$ch.rgba.gz", $gz);
             write_atomic(mask_path('published', $ch), $gz);
@@ -185,7 +188,7 @@ if ($action === 'publish') {
         $m = glob($DIR . '/history/masks-*-a.rgba.gz') ?: [];
         sort($m);
         foreach (array_slice($m, 0, max(0, count($m) - 20)) as $old) {
-            foreach (['a', 'b', 'c'] as $ch) @unlink(str_replace('-a.rgba.gz', "-$ch.rgba.gz", $old));
+            foreach (['a', 'b', 'c', 'd'] as $ch) @unlink(str_replace('-a.rgba.gz', "-$ch.rgba.gz", $old));
         }
     }
     echo json_encode(['ok' => true, 'publishedAt' => $data['publishedAt'], 'version' => $stamp]);
@@ -199,7 +202,11 @@ if ($action === 'restore') {
     if (!file_exists($src)) fail(404, 'Versión no encontrada');
     write_atomic(doc_path('draft'), file_get_contents($src));
     if (file_exists($DIR . "/history/masks-$v-a.rgba.gz")) {
-        foreach (['a', 'b', 'c'] as $ch) write_atomic(mask_path('draft', $ch), file_get_contents($DIR . "/history/masks-$v-$ch.rgba.gz"));
+        foreach (['a', 'b', 'c', 'd'] as $ch) {
+            $file = $DIR . "/history/masks-$v-$ch.rgba.gz";
+            if ($ch === 'd' && !is_file($file)) { if (is_file(mask_path('draft', $ch))) @unlink(mask_path('draft', $ch)); continue; }
+            write_atomic(mask_path('draft', $ch), file_get_contents($file));
+        }
     }
     echo json_encode(['ok' => true, 'restored' => $v]);
     exit;

@@ -14,10 +14,10 @@
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261230-2';
+import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261230-3';
 import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';
 import { mountRain } from './rain.js?v=20261206-3';
-import { createLighting } from './lighting.js?v=20261230-2';
+import { createLighting } from './lighting.js?v=20261230-3';
 
 import { mountStoryVisitor, storyData } from './story.js?v=20261209-3';
 
@@ -103,7 +103,7 @@ const lighting = createLighting(app, { camera, catalog: W.catalog, settings: par
 lighting.sync(W.records.values());
 const sun = lighting.sun;
 sun.light.castShadows = settings.shadows;
-sun.light.shadowResolution = 2048;
+sun.light.shadowResolution = 4096;
 const world = { source };
 const stats = { get objectsPlaced() { return W.stats.objects; }, get missing() { return W.stats.missing; }, get instancedDraws() { return W.stats.batches; }, perObjectDraws: 0 };
 const loadMs = performance.now() - t0;
@@ -170,7 +170,7 @@ carga <b>${(loadMs / 1000).toFixed(1)} s</b> · resolución <b>${device.width}×
   $('#maxq').onchange = e => {
     settings.max = e.target.checked;
     device.maxPixelRatio = settings.max ? devicePixelRatio : settings.pixelRatio;
-    sun.light.shadowResolution = settings.max ? 4096 : 2048;
+    sun.light.shadowResolution = 4096;
     sun.light.castShadows = settings.max || settings.shadows;
     app.resizeCanvas(); dirty(3);
   };

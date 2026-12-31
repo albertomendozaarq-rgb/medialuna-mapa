@@ -54,7 +54,7 @@ export default {
         const swatch = document.createElement('span');
         swatch.style.backgroundColor = `rgb(${soil.colorB.join(' ')})`;
         const image = document.createElement('img');
-        image.src = new URL(terrain.worldBase + 'terrain/' + soil.tile, location.href).href;
+        image.src = new URL(terrain.worldBase + (soil.preview || 'terrain/' + soil.tile), location.href).href;
         image.alt = '';
         image.onerror = () => image.remove();
         swatch.append(image);

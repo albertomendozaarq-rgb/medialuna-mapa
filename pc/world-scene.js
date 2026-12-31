@@ -11,11 +11,11 @@
 import { createRoutePlayer, motionKind } from './motion-route.js?v=20261208-3';
 import { createWind, windPart } from './wind.js';
 import { applySurfaces } from './surfaces.js?v=20261209-4';
-import { createReliefLibrary } from './relief-textures.js?v=20261230-2';
-import { finishRanchModel } from './ranch-finish.js?v=20261230-2';
+import { createReliefLibrary } from './relief-textures.js?v=20261230-3';
+import { finishRanchModel } from './ranch-finish.js?v=20261230-3';
 import * as pc from 'playcanvas';
 import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261206-7';
-import { createTerrain } from './terrain-layer.js?v=20261230-2';
+import { createTerrain } from './terrain-layer.js?v=20261230-3';
 
 export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';
 
@@ -227,6 +227,17 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       }
       const inst = new pc.MeshInstance(part.mesh, part.material);
       inst.setInstancing(vb, false);
+      // The directional shadow renderer fits its depth range to caster AABBs.
+      // Instanced meshes otherwise report only the untransformed source mesh.
+      const bounds = new pc.BoundingBox();
+      const instanceBounds = new pc.BoundingBox();
+      for (let i = 0; i < rest.length; i++) {
+        instanceBounds.setFromTransformedAabb(part.mesh.aabb, rest[i]);
+        if (i === 0) bounds.copy(instanceBounds);
+        else bounds.add(instanceBounds);
+      }
+      if (part.wind) bounds.halfExtents.addScalar(2);
+      inst.setCustomAabb(bounds);
       const e = new pc.Entity();
       e.addComponent('render', { meshInstances: [inst], castShadows: true, receiveShadows: true });
       holder.addChild(e);

@@ -36,9 +36,27 @@ float ml_noise(vec2 p) {
 }
 vec4 ml_photo(float i, vec2 uv, vec2 dx, vec2 dy, float blend) {
   mat2 rot = mat2(.438, .899, -.899, .438);
-  vec4 a = textureGrad(ml_photos, vec3(uv, i), dx, dy);
-  vec4 b = textureGrad(ml_photos, vec3(rot * uv * .69 + vec2(.37,.83), i), rot * dx * .69, rot * dy * .69);
-  return mix(a, b, blend);
+  vec4 a = textureGrad(ml_photos, vec3(uv, i), dx * .58, dy * .58);
+  vec4 b = textureGrad(ml_photos, vec3(rot * uv * .69 + vec2(.37,.83), i), rot * dx * .40, rot * dy * .40);
+  return mix(a, b, smoothstep(.34, .66, blend));
+}
+// Small irregular aggregate silhouettes and grass tufts remain legible at
+// map zoom. Filter their edges according to the projected pixel footprint.
+vec2 ml_aggregate(vec2 p, float footprint) {
+  vec2 cell = floor(p), f = fract(p);
+  float random = ml_hash(cell);
+  vec2 center = vec2(.25 + .5 * random, .25 + .5 * ml_hash(cell + vec2(9.3, 5.7)));
+  vec2 offset = f - center;
+  float angle = random * 6.283185;
+  mat2 rotation = mat2(cos(angle), sin(angle), -sin(angle), cos(angle));
+  vec2 q = rotation * offset * vec2(1.0, 1.4);
+  float radius = .17 + .15 * random;
+  float distanceToEdge = max(abs(q.x) * .87 + abs(q.y) * .32, abs(q.y)) - radius;
+  float aa = clamp(footprint * .48, .018, .23);
+  float body = (1.0 - smoothstep(-aa, aa, distanceToEdge)) * smoothstep(.08,.28,random);
+  float bevel = 1.0 - smoothstep(-aa, aa, distanceToEdge + .07);
+  float shade = mix(.37, 1.25, smoothstep(-.23,.16,-q.x + q.y * .65));
+  return vec2(body, mix(shade, .9 + random * .55, bevel));
 }
 void getAlbedo() {
   vec2 xz = vPositionW.xz;
@@ -59,10 +77,15 @@ void getAlbedo() {
   float clumps = ml_noise(xz * 1.15) * .64 + ml_noise(xz * .47) * .36;
   float mottling = mix(1.0, mix(.57, 1.43, clumps), 1.0 - smoothstep(.65, 2.5, pixelSize));
   vec2 warp = vec2(ml_noise(xz * .19), ml_noise(xz * .19 + vec2(17.2, 9.1))) - .5;
-  vec2 detailUV = xz * .39 + warp * .45;
+  float aerial = smoothstep(.025, .22, pixelSize);
+  vec2 detailUV = xz * mix(.39, .145, aerial) + warp * .45;
   vec2 dx = dFdx(detailUV), dy = dFdy(detailUV);
   vec3 soil = vec3(0.0);
   float sum = 0.0, relief = 0.0;
+  // Fixed world scale and antialiasing keep the detail stable while orbiting.
+  vec2 chips = ml_aggregate(xz * 3.8 + warp * 2.0, pixelSize * 3.8);
+  vec2 tufts = ml_aggregate(xz * 2.9 + warp * 2.6, pixelSize * 2.9);
+  float aggregateFade = 1.0 - smoothstep(.26, .8, pixelSize);
   float weights[12];
   for (int i = 0; i < 12; i++) {
     // Break up soft brush boundaries without altering the stored design.
@@ -91,6 +114,13 @@ void getAlbedo() {
         // Retain the photographic hue selectively; use a distinct palette
         // for every designed land use even when sharing the same source photo.
         color = mix(color, color * detail.rgb / max(grain, .06), .24);
+        if (i == 3 || i == 4 || i == 8) {
+          float stone = chips.x * aggregateFade * smoothstep(.035, .13, pixelSize);
+          color = mix(color * (1.0 - .13 * aggregateFade), mix(dark, light, .8) * chips.y, stone * .72);
+        } else if (i == 0 || i == 1 || i == 5 || i == 11) {
+          float tuft = tufts.x * aggregateFade * smoothstep(.035, .13, pixelSize);
+          color = mix(color, mix(dark * .62, light * 1.15, clamp(tufts.y - .35, 0., 1.)), tuft * .57);
+        }
         relief += ((detail.a - .5) + (clumps - .5) * .18) * weight;
       }
       soil += color * weight;
@@ -307,5 +337,5 @@ export async function createTerrain(app, { worldBase, heightmap, masksUrls = nul
     return best;
   }
 
-  return { entity, heightAt, surfaceAt, soils: soilsInfo.soils, paint, snapshot, restore, region, setBrush, serialize, masks, worldBase };
+  return { entity, heightAt, surfaceAt, soils: soilsInfo.soils.map((soil, i) => ({ ...soil, preview: photoTypes[i] ? `materials/photographic/${photoTypes[i]}_diff.jpg` : `terrain/${soil.tile}` })), paint, snapshot, restore, region, setBrush, serialize, masks, worldBase };
 }

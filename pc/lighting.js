@@ -74,7 +74,7 @@ export function createLighting(app, { camera, catalog, settings = { realTime: tr
   const sun = new pc.Entity('sol');
   sun.addComponent('light', {
     type: 'directional', color: new pc.Color(1, 0.95, 0.86), intensity: 2.2, castShadows: false,
-    shadowDistance: 420, shadowResolution: 2048, numCascades: 2, shadowBias: 0.25, normalOffsetBias: 0.05,
+    shadowDistance: 260, shadowResolution: 4096, numCascades: 3, cascadeDistribution: 0.55, shadowBias: 0.055, normalOffsetBias: 0.012, shadowIntensity: 1,
     shadowType: pc.SHADOW_PCF3_32F,
   });
   app.root.addChild(sun);
@@ -99,7 +99,7 @@ export function createLighting(app, { camera, catalog, settings = { realTime: tr
     const dir = new pc.Vec3(Math.sin(azimuth) * Math.cos(elevation), Math.max(0.035, Math.sin(elevation)), Math.cos(azimuth) * Math.cos(elevation)).normalize();
     sun.lookAt(sun.getPosition().clone().sub(dir));
     sun.rotateLocal(90, 0, 0); // las luces de PlayCanvas apuntan hacia −Y local
-    sun.light.intensity = day * 2.05;
+    sun.light.intensity = day * 2.35;
     sun.light.color = mix(hex('#fff0d6'), hex('#ff9a62'), twilight * 0.62);
     sun.enabled = day > 0.01;
     state.night = 1 - day;
@@ -110,7 +110,7 @@ export function createLighting(app, { camera, catalog, settings = { realTime: tr
     camera.camera.clearColor = sky;
     scene.fog.color = sky;
     if (environmentReady) {
-      scene.skyboxIntensity = .025 + day * .42;
+      scene.skyboxIntensity = .025 + day * .30;
       const skyLayer = scene.layers.getLayerById(pc.LAYERID_SKYBOX);
       if (skyLayer) skyLayer.enabled = day > .22;
     }

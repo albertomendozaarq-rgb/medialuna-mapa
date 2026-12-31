@@ -1,4 +1,4 @@
-import { isPhotoTexture, prepareSurfacePhoto, presetTextureUrl, ranchMaterials } from '../relief-textures.js?v=20261230-1';
+import { isPhotoTexture, prepareSurfacePhoto, presetTextureUrl, ranchMaterials } from '../relief-textures.js?v=20261230-6';
 import { namedSurfaces } from '../surfaces.js?v=20261209-4';
 
 export default {
@@ -10,18 +10,22 @@ export default {
     form.className = 'model-import';
     form.innerHTML = `<label>Modelo en el mapa <select name="model" aria-label="Modelo en el mapa"></select></label><p role="status"></p><fieldset class="import-fields" disabled>
       <label>Superficie <select name="surface"></select></label>
+      <label><input type="checkbox" name="allSurfaces"> Aplicar a todas las superficies del modelo</label>
       <div class="ml-gallery-row" aria-label="Paleta de rancho"></div>
+      <details class="material-advanced"><summary>Ajustes del material</summary>
       <label>Color <input name="color" type="color"></label>
       <label>Rugosidad (%) <input name="roughness" type="number" min="0" max="100" step="1" required></label>
       <label>Reflectancia (%) <input name="reflectance" type="number" min="0" max="100" step="1" required></label>
       <label>Metalización (%) <input name="metalness" type="number" min="0" max="100" step="1" required></label>
+      <label>Opacidad (%) <input name="opacity" type="number" min="5" max="100" step="1" required></label>
       <label>Textura <select name="texture" aria-label="Textura"></select></label>
       <img class="material-preview" alt="Muestra de la textura" hidden>
       <label>Cargar una textura <input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
       <label>Bump (%) <input name="bump" type="number" min="0" max="200" required></label>
       <label>Profundidad aparente (%) <input name="relief" type="number" min="0" max="20" step="1" required></label>
       <label>Escala de textura UV <input name="uvScale" type="number" min=".05" max="20" step=".05" required></label>
-      <button type="submit">Aplicar a la superficie</button>
+      </details>
+      <button type="submit">Aplicar ajustes</button>
       <button type="button" name="resetSurface">Restaurar superficie original</button>
     </fieldset>`;
     const fields = form.elements;
@@ -37,7 +41,7 @@ export default {
     function updatePreview() {
       const soil = fields.texture.value !== '' && W.terrainLayer.soils[Number(fields.texture.value)];
       const url = fields.texture.value === 'photo' ? photo :
-        presetTextureUrl(W.terrainLayer.worldBase, fields.texture.value) || (soil ? W.terrainLayer.worldBase + 'terrain/' + soil.tile : '');
+        presetTextureUrl(W.terrainLayer.worldBase, fields.texture.value) || (soil ? W.terrainLayer.worldBase + (soil.preview || 'terrain/' + soil.tile) : '');
       if (url) preview.src = url;
       else preview.removeAttribute('src');
       preview.hidden = !url;
@@ -74,6 +78,7 @@ export default {
       fields.color.value = override?.color || slot.diffuse?.toString() || '#ffffff';
       fields.roughness.value = Math.round((override?.roughness ?? (slot.glossInvert ? slot.gloss : 1 - (slot.gloss ?? .5))) * 100);
       fields.reflectance.value = Math.round((override?.reflectance ?? slot.reflectivity ?? .3) * 100);
+      fields.opacity.value = Math.round((override?.opacity ?? slot.opacity ?? 1) * 100);
       fields.metalness.value = Math.round((override?.metalness ?? (slot.useMetalness ? slot.metalness : 0)) * 100);
       photo = isPhotoTexture(override?.texture) ? override.texture : '';
       custom.disabled = !photo;
@@ -91,28 +96,26 @@ export default {
         .map(record => new Option(`${record.title || record.label || nameOf(record.type)} · ${record.id}`, record.id))
         .sort((a, b) => a.text.localeCompare(b.text, 'es'));
       fields.model.replaceChildren(new Option('Elige un modelo', ''), ...available);
-      const nextId = selection.size === 1 ? selection.keys().next().value : '';
+      const selectedIds=[...selection.keys()];
+      const sameType=selectedIds.length>0 && selectedIds.every(key=>records.get(key)?.type===records.get(selectedIds[0])?.type);
+      const nextId = sameType ? selectedIds[0] : '';
       const index = nextId === id ? Number(fields.surface.value) : 0;
       id = nextId;
       fields.model.value = id;
       slots = namedSurfaces(selection.get(id) || W.moduleEntityOf(id));
       fieldset.disabled = !slots.length;
-      status.textContent = slots.length ? (records.get(id)?.title || 'Superficies del modelo seleccionado') : 'Selecciona un modelo de la lista o del mapa.';
+      status.textContent = slots.length ? (selection.size>1 ? `${selection.size} modelos seleccionados · mismo tipo` : records.get(id)?.title || 'Superficies del modelo seleccionado') : 'Selecciona un modelo de la lista o del mapa.';
       fields.surface.replaceChildren(...slots.map((slot, i) => new Option(slot.name, String(i))));
       fields.surface.value = String(Math.min(index, slots.length - 1));
       read();
     };
     const change = override => {
       const index = fields.surface.value;
-      if (!slots.length || selection.size !== 1 || !selection.has(id)) return;
-      if (override?.texture != null && !slots[index]?.mesh.mesh.vertexBuffer.format.elements.some(element => element.name === 'TEXCOORD0')) {
-        status.textContent = 'Esta superficie no tiene coordenadas UV. Elige otra para aplicar la textura.';
-        return;
-      }
+      if (!slots.length || !selection.has(id)) return;
+      const indices=fields.allSurfaces.checked ? slots.map((_,i)=>i) : [Number(index)];
       setField(record => {
         record.surfaces = { ...record.surfaces };
-        if (override) record.surfaces[index] = override;
-        else delete record.surfaces[index];
+        for(const index of indices) { if(override) record.surfaces[index] = {...override}; else delete record.surfaces[index]; }
       }, 'Editar superficie');
     };
     const texture = () => {
@@ -128,7 +131,7 @@ export default {
       event.preventDefault();
       change({ color: fields.color.value, roughness: fields.roughness.valueAsNumber / 100,
         reflectance: fields.reflectance.valueAsNumber / 100, metalness: fields.metalness.valueAsNumber / 100,
-        uvScale: fields.uvScale.valueAsNumber, texture: texture(), ...reliefControls() });
+        uvScale: fields.uvScale.valueAsNumber, opacity: fields.opacity.valueAsNumber / 100, texture: texture(), ...reliefControls() });
     };
     for (const material of ranchMaterials) {
       const button = document.createElement('button');
@@ -145,7 +148,7 @@ export default {
       label.textContent = material.name;
       button.append(swatch, label);
       button.onclick = () => change({ color: '#ffffff', roughness: material.roughness, reflectance: .13,
-        metalness: material.metalness ?? 0, uvScale: fields.uvScale.valueAsNumber || 1,
+        metalness: material.metalness ?? 0, opacity: 1, uvScale: fields.uvScale.valueAsNumber || 1,
         texture: material.id, bump: material.bump, relief: material.relief });
       gallery.append(button);
     }
@@ -155,7 +158,7 @@ export default {
   activate() { this.refresh(); },
   onSelection() { if (!this.box.dom.hidden) this.refresh(); },
   clickScene({ app, pc, camera, selection }, event) {
-    if (selection.size !== 1) return false;
+    if (selection.size < 1) return false;
     const rect = app.graphicsDevice.canvas.getBoundingClientRect();
     const scale = Math.min(1, 850 / rect.width);
     const width = Math.round(rect.width * scale), height = Math.round(rect.height * scale);

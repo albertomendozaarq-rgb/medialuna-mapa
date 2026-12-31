@@ -352,14 +352,15 @@
           "node": "variant-0"
         }
       ],
-      "bytes": 15212,
-      "sha256": "ba8eba21efbff81bf403d548bb06c8ba5f5d63d1150b1904b4cd5d8a7f0de7b1",
-      "layer": "vegetacion"
+      "bytes": 181120,
+      "sha256": "5668ca0e2f284595da2720a572f9229ecf8ae42b12ce92dececd4a55ba9b6e2a",
+      "layer": "vegetacion",
+      "note": "Hojas curvas, nervaduras y bordes serrados · flexión con el viento"
     },
     "maguey": {
       "kind": "plant",
       "name": "Maguey",
-      "note": "Hojas rígidas · azul agave",
+      "note": "Hojas curvas, nervaduras y bordes serrados · flexión con el viento",
       "category": "vegetation",
       "heightM": 2.1599,
       "generator": "flora.js#createPlant(type, seed)",
@@ -390,8 +391,8 @@
         }
       ],
       "file": "procedural/rancho/maguey.glb",
-      "bytes": 168252,
-      "sha256": "3f49d14f2a363515d4dcaa6a519a58fbc0ccfb91535467e073acf5e0d5a6fcdf",
+      "bytes": 1085116,
+      "sha256": "0f6a6325ece13451f644a8c63c12a4a626a6ac85ad668d9309aa0a4f07de754e",
       "triangles": 9000,
       "meshes": 24,
       "animated": false,
@@ -1280,7 +1281,7 @@
       "normalization": {
         "offset": [
           0.05159083008766174,
-          -1.593342916494933e-05,
+          -0.00001593342916494933,
           0.034569114446640015
         ],
         "scale": 1,

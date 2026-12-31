@@ -4,8 +4,9 @@
 // (borde orgánico), intensidad y borrador. Cada trazo se deshace completo.
 // Los suelos se guardan con «Guardar borrador» y se publican con «Publicar».
 const GROUPS = [
+  ['Pavimentos', [12, 13]],
   ['Caminos', [10, 2, 4, 8, 7]],
-  ['Pasto y tierra', [0, 1, 11, 5, 12]],
+  ['Pasto y tierra', [0, 1, 11, 5, 'growth']],
   ['Piedra', [3]],
   ['Agua', [6, 9]],
 ];
@@ -47,7 +48,7 @@ export default {
       const row = document.createElement('div');
       row.className = 'ml-gallery-row';
       for (const i of ids) {
-        const soil = i === 12 ? { ...terrain.soils[0], name: 'Pasto que crece', note: 'Relieve de altura regulable' } : terrain.soils[i];
+        const soil = i === 'growth' ? { ...terrain.soils[0], name: 'Pasto que crece', note: 'Relieve de altura regulable' } : terrain.soils[i];
         const b = document.createElement('button');
         b.className = 'ml-swatch';
         b.title = `${soil.name} · ${soil.note || ''}`;
@@ -56,6 +57,7 @@ export default {
         const image = document.createElement('img');
         image.src = new URL(terrain.worldBase + (soil.preview || 'terrain/' + soil.tile), location.href).href;
         image.alt = '';
+        if (i === 13) image.style.filter = 'saturate(.3) brightness(1.3)';
         image.onerror = () => image.remove();
         swatch.append(image);
         const label = document.createElement('small');
@@ -174,7 +176,7 @@ export default {
     const region = ctx.terrain.region(p.x, p.z, s.radius);
     if (region.xa > region.xb || region.ya > region.yb) return;
     captureTiles(ctx.terrain, region);
-    ctx.terrain.paint(p.x, p.z, { soil: s.eraser || s.soil === 12 ? BASE_SOIL : s.soil, grassHeight: !s.eraser && s.soil === 12 ? s.grassHeight : 0, radius: s.radius, blend: s.blend, strength: s.strength });
+    ctx.terrain.paint(p.x, p.z, { soil: s.eraser || s.soil === 'growth' ? BASE_SOIL : s.soil, grassHeight: !s.eraser && s.soil === 'growth' ? s.grassHeight : 0, radius: s.radius, blend: s.blend, strength: s.strength });
     stroke.last = { x: p.x, z: p.z };
   },
 };

@@ -14,10 +14,10 @@
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261230-4';
+import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261230-6';
 import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';
 import { mountRain } from './rain.js?v=20261206-3';
-import { createLighting } from './lighting.js?v=20261230-4';
+import { createLighting } from './lighting.js?v=20261230-6';
 
 import { mountStoryVisitor, storyData } from './story.js?v=20261209-3';
 
@@ -40,8 +40,8 @@ options.graphicsDevice = device;
 options.mouse = new pc.Mouse(canvas);
 options.touch = new pc.TouchDevice(canvas);
 options.keyboard = new pc.Keyboard(window);
-options.componentSystems = [pc.RenderComponentSystem, pc.CameraComponentSystem, pc.LightComponentSystem, pc.ScriptComponentSystem];
-options.resourceHandlers = [pc.TextureHandler, pc.ContainerHandler, pc.ScriptHandler];
+options.componentSystems = [pc.RenderComponentSystem, pc.CameraComponentSystem, pc.LightComponentSystem, pc.ScriptComponentSystem, pc.AnimComponentSystem];
+options.resourceHandlers = [pc.TextureHandler, pc.ContainerHandler, pc.ScriptHandler, pc.AnimationHandler];
 options.batchManager = pc.BatchManager;
 const app = new pc.AppBase(canvas);
 app.init(options);

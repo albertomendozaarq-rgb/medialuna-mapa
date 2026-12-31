@@ -15,14 +15,14 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261230-4';
-import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20261206-7';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261230-6';
+import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20261230-6';
 import { mountMarkers, storyData } from './story.js?v=20261208-1';
 import { MAX_WIND } from './wind.js';
 import { inspectGLB } from '../module-format.js';
 import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';
 import { mountRain } from './rain.js?v=20261206-3';
-import { createLighting } from './lighting.js?v=20261230-4';
+import { createLighting } from './lighting.js?v=20261230-6';
 import TOOL_FILES from './tools/index.js?v=20261206-6';
 
 const WORLD = '../world/medialuna/';
@@ -39,8 +39,8 @@ options.graphicsDevice = device;
 options.mouse = new pc.Mouse(canvas);
 options.touch = new pc.TouchDevice(canvas);
 options.keyboard = new pc.Keyboard(window);
-options.componentSystems = [pc.RenderComponentSystem, pc.CameraComponentSystem, pc.LightComponentSystem, pc.ScriptComponentSystem];
-options.resourceHandlers = [pc.TextureHandler, pc.ContainerHandler, pc.ScriptHandler];
+options.componentSystems = [pc.RenderComponentSystem, pc.CameraComponentSystem, pc.LightComponentSystem, pc.ScriptComponentSystem, pc.AnimComponentSystem];
+options.resourceHandlers = [pc.TextureHandler, pc.ContainerHandler, pc.ScriptHandler, pc.AnimationHandler];
 options.batchManager = pc.BatchManager;
 const app = new pc.AppBase(canvas);
 app.init(options);
@@ -144,10 +144,10 @@ function setSelection(ids, compact = false) {
   const keep = new Set(ids);
   const leaving = [...selection.keys()].filter(id => !keep.has(id));
   for (const id of leaving) {
-    if (!records.get(id)?.type.startsWith('mod:')) selection.get(id)?.destroy();
+    if (!moduleEntityOf(id)) selection.get(id)?.destroy();
     selection.delete(id);
   }
-  W.drop(leaving.filter(id => !records.get(id)?.type.startsWith('mod:')));
+  W.drop(leaving.filter(id => !moduleEntityOf(id)));
   const entering = ids.filter(id => records.has(id) && (!selection.has(id) || (!compact && selection.get(id) === null)));
   const remainingPreviews = Math.max(0, 24 - [...selection.values()].filter(Boolean).length);
   const lifted = compact ? entering.slice(0, remainingPreviews) : entering;
@@ -155,7 +155,7 @@ function setSelection(ids, compact = false) {
   const highlighted = new Set(lifted);
   for (const id of entering) {
     const o = records.get(id);
-    const e = !o.type.startsWith('mod:') && highlighted.has(id) ? W.standaloneEntity(o) : null;
+    const e = !moduleEntityOf(id) && highlighted.has(id) ? W.standaloneEntity(o) : null;
     if (e) { e.enabled = !hiddenLayers.has(o.layer); selHolder.addChild(e); }
     selection.set(id, e || moduleEntityOf(id) || null);
   }
@@ -294,7 +294,7 @@ function pickObject(from, dir) {
   const oc = new pc.Vec3(), hit = new pc.Vec3(), ray = new pc.Ray(from, dir);
   for (const o of records.values()) {
     if (hiddenLayers.has(o.layer)) continue;
-    const module = o.type.startsWith('mod:') ? moduleEntityOf(o.id) : null;
+    const module = moduleEntityOf(o.id);
     if (module) {
       const bounds = modelBounds(module);
       if (bounds?.intersectsRay(ray, hit)) {
@@ -357,7 +357,7 @@ function applyRecord(o) {
   const ent = selection.get(o.id);
   if (ent) { ent.setLocalPosition(...cur.position); ent.setLocalRotation(new pc.Quat(...cur.rotation.quaternion)); ent.setLocalScale(...cur.scale); }
   W.updateRecord(cur);
-  if (ent && !cur.type.startsWith('mod:')) W.applyMaterialEdits(ent, cur.surfaces);
+  if (ent && !moduleEntityOf(cur.id)) W.applyMaterialEdits(ent, cur.surfaces);
 }
 function commit(name, before, after) {
   history.add({ name, undo: () => { before.forEach(applyRecord); after0(); }, redo: () => { after.forEach(applyRecord); after0(); } });
@@ -654,7 +654,7 @@ function applyGroupScales(scales) {
   W.updateScales(scales);
   for (const [id, scale] of scales) {
     const entity = selection.get(id);
-    if (entity && !records.get(id)?.type.startsWith('mod:')) entity.setLocalScale(...scale);
+    if (entity && !moduleEntityOf(id)) entity.setLocalScale(...scale);
   }
   refreshInspector();
   dirty(2);
@@ -1064,7 +1064,7 @@ function refreshLayers() {
 refreshLayers();
 
 async function placeRuralContext() {
-  const response = await fetch('./ranch-buildings/layout.json?v=20261206-7');
+  const response = await fetch('./ranch-buildings/layout.json?v=20261230-6');
   if (!response.ok) throw new Error('No se pudo cargar la propuesta de edificios.');
   const sites = await response.json();
   await Promise.all([...new Set(sites.map(site => site.type))].map(type => W.loadType(type)));
@@ -1127,7 +1127,7 @@ const ctx = {
 const toolIcons = { espacios: '≡', animacion: '▶', suelos: '◩', iluminacion: '☼', numerales: '№', storytelling: '★', materiales: '◈' };
 for (const file of TOOL_FILES) {
   try {
-    const def = (await import(`./tools/${file.replace('./', '')}?v=20261230-4`)).default;
+    const def = (await import(`./tools/${file.replace('./', '')}?v=20261230-6`)).default;
     const t = Object.assign(Object.create(def), def);
     t.box = new Panel({ headerText: def.name, collapsible: false });
     t.panel?.call(t, { ...ctx, panel: t.box });

@@ -34,8 +34,8 @@
     }
    ],
    "file": "procedural/eucalipto.glb",
-   "bytes": 4003208,
-   "sha256": "9793c5e28b9772aceb40a654cb0474148dc15aeb06c78aee75c17c2f959c2181",
+   "bytes": 3975788,
+   "sha256": "c6dafd6a73bb010b76ddc894600f0ecaa23da8ccdceee09167da8eb0620f6d5b",
    "triangles": 284016,
    "meshes": 12,
    "animated": false
@@ -154,8 +154,8 @@
     }
    ],
    "file": "procedural/majagua.glb",
-   "bytes": 3130052,
-   "sha256": "7c1683a5ddb91193d66c85217865d4cda5014352ef710a7d30a4fc96997f7ca3",
+   "bytes": 3120924,
+   "sha256": "f5a73db13d0f858a1bfd0d783bb9d0a244c5a2b403e401d18a15f2e6e019e0d3",
    "triangles": 217416,
    "meshes": 12,
    "animated": false
@@ -194,8 +194,8 @@
     }
    ],
    "file": "procedural/vid.glb",
-   "bytes": 925980,
-   "sha256": "ee855005aa34aae66d2c8c3f4b521430c5f8a700d15b2ba627066281996600fd",
+   "bytes": 917736,
+   "sha256": "dbdb2ce08caa6b953d31d793d59d18b2743a8e7c9464cecc0fe6013d9e83ea84",
    "triangles": 65508,
    "meshes": 18,
    "animated": false
@@ -554,8 +554,8 @@
     }
    ],
    "file": "procedural/jacaranda.glb",
-   "bytes": 4076840,
-   "sha256": "60d1bfe20171d1f7b45823af2204eace92e6c5ed715160b1b730493a9f58a008",
+   "bytes": 4034252,
+   "sha256": "b7d40f54325ee7ee0e2dfbe8b099a4de6c621ea7acb9ec7e81c1b0d3398ca633",
    "triangles": 289416,
    "meshes": 12,
    "animated": false
@@ -774,8 +774,8 @@
     }
    ],
    "file": "procedural/farol.glb",
-   "bytes": 3964,
-   "sha256": "c5b342d231a074ce8a63f54058c5570aa4a608fe75919275fefdbdbfb00cb65f",
+   "bytes": 56888,
+   "sha256": "5335d24c6930f98d7936a15ee779dba75d744017854491569f1bc403ab9c4d63",
    "triangles": 48,
    "meshes": 2,
    "animated": false
@@ -1182,8 +1182,8 @@
     }
    ],
    "file": "procedural/dolar.glb",
-   "bytes": 2871420,
-   "sha256": "b3451782fe08c12dff7090a23d48853599771a177399b6011f236925e4140f99",
+   "bytes": 2848292,
+   "sha256": "f9d11ff7566d319558b667ffeba816a269ae0d8d5c776dce2a4985d53d774952",
    "triangles": 204096,
    "meshes": 12,
    "animated": false
@@ -1322,8 +1322,8 @@
     }
    ],
    "file": "procedural/luzSendero.glb",
-   "bytes": 4768,
-   "sha256": "e3470634cbf6d29ccba668a922c054d08572857612ac05514e8ab1ac3b87b4cb",
+   "bytes": 56868,
+   "sha256": "83ab10d69ddb26e57c506234a7337c91dd7799d24c19f0b34595046217a871ca",
    "triangles": 148,
    "meshes": 2,
    "animated": false
@@ -1342,8 +1342,8 @@
     }
    ],
    "file": "procedural/luzCalida.glb",
-   "bytes": 5552,
-   "sha256": "c84ac49f2d7953be44334aed69d0b3c763188e635e5cc6b40c1c6229295ffa48",
+   "bytes": 56944,
+   "sha256": "a0a27b492edbab23469fbc92aaaccf92be3e9e5b73acaa70a5ce2156f63da9cb",
    "triangles": 216,
    "meshes": 2,
    "animated": false
@@ -1362,8 +1362,8 @@
     }
    ],
    "file": "procedural/luzPoste.glb",
-   "bytes": 4208,
-   "sha256": "71040f58a178f0e6582095ad0da6766b9aa4444dacbe301266da973fb9521d70",
+   "bytes": 50592,
+   "sha256": "01dd20c904825f56f273e48b1408ab4d414a37014d13e5ede60ee638d2e1a1c7",
    "triangles": 70,
    "meshes": 2,
    "animated": false

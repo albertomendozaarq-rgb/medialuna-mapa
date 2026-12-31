@@ -2,7 +2,13 @@ import * as pc from 'playcanvas';
 
 export const stoneTexture = 'piedra-rancho';
 export const woodTexture = 'madera-fotografica';
+export const photographedFinishes = { 'corteza-real': 'eucalyptus_bark', 'tejido-denim': 'denim_fabric', 'cuero-natural': 'brown_leather', 'metal-desgastado': 'rusty_painted_metal', 'pintura-descamada': 'peeling_painted_wall' };
 export const ranchMaterials = [
+  { id: 'corteza-real', name: 'Corteza natural', file: 'photographic/eucalyptus_bark_diff.jpg', roughness: .93, bump: 1.2, relief: .04 },
+  { id: 'tejido-denim', name: 'Tela y mezclilla', file: 'photographic/denim_fabric_diff.jpg', roughness: .92, bump: .6, relief: .015 },
+  { id: 'cuero-natural', name: 'Cuero envejecido', file: 'photographic/brown_leather_diff.jpg', roughness: .8, bump: .55, relief: .018 },
+  { id: 'metal-desgastado', name: 'Metal oxidado y pintado', file: 'photographic/rusty_painted_metal_diff.jpg', roughness: .72, bump: .8, relief: .035, metalness: .45 },
+  { id: 'pintura-descamada', name: 'Pintura descamada', file: 'photographic/peeling_painted_wall_diff.jpg', roughness: .88, bump: 1.05, relief: .045 },
   { id: woodTexture, name: 'Madera envejecida fotográfica', file: 'photographic/rough_wood_diff.jpg', roughness: .85, bump: 1.2, relief: .045 },
   { id: stoneTexture, name: 'Muro de piedra', file: 'stone-wall/diff.jpg', roughness: .88, bump: 1.3, relief: .075 },
   { id: 'adobe', name: 'Adobe crudo', roughness: .92, bump: 1.1, relief: .05 },
@@ -116,8 +122,8 @@ export function createReliefLibrary(device, base, soils) {
     if (!isSupported(key)) return;
     if (!requests.has(key)) {
       const load = async () => {
-        if (key === stoneTexture || key === woodTexture) {
-          const prefix = key === woodTexture ? 'photographic/rough_wood_' : 'stone-wall/';
+        if (key === stoneTexture || key === woodTexture || soils[key]?.photo || Object.hasOwn(photographedFinishes,key)) {
+          const prefix = Object.hasOwn(photographedFinishes,key) ? `photographic/${photographedFinishes[key]}_` : soils[key]?.photo ? `photographic/${soils[key].photo}_` : key === woodTexture ? 'photographic/rough_wood_' : 'stone-wall/';
           const [color, normal, depth, arm] = await Promise.all(['diff','nor_gl','disp','arm'].map(name => pixels(base + 'materials/' + prefix + name + '.jpg')));
           return { color: texture(device, color, true), normal: texture(device, normal), depth: texture(device, depth), arm: texture(device, arm) };
         }

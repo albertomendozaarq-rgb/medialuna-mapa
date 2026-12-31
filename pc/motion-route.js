@@ -1,5 +1,6 @@
+import { characterMotion } from './animated-characters.js?v=20261230-6';
 import * as pc from 'playcanvas';
-import { createVehicleLights } from './vehicle-lights.js?v=20261208-3';
+import { createVehicleLights } from './vehicle-lights.js?v=20261230-6';
 
 export const MAX_ROUTE_POINTS = 80;
 
@@ -174,6 +175,7 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
       const pose = routePose(path, distance);
       finished = drive?.finished ?? pose.finished;
       if (lights) lights.powered = !drive.parked;
+      characterMotion(entity, !finished && distance !== previous, speed, elapsed);
       const gait = finished || !limbs.length ? 0 : Math.sin(distance / strideScale * (kind === 'person' ? 11 : 8));
       const directionPose = drive?.parked && distance > 0 ? routePose(path, distance - .00001) : pose;
       const gear = schedule ? vehicleGear(path, route, directionPose) : 1;
@@ -203,6 +205,7 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
       if (limbs.length) entity.setLocalPosition(pose.x, ground + groundOffset(), pose.z);
     },
     reset() {
+      characterMotion(entity,false);
       lights?.destroy();
       entity.enabled = initiallyEnabled && isLayerVisible(record.layer) &&
         isOnTerrain(record.position[0], record.position[2]);

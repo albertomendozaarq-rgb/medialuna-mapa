@@ -23,7 +23,28 @@ export function createVehicleLights(entity, heading) {
   const width = max.x - min.x, length = max.z - min.z;
   const center = (min.x + max.x)/2;
   const y = pc.math.lerp(min.y,max.y,.51);
-  const materials = [];
+  const materials = [], integrated = [];
+  // Newer cars have the lens geometry as a separately named material. Use
+  // those real lenses as emitters instead of adding floating light markers.
+  const lensPositions = new Map();
+  for (const render of entity.findComponents('render')) for (const instance of render.meshInstances) {
+    const name = instance.material.name || '';
+    const rear = /tail.?light|brake.?light|calavera/i.test(name);
+    if (!rear && !/head.?light|faro|front.?light/i.test(name)) continue;
+    const positions = [];
+    if (!instance.mesh.getPositions(positions)) continue;
+    const transform = new pc.Mat4().mul2(inverse, instance.node.getWorldTransform());
+    for (let i=0; i<positions.length; i+=3) {
+      transform.transformPoint(point.set(positions[i],positions[i+1],positions[i+2]),point);
+      const side = point.x < center ? -1 : 1, key = `${rear}:${side}`;
+      const bounds = lensPositions.get(key) || { min: new pc.Vec3(Infinity,Infinity,Infinity), max: new pc.Vec3(-Infinity,-Infinity,-Infinity) };
+      bounds.min.min(point); bounds.max.max(point); lensPositions.set(key,bounds);
+    }
+    const original=instance.material, lens=original.clone();
+    lens.emissive=rear ? new pc.Color(1,.025,.016) : new pc.Color(1,.91,.73);
+    lens.emissiveIntensity=0;lens.update();instance.material=lens;
+    integrated.push({instance,original,lens,rear});
+  }
   for (const rear of [false,true]) {
     const material = new pc.StandardMaterial();
     material.emissive = rear ? new pc.Color(1,.025,.016) : new pc.Color(1,.91,.73);
@@ -35,12 +56,14 @@ export function createVehicleLights(entity, heading) {
       const anchor = entity.findByName(`luz-${rear ? 'trasera' : 'delantera'}-${side < 0 ? 'izq' : 'der'}`);
       const lamp = new pc.Entity(rear ? 'Calavera' : 'Faro', entity._app);
       frame.addChild(lamp);
-      const position = anchor ? inverse.transformPoint(anchor.getPosition()) :
+      const bounds=lensPositions.get(`${rear}:${side}`);
+      const position = bounds ? bounds.min.clone().lerp(bounds.min,bounds.max,.5) : anchor ? inverse.transformPoint(anchor.getPosition()) :
         new pc.Vec3(center+side*width*.33,y,rear ? min.z-length*.006 : max.z+length*.006);
       lamp.setLocalPosition(position);
       if (anchor) lamp.setLocalScale(width*(rear ? .122 : .142),width*(rear ? .064 : .081),width*.006);
       else lamp.setLocalScale(width*.095,width*.058,width*.034);
-      lamp.addComponent('render',{type:anchor ? 'box' : 'sphere',material,castShadows:false});
+      if(bounds) lamp.destroy();
+      else lamp.addComponent('render',{type:anchor ? 'box' : 'sphere',material,castShadows:false});
       if (rear) continue;
       const beam = new pc.Entity('Haz frontal', entity._app);
       frame.addChild(beam);
@@ -55,9 +78,10 @@ export function createVehicleLights(entity, heading) {
   }
   frame.enabled=false;
   return {
-    set powered(value) { frame.enabled=value; },
+    set powered(value) { frame.enabled=value; for(const {lens,rear} of integrated) { const intensity=value?(rear?2:3):0; if(lens.emissiveIntensity!==intensity){lens.emissiveIntensity=intensity;lens.update();} } },
     destroy() {
       frame.destroy();
+      for(const {instance,original,lens} of integrated){instance.material=original;lens.destroy();}
       for (const material of materials) material.destroy();
     },
   };

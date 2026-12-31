@@ -1,9 +1,11 @@
-import { applyRelief } from './relief-textures.js?v=20261230-1';
+import * as pc from 'playcanvas';
+import { withSurfaceUV } from './ranch-finish.js?v=20261230-6';
+import { applyRelief } from './relief-textures.js?v=20261230-6';
 const originals = new WeakMap();
 
 export function namedSurfaces(entity) {
   return entity?.findComponents('render').flatMap(render => render.meshInstances.map((mesh, index) => ({
-    mesh, name: `${render.entity.name || 'Malla'} · ${mesh.material.name || 'superficie'} ${index + 1}`,
+    mesh, name: [render.entity.name,mesh.material.name].filter(name=>name && !/^untitled$/i.test(name)).filter((name,i,a)=>a.indexOf(name)===i).join(' · ') || `Superficie ${index + 1}`,
   }))) || [];
 }
 
@@ -26,6 +28,15 @@ export function applySurfaces(entity, overrides = {}, textureFor) {
     }
     if (!override) return;
     const material = item.original.clone();
+    if (override.texture != null && !item.mesh.mesh.vertexBuffer.format.elements.some(element=>element.name==='TEXCOORD0')) {
+      const mesh = withSurfaceUV(item.mesh.mesh,item.mesh.mesh.device);
+      if (mesh) item.mesh.mesh=mesh;
+    }
+    if (Number.isFinite(override.opacity)) {
+      material.opacity = Math.max(0.05,Math.min(1,override.opacity));
+      material.blendType = material.opacity < .999 ? pc.BLEND_NORMAL : pc.BLEND_NONE;
+      material.depthWrite = material.opacity >= .999;
+    }
     if (override.texture != null && textureFor) textureFor(override.texture)?.then(maps => {
       if (item.custom !== material) return;
       applyRelief(material, maps, override);

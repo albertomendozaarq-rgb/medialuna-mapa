@@ -6,15 +6,17 @@ export const MAX_WIND = 60;
 // X aumenta hacia el este en World Data. Un giro negativo sobre Z inclina
 // hacia +X independientemente del giro con que se colocó el modelo.
 const profiles = {
-  eucalipto: { degrees: 5, canopy: .43 },
-  majagua: { degrees: 6, canopy: .40 },
+  eucalipto: { degrees: 13, canopy: .43 },
+  majagua: { degrees: 12, canopy: .40 },
   vid: { degrees: 7, canopy: .24 },
-  jacaranda: { degrees: 5, canopy: .42 },
+  jacaranda: { degrees: 12, canopy: .42 },
   jacarandaJoven: { degrees: 7, canopy: .35 },
-  maguey: { degrees: 3 },
+  maguey: { degrees: 6 },
   formio: { degrees: 7 },
   lavanda: { degrees: 10 },
-  arbusto: { degrees: 5 },
+  arbusto: { degrees: 9 },
+  washingtonia: { degrees: 12, canopy: .6 },
+  dolar: { degrees: 12, canopy: .35 },
   jarraFlores: { degrees: 9, flowers: true },
 };
 
@@ -31,7 +33,7 @@ export function windPart(type, entry, variant, entity, local, inverse) {
     node = node.parent;
   }
   if (!profile) return null;
-  if (profile.canopy && !/^hojas/i.test(entity.name)) return null;
+  if (profile.canopy && !/hojas|leaf|crown|frond|palma/i.test(entity.name)) return null;
   if (profile.flowers && local.getTranslation().y < .6) return null;
   return { pivot: new pc.Vec3(0, profile.flowers ? .52 : entry.heightM * (profile.canopy || 0), 0), degrees: profile.degrees };
 }
@@ -45,7 +47,7 @@ export function createWind(app, settings, requestFrame = () => { app.renderNextF
 
   function bendAt(pivot, degrees, strength) {
     const phase = time * (1.4 + strength * 2.2) - pivot.x * .085 + pivot.z * .029;
-    return -degrees * strength * (.66 + .25 * Math.sin(phase) + .09 * Math.sin(phase * 1.71));
+    return -degrees * strength * (.45 + .35 * Math.sin(phase) + .20 * Math.sin(phase * 1.71));
   }
   const inverse = new pc.Quat(), tilt = new pc.Quat(), localAxis = new pc.Vec3();
 

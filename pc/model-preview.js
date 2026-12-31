@@ -1,6 +1,7 @@
+import { mountCharacter } from './animated-characters.js?v=20261230-6';
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
-import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261206-7';
+import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261230-6';
 
 const world = '../world/medialuna/';
 const params = new URLSearchParams(location.search);
@@ -17,7 +18,7 @@ async function loadModel(app, url) {
     asset.once('error', reject);
     app.assets.load(asset);
   });
-  return asset.resource.instantiateRenderEntity();
+  return { model: asset.resource.instantiateRenderEntity(), container: asset.resource };
 }
 
 async function showModel() {
@@ -38,12 +39,12 @@ async function showModel() {
   const app = new pc.AppBase(canvas);
   const options = new pc.AppOptions();
   options.graphicsDevice = device;
-  options.componentSystems = [pc.RenderComponentSystem, pc.CameraComponentSystem, pc.LightComponentSystem];
-  options.resourceHandlers = [pc.TextureHandler, pc.ContainerHandler];
+  options.componentSystems = [pc.RenderComponentSystem, pc.CameraComponentSystem, pc.LightComponentSystem, pc.AnimComponentSystem];
+  options.resourceHandlers = [pc.TextureHandler, pc.ContainerHandler, pc.AnimationHandler];
   app.init(options);
   try {
     pc.meshoptInitialize({ decoder: MeshoptDecoder });
-    const model = await loadModel(app, url);
+    const { model, container } = await loadModel(app, url);
     const pivot = new pc.Entity();
     app.root.addChild(pivot);
     pivot.addChild(model);
@@ -51,6 +52,7 @@ async function showModel() {
       const first = model.findByName(procedural.variants[0]?.node || 'variant-0');
       if (!first) throw new Error('Variante no disponible');
       for (const child of first.parent.children) child.enabled = child === first;
+      if(procedural.animated){mountCharacter(pivot,model,container,{type},true);app.update(.2);}
     } else if (module) {
       pivot.setLocalEulerAngles(0, module.normalization?.yawDeg || module.yawDeg || 0, 0);
     }
@@ -154,6 +156,7 @@ async function showModel() {
     document.querySelector('#reset').onclick = reset;
     document.querySelector('#controls').hidden = params.has('thumbnail');
     draw();
+    if(procedural?.animated && !params.has('thumbnail')) app.start();
     status.hidden = true;
     document.body.dataset.preview = 'ready';
     const resize = new ResizeObserver(draw);

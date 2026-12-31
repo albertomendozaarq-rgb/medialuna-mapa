@@ -1,3 +1,4 @@
+import { mountCharacter, characterMotion } from './animated-characters.js?v=20261230-6';
 // Media Luna · escena PlayCanvas a partir de Media Luna World Data
 // ------------------------------------------------------------------------
 // Compartido por el visualizador (pc/index.html) y el editor (pc/editor.html).
@@ -8,14 +9,14 @@
 //  · Modelos GLB publicados: una entidad por ejemplar, en un lote estático.
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
-import { createRoutePlayer, motionKind } from './motion-route.js?v=20261208-3';
-import { createWind, windPart } from './wind.js';
+import { createRoutePlayer, motionKind } from './motion-route.js?v=20261230-6';
+import { createWind, windPart } from './wind.js?v=20261230-6';
 import { applySurfaces } from './surfaces.js?v=20261209-4';
-import { createReliefLibrary } from './relief-textures.js?v=20261230-4';
-import { finishRanchModel } from './ranch-finish.js?v=20261230-4';
+import { createReliefLibrary } from './relief-textures.js?v=20261230-6';
+import { finishRanchModel, animateRanchWater } from './ranch-finish.js?v=20261230-6';
 import * as pc from 'playcanvas';
-import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261206-7';
-import { createTerrain } from './terrain-layer.js?v=20261230-4';
+import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261230-6';
+import { createTerrain } from './terrain-layer.js?v=20261230-6';
 
 export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';
 
@@ -132,9 +133,12 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   const instancingFormat = pc.VertexFormat.getDefaultInstancingFormat(device);
   const holder = new pc.Entity('objetos');
   app.root.addChild(holder);
+  animateRanchWater(app, requestWindFrame);
   const wind = createWind(app, windSettings ?? env.environment?.wind, requestWindFrame);
   const batches = new Map();   // "tipo|variante" -> { parts, members:Set(id), entities:[] }
-  const modules = new Map();   // id de tipo -> { container, entry }
+  const modules = new Map();
+  const characters = new Map();
+  const characterContainers = new Map();   // id de tipo -> { container, entry }
   const records = new Map();   // id de objeto -> registro World Data
   const styled = new Map(); // objetos procedurales con materiales propios
   const lifted = new Set();    // ids sacados de su lote (selección del editor)
@@ -148,6 +152,16 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   const objectMatrix = o => new pc.Mat4().setTRS(new pc.Vec3(...o.position), new pc.Quat(...o.rotation.quaternion), new pc.Vec3(...o.scale));
 
   async function loadProceduralType(type, entry) {
+    if (entry.animated) {
+      if (!characterContainers.has(entry.file)) characterContainers.set(entry.file, load(worldBase + entry.file, 'container').then(async container => {
+        const model = container.instantiateRenderEntity();
+        await finishRanchModel(model, type, device, textureFor, entry.category);
+        model.destroy();
+        return container;
+      }).catch(error => { characterContainers.delete(entry.file); throw error; }));
+      characters.set(type, await characterContainers.get(entry.file));
+      return;
+    }
     const container = await load(worldBase + entry.file, 'container');
     const root = container.instantiateRenderEntity();
     await finishRanchModel(root, type, device, textureFor, entry.category);
@@ -160,7 +174,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
         const local = new pc.Mat4().mul2(inv, r.entity.getWorldTransform());
         const response = windPart(type, entry, variant, r.entity, local, inv);
         for (const mi of r.meshInstances) {
-          parts.push({ mesh: mi.mesh, material: mi.material, local, aabb: mi.aabb.clone(), wind: response });
+          parts.push({ mesh: mi.mesh, material: mi.material, name: r.entity.name, local, aabb: mi.aabb.clone(), wind: response });
         }
       }
       batches.set(`${type}|${n}`, { type, variant: n, parts, members: new Set(), entities: [], windParts: [] });
@@ -248,9 +262,11 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   const articulatedTypes = new Set(['persona', 'sombrero', 'caballo', 'yegua', 'burrita', 'burrito', 'suv', 'pickup', 'guayin', 'utv', 'tractor']);
   const articulatedModels = new Map();
   async function prepareMotion(type) {
-    if (!articulatedTypes.has(type)) return null;
+    if (characters.has(type) || !articulatedTypes.has(type)) return null;
     if (!articulatedModels.has(type)) {
-      const loading = load(`./motion-models/${type}.glb?v=20261206-1`, 'container').catch(error => {
+      const loading = load(`./motion-models/${type}.glb?v=20261206-1`, 'container').then(async container => {
+        const model=container.instantiateRenderEntity(); await finishRanchModel(model,type,device,textureFor,catalog.procedural[type]?.category); model.destroy(); return container;
+      }).catch(error => {
         articulatedModels.delete(type);
         console.warn('Modelo articulado:', error);
         return null;
@@ -267,7 +283,14 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     pivot.setLocalPosition(...o.position);
     pivot.setLocalRotation(new pc.Quat(...o.rotation.quaternion));
     pivot.setLocalScale(...o.scale);
-    if (articulated) {
+    if (characters.has(o.type)) {
+      const container = characters.get(o.type), entry = catalog.procedural[o.type];
+      const model = container.instantiateRenderEntity({ castShadows: true, receiveShadows: true });
+      model.setLocalScale(model.getLocalScale().clone().mulScalar(entry.heightM));
+      model.setLocalPosition(model.getLocalPosition().clone().mulScalar(entry.heightM));
+      pivot.addChild(model);
+      mountCharacter(pivot, model, container, o, animateRoutes);
+    } else if (articulated) {
       pivot.addChild(articulated.instantiateRenderEntity({ castShadows: true, receiveShadows: true }));
     } else if (o.type.startsWith('mod:')) {
       const m = modules.get(o.type);
@@ -287,7 +310,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     } else {
       const b = batches.get(keyOf(o));
       for (const part of b?.parts || []) {
-        const e = new pc.Entity();
+        const e = new pc.Entity(part.name || part.material.name || 'Superficie');
         e.addComponent('render', { meshInstances: [new pc.MeshInstance(part.mesh, part.material)], castShadows: true, receiveShadows: true });
         const t = part.local;
         e.setLocalPosition(t.getTranslation()); e.setLocalRotation(new pc.Quat().setFromMat4(t)); e.setLocalScale(t.getScale());
@@ -320,8 +343,8 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
 
   function addRecord(o, { rebuildNow = true } = {}) {
     records.set(o.id, o);
-    if (o.type.startsWith('mod:')) {
-      if (!modules.has(o.type)) { stats.missing++; return; }
+    if (o.type.startsWith('mod:') || characters.has(o.type)) {
+      if (!modules.has(o.type) && !characters.has(o.type)) { stats.missing++; return; }
       const e = standaloneEntity(o);
       moduleEntities.set(o.id, e);
       holder.addChild(e);
@@ -386,7 +409,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
 
   function lift(ids) {
     const keys = new Set();
-    for (const id of ids) { const o = records.get(id); if (o && !o.type.startsWith('mod:')) { lifted.add(id); refreshStyled(o); keys.add(keyOf(o)); } }
+    for (const id of ids) { const o = records.get(id); if (o && !moduleEntities.has(id) && !o.type.startsWith('mod:')) { lifted.add(id); refreshStyled(o); keys.add(keyOf(o)); } }
     keys.forEach(rebuild);
   }
   function drop(ids) {
@@ -423,7 +446,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     const models = await Promise.all(animated.map(o => prepareMotion(o.type)));
     for (const [index, o] of animated.entries()) {
       const kind = motionKind(o, catalog);
-      const isModule = o.type.startsWith('mod:');
+      const isModule = moduleEntities.has(o.id);
       if (!isModule && !batches.has(keyOf(o))) continue;
       const custom = models[index] ? null : styled.get(o.id);
       const entity = isModule ? moduleEntities.get(o.id) : custom || standaloneEntity(o, models[index]);
@@ -436,6 +459,20 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       }
       routePlayers.push(player);
     }
+  }
+  if (animateRoutes && characters.size) {
+    let elapsed = 0, frame = 0;
+    app.on('update', dt => {
+      if (document.hidden) return;
+      elapsed += dt; frame += dt;
+      if (frame < .05) return;
+      frame = 0;
+      for (const [id, entity] of moduleEntities) {
+        const record = records.get(id);
+        if (entity.enabled && characters.has(record?.type) && !record.motionRoute?.points?.length) characterMotion(entity, false, 1, elapsed + id.length);
+      }
+      requestWindFrame?.();
+    });
   }
   if (routePlayers.length) {
     for (const player of routePlayers) player.step(0);

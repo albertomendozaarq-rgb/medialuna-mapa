@@ -11,11 +11,11 @@
 import { createRoutePlayer, motionKind } from './motion-route.js?v=20261208-3';
 import { createWind, windPart } from './wind.js';
 import { applySurfaces } from './surfaces.js?v=20261209-4';
-import { createReliefLibrary } from './relief-textures.js?v=20261230-1';
-import { finishRanchModel } from './ranch-finish.js?v=20261230-1';
+import { createReliefLibrary } from './relief-textures.js?v=20261230-2';
+import { finishRanchModel } from './ranch-finish.js?v=20261230-2';
 import * as pc from 'playcanvas';
 import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261206-7';
-import { createTerrain } from './terrain-layer.js?v=20261230-1';
+import { createTerrain } from './terrain-layer.js?v=20261230-2';
 
 export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';
 

@@ -14,10 +14,10 @@
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261230-1';
+import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261230-2';
 import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';
 import { mountRain } from './rain.js?v=20261206-3';
-import { createLighting } from './lighting.js?v=20261230-1';
+import { createLighting } from './lighting.js?v=20261230-2';
 
 import { mountStoryVisitor, storyData } from './story.js?v=20261209-3';
 
@@ -73,8 +73,8 @@ app.render = () => { framesRendered++; renderOriginal(); };
 // ---------------------------------------------------------------- escena
 app.scene.fog.type = pc.FOG_LINEAR;
 app.scene.fog.color = new pc.Color(0.80, 0.85, 0.84);
-app.scene.fog.start = 95;
-app.scene.fog.end = 390;
+app.scene.fog.start = 245;
+app.scene.fog.end = 820;
 
 
 const camera = new pc.Entity('camara');
@@ -103,7 +103,7 @@ const lighting = createLighting(app, { camera, catalog: W.catalog, settings: par
 lighting.sync(W.records.values());
 const sun = lighting.sun;
 sun.light.castShadows = settings.shadows;
-sun.light.shadowResolution = 1024;
+sun.light.shadowResolution = 2048;
 const world = { source };
 const stats = { get objectsPlaced() { return W.stats.objects; }, get missing() { return W.stats.missing; }, get instancedDraws() { return W.stats.batches; }, perObjectDraws: 0 };
 const loadMs = performance.now() - t0;

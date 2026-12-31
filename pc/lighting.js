@@ -99,18 +99,18 @@ export function createLighting(app, { camera, catalog, settings = { realTime: tr
     const dir = new pc.Vec3(Math.sin(azimuth) * Math.cos(elevation), Math.max(0.035, Math.sin(elevation)), Math.cos(azimuth) * Math.cos(elevation)).normalize();
     sun.lookAt(sun.getPosition().clone().sub(dir));
     sun.rotateLocal(90, 0, 0); // las luces de PlayCanvas apuntan hacia −Y local
-    sun.light.intensity = day * 1.75;
+    sun.light.intensity = day * 2.05;
     sun.light.color = mix(hex('#fff0d6'), hex('#ff9a62'), twilight * 0.62);
     sun.enabled = day > 0.01;
     state.night = 1 - day;
     moon.light.intensity = state.night * 0.35;
-    const amb = mix(hex('#1b2740'), hex('#858d96'), day);
+    const amb = mix(hex('#1b2740'), hex('#697580'), day);
     scene.ambientLight = mix(amb, hex('#b48a74'), twilight * 0.15);
     const sky = mix(mix(hex('#10192b'), hex('#d4d2c3'), day), hex('#d49b78'), twilight * 0.22);
     camera.camera.clearColor = sky;
     scene.fog.color = sky;
     if (environmentReady) {
-      scene.skyboxIntensity = .025 + day * .63;
+      scene.skyboxIntensity = .025 + day * .42;
       const skyLayer = scene.layers.getLayerById(pc.LAYERID_SKYBOX);
       if (skyLayer) skyLayer.enabled = day > .22;
     }

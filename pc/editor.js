@@ -15,14 +15,14 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261230-1';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261230-2';
 import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20261206-7';
 import { mountMarkers, storyData } from './story.js?v=20261208-1';
 import { MAX_WIND } from './wind.js';
 import { inspectGLB } from '../module-format.js';
 import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';
 import { mountRain } from './rain.js?v=20261206-3';
-import { createLighting } from './lighting.js?v=20261230-1';
+import { createLighting } from './lighting.js?v=20261230-2';
 import TOOL_FILES from './tools/index.js?v=20261206-6';
 
 const WORLD = '../world/medialuna/';
@@ -1127,7 +1127,7 @@ const ctx = {
 const toolIcons = { espacios: '≡', animacion: '▶', suelos: '◩', iluminacion: '☼', numerales: '№', storytelling: '★', materiales: '◈' };
 for (const file of TOOL_FILES) {
   try {
-    const def = (await import(`./tools/${file.replace('./', '')}?v=20261230-1`)).default;
+    const def = (await import(`./tools/${file.replace('./', '')}?v=20261230-2`)).default;
     const t = Object.assign(Object.create(def), def);
     t.box = new Panel({ headerText: def.name, collapsible: false });
     t.panel?.call(t, { ...ctx, panel: t.box });
@@ -1183,7 +1183,7 @@ arrangeRail();
 setSidebar(null);
 const shadows = new BooleanInput({ value: true });
 sun.light.castShadows = true;
-sun.light.shadowResolution = 1024;
+sun.light.shadowResolution = 2048;
 shadows.on('change', v => { sun.light.castShadows = v; dirty(); });
 qPanel.append(new LabelGroup({ text: 'Sombras', field: shadows }));
 const res = new SelectInput({ options: [0.75, 1, 1.5, 2].map(v => ({ v, t: `${v}×` })), value: 1.5 });

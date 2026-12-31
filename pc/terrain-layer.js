@@ -25,13 +25,20 @@ uniform float ml_brushRadius;
 uniform vec3 ml_brush;
 uniform vec3 material_diffuse;
 float ml_surfaceHeight;
-vec3 ml_layer(float i, vec2 uv, vec2 gx, vec2 gy) {
-  mat2 r1 = mat2(.819, .574, -.574, .819);
-  mat2 r2 = mat2(.342, -.940, .940, .342);
-  vec3 a = textureGrad(ml_soils, vec3(uv, i), gx, gy).rgb;
-  vec3 b = textureGrad(ml_soils, vec3(r1 * uv * .613 + vec2(.173, .417), i), r1 * gx * .613, r1 * gy * .613).rgb;
-  vec3 c = textureGrad(ml_soils, vec3(r2 * uv * .277 + vec2(.619, .091), i), r2 * gx * .277, r2 * gy * .277).rgb;
-  return a * .34 + b * .38 + c * .28;
+// Smooth, non-periodic variation in world metres. Avoid visible square tiles
+// by mixing two differently oriented photo samples with a spatially varying weight.
+float ml_hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float ml_noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(ml_hash(i), ml_hash(i + vec2(1.,0.)), f.x),
+             mix(ml_hash(i + vec2(0.,1.)), ml_hash(i + vec2(1.)), f.x), f.y);
+}
+vec4 ml_photo(float i, vec2 uv, vec2 dx, vec2 dy, float blend) {
+  mat2 rot = mat2(.438, .899, -.899, .438);
+  vec4 a = textureGrad(ml_photos, vec3(uv, i), dx, dy);
+  vec4 b = textureGrad(ml_photos, vec3(rot * uv * .69 + vec2(.37,.83), i), rot * dx * .69, rot * dy * .69);
+  return mix(a, b, blend);
 }
 void getAlbedo() {
   vec2 xz = vPositionW.xz;
@@ -43,31 +50,54 @@ void getAlbedo() {
   s[0] = ${SCALES[0].toFixed(3)}; s[1] = ${SCALES[1].toFixed(3)}; s[2] = ${SCALES[2].toFixed(3)}; s[3] = ${SCALES[3].toFixed(3)};
   s[4] = ${SCALES[4].toFixed(3)}; s[5] = ${SCALES[5].toFixed(3)}; s[6] = ${SCALES[6].toFixed(3)}; s[7] = ${SCALES[7].toFixed(3)};
   s[8] = ${SCALES[8].toFixed(3)}; s[9] = ${SCALES[9].toFixed(3)}; s[10] = ${SCALES[10].toFixed(3)}; s[11] = ${SCALES[11].toFixed(3)};
-  vec2 u = xz * .017;
-  vec2 gx = dFdx(u), gy = dFdy(u);
-  vec3 soil = vec3(0.0);
-  float sum = 0.0;
-  float relief = 0.0;
-  vec2 detailUV = xz * .48;
-  float detailFade = 1.0 - smoothstep(.12, 1.2, max(length(dFdx(xz)), length(dFdy(xz))));
+  // Large patches give the aerial view texture and colour separation. The
+  // finer samples retain mineral grains and grass blades at ground level.
+  float patchNoise = ml_noise(xz * .11) * .62 + ml_noise(xz * .035) * .38;
+  float blend = smoothstep(.19, .81, ml_noise(xz * .26));
+  // Aerial-scale variation survives mip filtering of the centimetre detail.
+  float pixelSize = max(length(dFdx(xz)), length(dFdy(xz)));
+  float clumps = ml_noise(xz * 1.15) * .64 + ml_noise(xz * .47) * .36;
+  float mottling = mix(1.0, mix(.57, 1.43, clumps), 1.0 - smoothstep(.65, 2.5, pixelSize));
+  vec2 warp = vec2(ml_noise(xz * .19), ml_noise(xz * .19 + vec2(17.2, 9.1))) - .5;
+  vec2 detailUV = xz * .39 + warp * .45;
   vec2 dx = dFdx(detailUV), dy = dFdy(detailUV);
+  vec3 soil = vec3(0.0);
+  float sum = 0.0, relief = 0.0;
+  float weights[12];
   for (int i = 0; i < 12; i++) {
-    if (w[i] > 0.0) {
-      vec3 broad = ml_layer(float(i), u * s[i], gx * s[i], gy * s[i]);
-      if (i != 6 && i != 9) {
-        vec4 detail = textureGrad(ml_photos, vec3(detailUV * s[i], float(i)), dx * s[i], dy * s[i]);
-        relief += detail.a * w[i] * detailFade;
-        vec3 tint = (i == 0 || i == 11) ? vec3(.78, .96, .72) : vec3(1.06, .98, .87);
-        broad = mix(broad * .72, detail.rgb * tint, .92 * detailFade);
+    // Break up soft brush boundaries without altering the stored design.
+    weights[i] = pow(w[i], 1.22);
+    sum += weights[i];
+  }
+  for (int i = 0; i < 12; i++) {
+    if (weights[i] > .002 || (sum < .002 && i == 0)) {
+      float weight = sum < .002 ? 1.0 : weights[i] / sum;
+      vec3 color;
+      if (i == 6 || i == 9) {
+        color = textureGrad(ml_soils, vec3(xz * .017, float(i)), dFdx(xz * .017), dFdy(xz * .017)).rgb;
+      } else {
+        vec4 detail = ml_photo(float(i), detailUV * s[i], dx * s[i], dy * s[i], blend);
+        float grain = dot(detail.rgb, vec3(.299,.587,.114));
+        float textureContrast = clamp(.38 + grain * 2.55, .46, 1.85);
+        vec3 dark, light;
+        if (i == 0 || i == 11) { dark = vec3(.048,.085,.019); light = vec3(.23,.31,.070); }
+        else if (i == 1) { dark = vec3(.19,.17,.065); light = vec3(.43,.38,.17); }
+        else if (i == 2 || i == 10) { dark = vec3(.23,.16,.085); light = vec3(.43,.33,.19); }
+        else if (i == 3) { dark = vec3(.21,.20,.16); light = vec3(.54,.51,.39); }
+        else if (i == 4 || i == 8) { dark = vec3(.15,.14,.10); light = vec3(.43,.37,.26); }
+        else if (i == 5) { dark = vec3(.08,.10,.035); light = vec3(.26,.26,.10); }
+        else { dark = vec3(.33,.25,.14); light = vec3(.57,.46,.29); }
+        color = mix(dark, light, patchNoise) * textureContrast * mottling;
+        // Retain the photographic hue selectively; use a distinct palette
+        // for every designed land use even when sharing the same source photo.
+        color = mix(color, color * detail.rgb / max(grain, .06), .24);
+        relief += ((detail.a - .5) + (clumps - .5) * .18) * weight;
       }
-      soil += broad * w[i];
-      sum += w[i];
+      soil += color * weight;
     }
   }
-  ml_surfaceHeight = relief / max(sum, .001);
-  soil = sum > 0.001 ? soil / sum : ml_layer(0.0, u, gx, gy);
-  float macro = .94 + .06 * sin(xz.x * .009 + sin(xz.y * .007)) * sin(xz.y * .011);
-  dAlbedo = soil * macro * material_diffuse;
+  ml_surfaceHeight = relief;
+  dAlbedo = soil * material_diffuse;
   // Anillo del pincel (sólo en el editor, radio 0 = oculto)
   if (ml_brushRadius > 0.0) {
     float d = abs(length(xz - ml_brush.xz) - ml_brushRadius);
@@ -184,7 +214,7 @@ export async function createTerrain(app, { worldBase, heightmap, masksUrls = nul
       float det = dot(dx, alongX);
       vec3 gradient = alongX * dFdx(ml_surfaceHeight) + alongY * dFdy(ml_surfaceHeight);
       float fade = 1.0 - smoothstep(.45, 1.8, max(length(dx), length(dy)));
-      dNormalW = normalize(n - clamp(sign(det) * gradient / max(abs(det), .00001), vec3(-2.0), vec3(2.0)) * fade * .28);
+      dNormalW = normalize(n - clamp(sign(det) * gradient / max(abs(det), .00001), vec3(-2.0), vec3(2.0)) * fade * .16);
     }
   `);
   mat.shaderChunksVersion = '2.24';

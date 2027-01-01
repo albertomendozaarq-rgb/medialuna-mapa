@@ -1,5 +1,37 @@
 {
   "procedural": {
+    "odyssey": {
+      "name": "Honda Odyssey · Familiar",
+      "category": "vehicles",
+      "layer": "vehiculos",
+      "folder": "Vehículos",
+      "heightM": 1.77,
+      "file": "procedural/rancho/odyssey.glb",
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "animated": true,
+      "bytes": 284796,
+      "sha256": "3a8ff4f65c346ad9f549785de3c084551e4c70c2e5d39ccb5f67874f51e8f580"
+    },
+    "sprinterP": {
+      "name": "Mercedes-Benz Sprinter · Pasajeros",
+      "category": "vehicles",
+      "layer": "vehiculos",
+      "folder": "Vehículos",
+      "heightM": 2.73,
+      "file": "procedural/rancho/sprinterP.glb",
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "animated": true,
+      "bytes": 322992,
+      "sha256": "1104ab94c7dc3abfe00f12e0725d24dd66002b7a2a9c37bc2270fdd35c08210a"
+    },
     "bronco4": {
       "name": "Ford Bronco · 4 puertas",
       "category": "vehicles",

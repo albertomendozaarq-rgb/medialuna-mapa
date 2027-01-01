@@ -1,5 +1,37 @@
 {
   "procedural": {
+    "prius": {
+      "name": "Toyota Prius · Híbrido",
+      "category": "vehicles",
+      "layer": "vehiculos",
+      "folder": "Vehículos",
+      "heightM": 1.43,
+      "file": "procedural/rancho/prius.glb",
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "animated": true,
+      "bytes": 282048,
+      "sha256": "87af0fb7b0c8b2328a0b5bb3ea087c5e719fb927ad94b22e0294a8fe94010b2f"
+    },
+    "explorer": {
+      "name": "Ford Explorer · Tres filas",
+      "category": "vehicles",
+      "layer": "vehiculos",
+      "folder": "Vehículos",
+      "heightM": 1.776,
+      "file": "procedural/rancho/explorer.glb",
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "animated": true,
+      "bytes": 294868,
+      "sha256": "c27ca5713b8d36eb0b4e52918d3123ec0cca26d04b45eb7302c076cbcaa587b2"
+    },
     "odyssey": {
       "name": "Honda Odyssey · Familiar",
       "category": "vehicles",

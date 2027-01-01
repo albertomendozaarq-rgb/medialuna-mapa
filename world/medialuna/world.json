@@ -108,9 +108,9 @@
    "bytes": 193,
    "sha256": "5e1c4b95baaa230e88a31ea3255fb8fb002233b70fdf9f7da1b806ae320ef2a5"
   },
-  "procedural/arbusto.glb": {
-   "bytes": 274396,
-   "sha256": "071610f8afc6df95909918049c00953d293feb5ddc549343fd6c8407be498f70"
+  "procedural/flora/arbusto.glb": {
+   "bytes": 957292,
+   "sha256": "17b6515e60e1256517dea1dcea8ae1df0d4821b03597eb7b5d58fffd343b666b"
   },
   "procedural/arenero.glb": {
    "bytes": 3944,
@@ -140,9 +140,9 @@
    "bytes": 59196,
    "sha256": "30185bd28b751c5c273015b9dc031afe4de417ed39dbd734e44372974fc55a3c"
   },
-  "procedural/cactus.glb": {
-   "bytes": 16292,
-   "sha256": "91693dfd1e27ee7e5387d61424e00954ab15196084af36783bc44a7cef4c19f5"
+  "procedural/flora/cactus.glb": {
+   "bytes": 736284,
+   "sha256": "d7ae8e69117340d32826f69c22884979c8bfb305a990246ff1356a40ea9107db"
   },
   "procedural/carretaAntigua.glb": {
    "bytes": 38320,
@@ -172,25 +172,25 @@
    "bytes": 7920,
    "sha256": "11a4cb6dafd4d84fec9fe38ae6b69ddb54c63a7ef38d253b71ff76422eadea9b"
   },
-  "procedural/dolar.glb": {
-   "bytes": 2871420,
-   "sha256": "b3451782fe08c12dff7090a23d48853599771a177399b6011f236925e4140f99"
+  "procedural/flora/dolar.glb": {
+   "bytes": 2291332,
+   "sha256": "351132ab95fdbe0f28f941ef777e300c744a10de0755fb385ebbb1ed6b7ec5a6"
   },
   "procedural/estanque.glb": {
    "bytes": 78580,
    "sha256": "f998967e329a0252ef109473762cde3245fc477ebb650904bfbf476a3c08ded6"
   },
-  "procedural/eucalipto.glb": {
-   "bytes": 4003208,
-   "sha256": "9793c5e28b9772aceb40a654cb0474148dc15aeb06c78aee75c17c2f959c2181"
+  "procedural/flora/eucalipto.glb": {
+   "bytes": 2959456,
+   "sha256": "60d3ccb859d4721c4e2632799d0b15e831018cc92227ed60c88e49ae8f56e7bd"
   },
   "procedural/farol.glb": {
    "bytes": 3964,
    "sha256": "c5b342d231a074ce8a63f54058c5570aa4a608fe75919275fefdbdbfb00cb65f"
   },
-  "procedural/formio.glb": {
-   "bytes": 45068,
-   "sha256": "fba41d6341f60237bce2f9ec6c05b9096e0667c23d51bf56b81608120b307120"
+  "procedural/flora/formio.glb": {
+   "bytes": 429976,
+   "sha256": "80f352dbab419a5cbc323d6098d209210506f7acd60617aebb9caa17efa8800e"
   },
   "procedural/gallo.glb": {
    "bytes": 21120,
@@ -204,9 +204,9 @@
    "bytes": 21904,
    "sha256": "993e61ad6a5e2f16b45e501b94cbbac8af82876dfbad7c6d25099b5e97940ce7"
   },
-  "procedural/jacaranda.glb": {
-   "bytes": 4076840,
-   "sha256": "60d1bfe20171d1f7b45823af2204eace92e6c5ed715160b1b730493a9f58a008"
+  "procedural/flora/jacaranda.glb": {
+   "bytes": 2201548,
+   "sha256": "f607f896dc087a827312b6aa4252956f294de333bf3a6e5e20be3542046aefdc"
   },
   "procedural/jarraFlores.glb": {
    "bytes": 37500,
@@ -216,9 +216,9 @@
    "bytes": 14232,
    "sha256": "b4a8084270b7cb409594b72ed4f53c68150f8ad79441047b4bc7326711909944"
   },
-  "procedural/lavanda.glb": {
-   "bytes": 435504,
-   "sha256": "f158024d4e0567f7e8098b1ea2d5a4565bb3f0e2153fbbd4f970ce6d812a45ea"
+  "procedural/flora/lavanda.glb": {
+   "bytes": 917436,
+   "sha256": "6bef47793e788fdae77b95f09686f32f6f35f0512eff33acb186f4c59941fdc1"
   },
   "procedural/luzCalida.glb": {
    "bytes": 5552,
@@ -232,17 +232,17 @@
    "bytes": 4768,
    "sha256": "e3470634cbf6d29ccba668a922c054d08572857612ac05514e8ab1ac3b87b4cb"
   },
-  "procedural/maguey.glb": {
-   "bytes": 29160,
-   "sha256": "a99e676f7f4fc0f5bbb7f5592b6880a2a5e10d975029b635fa04f834855e19b1"
+  "procedural/flora/maguey.glb": {
+   "bytes": 1010296,
+   "sha256": "57d0d31f6eb591e4237a2426e26ab0f3dc61ca6da9d1799f168a4f3984c307df"
   },
-  "procedural/majagua.glb": {
-   "bytes": 3130052,
-   "sha256": "7c1683a5ddb91193d66c85217865d4cda5014352ef710a7d30a4fc96997f7ca3"
+  "procedural/flora/majagua.glb": {
+   "bytes": 1751156,
+   "sha256": "d3840c6ad2c2a7a29e0ac253939738f31220bf60f063287eb962f5f65d842c6b"
   },
-  "procedural/nopal.glb": {
-   "bytes": 10912,
-   "sha256": "048975f77c96919e4c985dc43a6119f82762edfcb18ad2a1bc7c2d7dc1b37b5f"
+  "procedural/flora/nopal.glb": {
+   "bytes": 1257232,
+   "sha256": "c577e3e0e21875e8f8224fd0f7d03a13d1a526802a07646fd9bf7a25c4d20bec"
   },
   "procedural/numeroEdificio.glb": {
    "bytes": 2044,
@@ -316,9 +316,9 @@
    "bytes": 925980,
    "sha256": "ee855005aa34aae66d2c8c3f4b521430c5f8a700d15b2ba627066281996600fd"
   },
-  "procedural/washingtonia.glb": {
-   "bytes": 99152,
-   "sha256": "3895b902cf383f62b8b0531d22b868adb8bc1adf22001ddafdb9e4eae85067d0"
+  "procedural/flora/washingtonia.glb": {
+   "bytes": 1829240,
+   "sha256": "7f8960b895329ef20e5ca59d853f151d810c4e8667ba49a588c38410f00259f6"
   },
   "procedural/yegua.glb": {
    "bytes": 59196,

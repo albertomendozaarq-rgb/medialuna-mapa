@@ -181,15 +181,15 @@
       "name": "Encino joven",
       "category": "vegetation",
       "folder": "Flora de rancho",
-      "file": "procedural/rancho/encino-joven.glb",
+      "file": "procedural/flora/encino-joven.glb",
       "heightM": 3.3091,
       "variants": [
         {
           "node": "variant-0"
         }
       ],
-      "bytes": 358596,
-      "sha256": "1ac680e07ac112b2c98a34f7fe0fe136d089327bd1074a7baa43f59bd23d1143",
+      "bytes": 1242596,
+      "sha256": "362c2226e79ff38818d24710dc208494fe8247abbd96d940ed7934ae105e1d1c",
       "layer": "vegetacion"
     },
     "gallina-de-guinea": {
@@ -323,7 +323,7 @@
       "name": "Jacaranda joven",
       "category": "vegetation",
       "folder": "Flora de rancho",
-      "file": "procedural/rancho/jacarandaJoven.glb",
+      "file": "procedural/flora/jacarandaJoven.glb",
       "heightM": 3.674,
       "variants": [
         {
@@ -337,23 +337,23 @@
         }
       ],
       "wind": true,
-      "bytes": 153528,
-      "sha256": "7411fe1274ff9e368183365bc213aca8bafc6c536033858881136dcc752e1179",
+      "bytes": 1434960,
+      "sha256": "84fe0fc566cab3177730ac83e0e2a9d3bf024159afde691b4ca267006f116504",
       "layer": "vegetacion"
     },
     "maguey-azul": {
       "name": "Maguey azul",
       "category": "vegetation",
       "folder": "Agaves y nopales",
-      "file": "procedural/rancho/maguey-azul.glb",
+      "file": "procedural/flora/maguey-azul.glb",
       "heightM": 1.0455,
       "variants": [
         {
           "node": "variant-0"
         }
       ],
-      "bytes": 181120,
-      "sha256": "5668ca0e2f284595da2720a572f9229ecf8ae42b12ce92dececd4a55ba9b6e2a",
+      "bytes": 1225664,
+      "sha256": "8074c4e998f7474af2b107ad8cb379e8f4c8f23ad7e7423930b0b0f78be0bbc5",
       "layer": "vegetacion",
       "note": "Hojas curvas, nervaduras y bordes serrados · flexión con el viento"
     },
@@ -390,9 +390,9 @@
           "seed": 26404
         }
       ],
-      "file": "procedural/rancho/maguey.glb",
-      "bytes": 1085116,
-      "sha256": "0f6a6325ece13451f644a8c63c12a4a626a6ac85ad668d9309aa0a4f07de754e",
+      "file": "procedural/flora/maguey.glb",
+      "bytes": 1010296,
+      "sha256": "57d0d31f6eb591e4237a2426e26ab0f3dc61ca6da9d1799f168a4f3984c307df",
       "triangles": 9000,
       "meshes": 24,
       "animated": false,
@@ -425,15 +425,15 @@
       "name": "Matorral gris",
       "category": "vegetation",
       "folder": "Flora de rancho",
-      "file": "procedural/rancho/matorral-gris.glb",
+      "file": "procedural/flora/matorral-gris.glb",
       "heightM": 1.2441,
       "variants": [
         {
           "node": "variant-0"
         }
       ],
-      "bytes": 407776,
-      "sha256": "d197bd69672980b9d2bd78c0fbcb1e37acafbd3abe90604b0a529aaa4d0343be",
+      "bytes": 1061492,
+      "sha256": "16d6a7be0a806c4dbe7a78bec5f7d3ea94c455fc041ce285098c02fe9297791f",
       "layer": "vegetacion"
     },
     "murete-mixto-piedra-tabique": {
@@ -515,45 +515,45 @@
       "name": "Nopal con tunas",
       "category": "vegetation",
       "folder": "Agaves y nopales",
-      "file": "procedural/rancho/nopal-con-tunas.glb",
+      "file": "procedural/flora/nopal-con-tunas.glb",
       "heightM": 1.2814,
       "variants": [
         {
           "node": "variant-0"
         }
       ],
-      "bytes": 109424,
-      "sha256": "b74e288590719299b47f82e11d66aa8fd2ecfcc1b27b40e67806ba8d9eecf34f",
+      "bytes": 1060884,
+      "sha256": "06cc21e99f27a140c2ec82550af36f03b9798c398374019fa2808c5888073dca",
       "layer": "vegetacion"
     },
     "nopal-cultivo-adulto": {
       "name": "Nopal cultivo adulto",
       "category": "vegetation",
       "folder": "Agaves y nopales",
-      "file": "procedural/rancho/nopal-cultivo-adulto.glb",
+      "file": "procedural/flora/nopal-cultivo-adulto.glb",
       "heightM": 1.2307,
       "variants": [
         {
           "node": "variant-0"
         }
       ],
-      "bytes": 114728,
-      "sha256": "2ab04109a841001575f54f006f61d48d353aa4ef58bf5c18b8cdab8a36bcda6a",
+      "bytes": 522420,
+      "sha256": "dc1bf0b9ac23040be6203b3e0c32633a1c21ca06d6d06e2bad4d7c36e3f937da",
       "layer": "vegetacion"
     },
     "nopal-cultivo-joven": {
       "name": "Nopal cultivo joven",
       "category": "vegetation",
       "folder": "Agaves y nopales",
-      "file": "procedural/rancho/nopal-cultivo-joven.glb",
+      "file": "procedural/flora/nopal-cultivo-joven.glb",
       "heightM": 0.8404,
       "variants": [
         {
           "node": "variant-0"
         }
       ],
-      "bytes": 37236,
-      "sha256": "980da20b2b387920d80b3b87bb27e171a66f974fe1cf7e6693ae9d5170d0ed07",
+      "bytes": 141756,
+      "sha256": "1733256f5ea2f05ae40525fdc56a18106fce5a6c25400cd25872fd2df22583af",
       "layer": "vegetacion"
     },
     "nopal": {
@@ -577,9 +577,9 @@
           "seed": 98628
         }
       ],
-      "file": "procedural/rancho/nopal-individual.glb",
-      "bytes": 60860,
-      "sha256": "ac8b82bb9668e2460730b67d9015b1e5bc1666b220f07c6a4ccc2d5afffbca56",
+      "file": "procedural/flora/nopal.glb",
+      "bytes": 1257232,
+      "sha256": "c577e3e0e21875e8f8224fd0f7d03a13d1a526802a07646fd9bf7a25c4d20bec",
       "triangles": 2880,
       "meshes": 3,
       "animated": false,
@@ -1195,30 +1195,30 @@
       "name": "Yuca de rancho",
       "category": "vegetation",
       "folder": "Flora de rancho",
-      "file": "procedural/rancho/yuca-de-rancho.glb",
+      "file": "procedural/flora/yuca-de-rancho.glb",
       "heightM": 1.5795,
       "variants": [
         {
           "node": "variant-0"
         }
       ],
-      "bytes": 25280,
-      "sha256": "bd06c610171f0228d2597aeac9b840b164641b8bf76ae45d84bfd1041f5cbf7f",
+      "bytes": 560868,
+      "sha256": "d1f3af0b74288fcb9fd4a44dc6a549bd80dcf11a66523899c6cb39b8c86878ce",
       "layer": "vegetacion"
     },
     "zacate-seco": {
       "name": "Zacate seco",
       "category": "vegetation",
       "folder": "Flora de rancho",
-      "file": "procedural/rancho/zacate-seco.glb",
+      "file": "procedural/flora/zacate-seco.glb",
       "heightM": 0.9858,
       "variants": [
         {
           "node": "variant-0"
         }
       ],
-      "bytes": 53144,
-      "sha256": "281dcff05d2110b3352ff717d7158906fceed1248bb0847e3d32e9a0455196dd",
+      "bytes": 348820,
+      "sha256": "a07ff7cacf0cab5ace2ae3535285ffe192f18ce7b62c987af92e57cfd360a5d7",
       "layer": "vegetacion"
     }
   },

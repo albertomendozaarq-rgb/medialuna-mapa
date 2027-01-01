@@ -33,9 +33,9 @@
      "seed": 18699
     }
    ],
-   "file": "procedural/eucalipto.glb",
-   "bytes": 3975788,
-   "sha256": "c6dafd6a73bb010b76ddc894600f0ecaa23da8ccdceee09167da8eb0620f6d5b",
+   "file": "procedural/flora/eucalipto.glb",
+   "bytes": 2959456,
+   "sha256": "60d3ccb859d4721c4e2632799d0b15e831018cc92227ed60c88e49ae8f56e7bd",
    "triangles": 284016,
    "meshes": 12,
    "animated": false
@@ -113,9 +113,9 @@
      "seed": 26404
     }
    ],
-   "file": "procedural/maguey.glb",
-   "bytes": 29160,
-   "sha256": "a99e676f7f4fc0f5bbb7f5592b6880a2a5e10d975029b635fa04f834855e19b1",
+   "file": "procedural/flora/maguey.glb",
+   "bytes": 1010296,
+   "sha256": "57d0d31f6eb591e4237a2426e26ab0f3dc61ca6da9d1799f168a4f3984c307df",
    "triangles": 9000,
    "meshes": 24,
    "animated": false
@@ -153,9 +153,9 @@
      "seed": 30110
     }
    ],
-   "file": "procedural/majagua.glb",
-   "bytes": 3120924,
-   "sha256": "f5a73db13d0f858a1bfd0d783bb9d0a244c5a2b403e401d18a15f2e6e019e0d3",
+   "file": "procedural/flora/majagua.glb",
+   "bytes": 1751156,
+   "sha256": "d3840c6ad2c2a7a29e0ac253939738f31220bf60f063287eb962f5f65d842c6b",
    "triangles": 217416,
    "meshes": 12,
    "animated": false
@@ -513,9 +513,9 @@
      "seed": 33946
     }
    ],
-   "file": "procedural/washingtonia.glb",
-   "bytes": 99152,
-   "sha256": "3895b902cf383f62b8b0531d22b868adb8bc1adf22001ddafdb9e4eae85067d0",
+   "file": "procedural/flora/washingtonia.glb",
+   "bytes": 1829240,
+   "sha256": "7f8960b895329ef20e5ca59d853f151d810c4e8667ba49a588c38410f00259f6",
    "triangles": 2760,
    "meshes": 36,
    "animated": false
@@ -553,9 +553,9 @@
      "seed": 72548
     }
    ],
-   "file": "procedural/jacaranda.glb",
-   "bytes": 4034252,
-   "sha256": "b7d40f54325ee7ee0e2dfbe8b099a4de6c621ea7acb9ec7e81c1b0d3398ca633",
+   "file": "procedural/flora/jacaranda.glb",
+   "bytes": 2201548,
+   "sha256": "f607f896dc087a827312b6aa4252956f294de333bf3a6e5e20be3542046aefdc",
    "triangles": 289416,
    "meshes": 12,
    "animated": false
@@ -593,9 +593,9 @@
      "seed": 92470
     }
    ],
-   "file": "procedural/cactus.glb",
-   "bytes": 16292,
-   "sha256": "91693dfd1e27ee7e5387d61424e00954ab15196084af36783bc44a7cef4c19f5",
+   "file": "procedural/flora/cactus.glb",
+   "bytes": 736284,
+   "sha256": "d7ae8e69117340d32826f69c22884979c8bfb305a990246ff1356a40ea9107db",
    "triangles": 11880,
    "meshes": 6,
    "animated": false
@@ -633,9 +633,9 @@
      "seed": 10243
     }
    ],
-   "file": "procedural/formio.glb",
-   "bytes": 45068,
-   "sha256": "fba41d6341f60237bce2f9ec6c05b9096e0667c23d51bf56b81608120b307120",
+   "file": "procedural/flora/formio.glb",
+   "bytes": 429976,
+   "sha256": "80f352dbab419a5cbc323d6098d209210506f7acd60617aebb9caa17efa8800e",
    "triangles": 2688,
    "meshes": 12,
    "animated": false
@@ -901,9 +901,9 @@
      "seed": 98628
     }
    ],
-   "file": "procedural/nopal.glb",
-   "bytes": 10912,
-   "sha256": "048975f77c96919e4c985dc43a6119f82762edfcb18ad2a1bc7c2d7dc1b37b5f",
+   "file": "procedural/flora/nopal.glb",
+   "bytes": 1257232,
+   "sha256": "c577e3e0e21875e8f8224fd0f7d03a13d1a526802a07646fd9bf7a25c4d20bec",
    "triangles": 2880,
    "meshes": 3,
    "animated": false
@@ -981,9 +981,9 @@
      "seed": 68526
     }
    ],
-   "file": "procedural/lavanda.glb",
-   "bytes": 435504,
-   "sha256": "f158024d4e0567f7e8098b1ea2d5a4565bb3f0e2153fbbd4f970ce6d812a45ea",
+   "file": "procedural/flora/lavanda.glb",
+   "bytes": 917436,
+   "sha256": "6bef47793e788fdae77b95f09686f32f6f35f0512eff33acb186f4c59941fdc1",
    "triangles": 25200,
    "meshes": 24,
    "animated": false
@@ -1041,9 +1041,9 @@
      "seed": 80411
     }
    ],
-   "file": "procedural/arbusto.glb",
-   "bytes": 274396,
-   "sha256": "071610f8afc6df95909918049c00953d293feb5ddc549343fd6c8407be498f70",
+   "file": "procedural/flora/arbusto.glb",
+   "bytes": 957292,
+   "sha256": "17b6515e60e1256517dea1dcea8ae1df0d4821b03597eb7b5d58fffd343b666b",
    "triangles": 14400,
    "meshes": 24,
    "animated": false
@@ -1181,9 +1181,9 @@
      "seed": 37287
     }
    ],
-   "file": "procedural/dolar.glb",
-   "bytes": 2848292,
-   "sha256": "f9d11ff7566d319558b667ffeba816a269ae0d8d5c776dce2a4985d53d774952",
+   "file": "procedural/flora/dolar.glb",
+   "bytes": 2291332,
+   "sha256": "351132ab95fdbe0f28f941ef777e300c744a10de0755fb385ebbb1ed6b7ec5a6",
    "triangles": 204096,
    "meshes": 12,
    "animated": false

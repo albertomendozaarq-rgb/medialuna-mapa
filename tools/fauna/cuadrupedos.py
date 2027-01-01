@@ -5,7 +5,7 @@ class Cuadrupedo(Animal):
     bounds = ((0, -.02, -.66), (.36, 1.32, 1.02)); voxel = .0042; faces = 7400; card_material = 'pelaje-largo'
     moving = ('Hips',); walk_speed = .95; cycle = .84; duty = .63
     D = dict(hip=(0, .60, -.27), spine=(0, .60, -.05), chest=(0, .59, .17), neck=(0, .66, .31), neck2=(0, .78, .41), head=(0, .90, .50), pitch=34, legx=.095, tail=(0, .66, -.42))
-    iris = '#b98a3a'
+    iris = '#b98a3a'; mv = 1.; swish = (.05, 50, 26); tail_axis = 1       # balanceo del cuerpo; coleo: duración, ritmo, grados, eje
     def hl(self, x, a, u):
         """punto en coordenadas de la cabeza: a=hacia la nariz, u=arriba"""
         t = np.radians(self.D['pitch']); h = self.D['head']; return (x, h[1] - a * np.sin(t) + u * np.cos(t), h[2] + a * np.cos(t) + u * np.sin(t))
@@ -65,8 +65,8 @@ class Cuadrupedo(Animal):
                 u = (f + p) % 1
                 if u < du: off[k] = (S * (.5 - u / du), 0, 0)
                 else: w = (u - du) / (1 - du); e = w * w * (3 - 2 * w); off[k] = (S * (-.5 + e), self.lift * np.sin(np.pi * w) ** 1.2, np.sin(np.pi * min(w * 1.15, 1)) ** 1.1)
-            pose = {'Hips': ((1.2 * sn(2 * f), 2.6 * sn(f, .1), 1.8 * sn(f)), (.006 * sn(f, .2), -.012 + .007 * sn(2 * f, .1), 0)), 'Spine': ((-.8 * sn(2 * f), -2.4 * sn(f, .1), -1.4 * sn(f)), (0, 0, 0)), 'Chest': ((1.0 * sn(2 * f, .3), -2.0 * sn(f, .1), -1.6 * sn(f, .2)), (0, 0, 0)),
-                    'Neck1': ((4 + 3.2 * sn(2 * f, .15), 1.2 * sn(f, .1), 0), (0, 0, 0)), 'Neck2': ((2 + 2.4 * sn(2 * f, .05), .8 * sn(f, .1), 0), (0, 0, 0)), 'Head': ((-4 - 4.0 * sn(2 * f, .1), 0, 1.2 * sn(f)), (0, 0, 0)), 'Tail1': ((4 * sn(2 * f), 12 * sn(f), 0), (0, 0, 0)), 'Tail2': ((4 * sn(2 * f, -.1), 16 * sn(f, -.12), 0), (0, 0, 0))}
+            pose = {'Hips': ((1.2 * sn(2 * f), 2.6 * sn(f, .1), 1.8 * sn(f)), (.006 * self.mv * sn(f, .2), (-.012 + .007 * sn(2 * f, .1)) * self.mv, 0)), 'Spine': ((-.8 * sn(2 * f), -2.4 * sn(f, .1), -1.4 * sn(f)), (0, 0, 0)), 'Chest': ((1.0 * sn(2 * f, .3), -2.0 * sn(f, .1), -1.6 * sn(f, .2)), (0, 0, 0)),
+                    'Neck1': ((4 + 3.2 * sn(2 * f, .15), 1.2 * sn(f, .1), 0), (0, 0, 0)), 'Neck2': ((2 + 2.4 * sn(2 * f, .05), .8 * sn(f, .1), 0), (0, 0, 0)), 'Head': ((-4 - 4.0 * sn(2 * f, .1), 0, 1.2 * sn(f)), (0, 0, 0)), 'Tail1': ((4 * sn(2 * f), 12 * sn(f), 0) if self.tail_axis == 1 else (2 * sn(2 * f) - 3, 0, 5 * sn(f)), (0, 0, 0)), 'Tail2': ((4 * sn(2 * f, -.1), 16 * sn(f, -.12), 0) if self.tail_axis == 1 else (3 * sn(2 * f, -.15), 0, 7 * sn(f, -.15)), (0, 0, 0))}
             for s, m in (('.L', 1), ('.R', -1)): pose['Ear' + s] = ((3 * sn(2 * f, -.1), m * 4 * sn(2 * f, .2), m * (-3 + 6 * sn(2 * f, -.18))), (0, 0, 0)); pose['EarTip' + s] = ((0, 0, m * 8 * sn(2 * f, -.3)), (0, 0, 0))
             return self.feet(pose, off, W1)
         def bump(f, a, b, e=.03): return float(smooth(a - e, a + e, np.array(f)) * (1 - smooth(b - e, b + e, np.array(f))))
@@ -74,7 +74,8 @@ class Cuadrupedo(Animal):
         def idle(f):
             g = bump(f, .52, .90, .055); look = bump(f, .08, .24, .03) - .8 * bump(f, .30, .43, .03); chew = sn(f * 14) * bump(f, .56, .86, .02) + .6 * sn(f * 9) * bump(f, .05, .45, .03); br = sn(f * 4)
             pose = {'Hips': ((0, 0, .8 * sn(f)), (.004 * sn(f), -.006 - .010 * g, 0)), 'Spine': ((.35 * br + 3.0 * g, 0, 0), (0, 0, 0)), 'Chest': ((-.35 * br + gz[0] * g, 2 * look, 0), (0, 0, 0)), 'Neck1': ((gz[1] * g - 1 * br * .4, 9 * look, 0), (0, 0, 0)), 'Neck2': ((gz[2] * g, 11 * look, 0), (0, 0, 0)), 'Head': ((gz[3] * g + 2.5 * sn(f * 9) * g + 1.2 * br, 12 * look + 5 * sn(f * 5) * g, 4 * look), (0, 0, 0)), 'Jaw': ((3.2 + 3.2 * chew if abs(chew) > .01 else 0, 2.2 * sn(f * 14, .25) * g, 0), (0, 0, 0))}
-            tw = sum(bump(f, c, c + .05, .008) * np.sin((f - c) * 2 * np.pi * 50) for c in (.15, .47, .75)); pose['Tail1'] = ((0, 26 * tw, 0), (0, 0, 0)); pose['Tail2'] = ((0, 30 * tw, 0), (0, 0, 0))
+            dt, hz, am = self.swish; tw, t2 = (sum(bump(f, c, c + dt, dt * .16) * np.sin((f - c) * 2 * np.pi * hz - lag) for c in (.15, .47, .75)) for lag in (0, .9 * (self.tail_axis == 2)))
+            for b, v in (('Tail1', am * tw), ('Tail2', am * 1.15 * t2)): e = [0, 0, 0]; e[self.tail_axis] = v; pose[b] = (tuple(e), (0, 0, 0))
             for s, m, c in (('.L', 1, (.10, .40, .70)), ('.R', -1, (.13, .55, .82))):
                 fl = sum(bump(f, q, q + .022, .008) * np.sin((f - q) * 2 * np.pi * 42) for q in c); pose['Ear' + s] = ((8 * look, m * (14 * look * m + 22 * fl), m * 12 * fl), (0, 0, 0)); pose['EarTip' + s] = ((0, m * 10 * fl, m * 16 * fl), (0, 0, 0))
             return self.feet(pose, {}, W2)

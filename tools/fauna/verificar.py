@@ -9,7 +9,7 @@ for f in sys.argv[1:]:
     N = g['nodes']; par = {c: i for i, x in enumerate(N) for c in x.get('children', [])}; J = g['skins'][0]['joints']; an = {a['name']: a for a in g['animations']}
     if set(an) != {'Idle', 'Walk'}: err.append('clips')
     prims = g['meshes'][0]['primitives']; P = [A(p['attributes']['POSITION']) for p in prims]; y = np.vstack(P)[:, 1]
-    if abs(y.max() - 1) > .01 or abs(y.min()) > .02: err.append(f'alto {y.min():.3f}..{y.max():.3f}')
+    if abs(y.max() - 1) > .01 or abs(y.min()) > (.05 if any(x.get('name') == 'WingMid.L' for x in N) else .02): err.append(f'alto {y.min():.3f}..{y.max():.3f}')
     for p in prims:
         if not (A(p['attributes']['WEIGHTS_0']).astype(int).sum(1) == 255).all(): err.append('pesos')
         if not all(np.isfinite(A(i)).all() for i in p['attributes'].values()): err.append('NaN')
@@ -22,6 +22,10 @@ for f in sys.argv[1:]:
             if i in M: return M[i]
             m = np.eye(4); l = L.get(i, {}); m[:3, :3] = R.from_quat(l.get('rotation', N[i].get('rotation', [0, 0, 0, 1]))).as_matrix(); m[:3, 3] = l.get('translation', N[i].get('translation', [0, 0, 0])); M[i] = (w(par[i]) if i in par else np.eye(4)) @ m; return M[i]
         ib = A(g['skins'][0]['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1); return np.stack([w(j) @ ib[k] for k, j in enumerate(J)])
+    if 'WingMid.L' in [N[j]['name'] for j in J]:                                         # ave en vuelo: mide el aleteo, no las patas
+        k = [N[j]['name'] for j in J].index('WingTip.L'); z = [sample(an['Walk'], t)[k] @ np.array([*-A(g['skins'][0]['inverseBindMatrices'])[k][12:15], 1]) for t in np.linspace(0, 1.5, 60)]; z = np.array(z)[:, 1]; w = np.vstack(P)[:, 0].max() * 2; r = np.ptp(z) / w
+        if r < .15: err.append('no aletea')
+        print(('OK   ' if not err else 'FALLA'), f.split('/')[-1], f'{len(b) / 1e6:.2f} MB', f'{len(J)} huesos', f'recorrido de la muñeca {r:.0%} de la envergadura', *err); bad += bool(err); continue
     p = prims[0]; pos = P[0]; jj = A(p['attributes']['JOINTS_0']).astype(int); ww = A(p['attributes']['WEIGHTS_0']) / 255; names = [N[j]['name'] for j in J]; a = an['Walk']; T = A(a['samplers'][0]['input'])[-1, 0]
     soles = [np.nonzero((pos[:, 1] < .035) & (jj[:, 0] == k))[0] for k, nm in enumerate(names) if nm.startswith(('FrontFoot', 'BackFoot', 'Toes'))]; ts = np.linspace(0, T, 41); tr = []; low = []
     for t in ts:

@@ -6,7 +6,6 @@ const groups = {
   woman: ['persona-madre','persona-abuela','persona-agricultora','persona-cocinera','mujer','mujerSombrero','hostes','nina','persona-nina'],
   woman2: ['persona-adolescente-chica','persona-veterinaria'],
   pickup: ['pickup'], suv: ['suv'], sedan: ['sedan'],
-  horse: ['caballo'], mare: ['yegua'], donkey: ['burrita','burrito'], cow: ['vaca'],
 };
 // Animales de granja generados con tools/fauna. El id es también el nombre del GLB.
 // paso: m/s que avanza el clip Walk con 1 m de alto, para que las patas no patinen.
@@ -24,7 +23,28 @@ const farm = {
   'pato': ['Pato', 'Aves de corral', 0.504, 1.168, 'Pato de collar · camina y come'],
   'pata': ['Pata', 'Aves de corral', 0.504, 1.168, 'Parda moteada · camina y come'],
   'patito': ['Patito', 'Aves de corral', 0.257, 2.236, 'Plumón con antifaz · camina y come'],
+  'caballo': ['Caballo', 'Fauna de rancho', 2.2116, 0.665, 'Alazán, crin oscura · camina y come'],
+  'yegua': ['Yegua', 'Fauna de rancho', 2.2116, 0.665, 'Palomina, crin arena · camina y come'],
+  'burrita': ['Burrita mamá', 'Fauna de rancho', 2.1266, 0.569, 'Gris con cruz en el lomo · camina y come'],
+  'burrito': ['Burrito hijo', 'Fauna de rancho', 1.5826, 0.496, 'Cría de patas largas · camina y come'],
+  'vaca': ['Vaca', 'Fauna de rancho', 1.75, 0.786, 'Roja de cara blanca · camina y come'],
+  'perro-ranchero': ['Perro ranchero', 'Fauna de rancho', 0.834, 1.168, 'Café, pecho crema · camina y come'],
+  'gavilan': ['Gavilán', 'Aves en vuelo', 0.2249, 18.181, 'Cola rojiza · vuela a 20 m'],
+  'gavilan-vuelo': ['Gavilán en vuelo', 'Aves en vuelo', 0.2249, 18.181, 'Cola rojiza · vuela a 20 m'],
+  'gorrion-vuelo': ['Gorrión en vuelo', 'Aves en vuelo', 0.1472, 14.589, 'Aleteo rápido · vuela a 20 m'],
+  'golondrina-vuelo': ['Golondrina en vuelo', 'Aves en vuelo', 0.1169, 20.975, 'Cola ahorquillada · vuela a 20 m'],
 };
+// Aves que vuelan: metros sobre el terreno al colocarlas. Su ruta se traza en el
+// suelo, pero ellas la recorren a esta altura (o a la que tengan en el mapa).
+const flight = { 'gavilan': 20, 'gavilan-vuelo': 20, 'gorrion-vuelo': 20, 'golondrina-vuelo': 20 };
+const sharedModel = { 'gavilan-vuelo': 'gavilan' };
+// Por debajo de esto un ave en vuelo se considera mal puesta en el suelo.
+const LOW_FLIGHT = 3;
+export const isFlying = type => type in flight;
+export function flightAltitude(record, ground) {
+  const height = record.position[1] - ground;
+  return height >= LOW_FLIGHT ? height : flight[record.type];
+}
 export function upgradeCharacterCatalog(catalog) {
   catalog.procedural.pickup ??= {name:'Pickup de rancho',category:'vehicles',layer:'vehiculos',folder:'Vehículos',heightM:1.85};
   catalog.procedural.sedan ??= {name:'Sedán',category:'vehicles',layer:'vehiculos',folder:'Vehículos',heightM:1.55};
@@ -36,8 +56,10 @@ export function upgradeCharacterCatalog(catalog) {
   }
   for (const [type, [name, folder, heightM, paso, note]] of Object.entries(farm)) {
     const entry = catalog.procedural[type] ??= { name, category: 'animals', layer: 'fauna', folder, heightM };
-    Object.assign(entry, { animated: true, characterAsset: type, paso, file: `procedural/animated/${type}.glb`,
-      thumbnail: `../world/medialuna/procedural/animated/${type}.webp`, variants: [{node:'variant-0'}], note });
+    const asset = sharedModel[type] || type;
+    Object.assign(entry, { animated: true, characterAsset: asset, paso, heightM, folder, file: `procedural/animated/${asset}.glb`,
+      thumbnail: `../world/medialuna/procedural/animated/${asset}.webp`, variants: [{node:'variant-0'}], note,
+      ...(isFlying(type) && { flying: true, altitude: flight[type] }) });
   }
 }
 const animations = new WeakMap();
@@ -82,14 +104,14 @@ export function mountCharacter(pivot, model, container, record, enabled) {
   let seed = 0; for (const letter of String(record.id || '')) seed = (seed * 31 + letter.charCodeAt(0)) >>> 0;
   if (paso && record.id && enabled) model.anim.baseLayer.activeStateCurrentTime = seed % 1000 / 1000 * idle.duration;
   if(!enabled){ model.anim.update(.08); model.anim.playing=false; }
-  animations.set(pivot, { choose, child, states, model, restPosition, paso, get state() { return state; } });
+  animations.set(pivot, { choose, child, states, model, restPosition, paso, flying: isFlying(record.type), get state() { return state; } });
 }
 export function characterMotion(entity, moving, speed = 1, elapsed = 0) {
   const anim = animations.get(entity);
   if (!anim) return false;
   const phase=elapsed%16;
   const jump = anim.child && elapsed > 6 && phase > 13 && phase < 14.3;
-  anim.choose(jump ? (anim.states.jump ? 'jump' : anim.states.wave ? 'wave' : 'idle') : moving ? 'walk' : 'idle', !moving ? 1 : anim.paso ? Math.max(.4, Math.min(2.4, speed / anim.paso)) : Math.max(.55, Math.min(1.8, speed / 1.25)));
+  anim.choose(jump ? (anim.states.jump ? 'jump' : anim.states.wave ? 'wave' : 'idle') : moving ? 'walk' : 'idle', !moving ? 1 : anim.flying ? Math.max(.8, Math.min(1.35, Math.sqrt(speed / 8))) : anim.paso ? Math.max(.4, Math.min(2.4, speed / anim.paso)) : Math.max(.55, Math.min(1.8, speed / 1.25)));
   if(jump&&!anim.states.jump){const p=anim.restPosition.clone();p.y+=Math.sin((phase-13)/1.3*Math.PI)*.18;anim.model.setLocalPosition(p);}else if(anim.child)anim.model.setLocalPosition(anim.restPosition);
   return true;
 }

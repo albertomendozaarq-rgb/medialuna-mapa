@@ -23,12 +23,15 @@ def feather(shape, seed, lace=0., barb=46, split=6, shaft=.5):
     if lace: L = L * (1 - lace * smooth(.66, .8, np.maximum(r, (t - .72) / .28 * 1.0)))
     L = L + .16 * shaft * np.exp(-(u / .035) ** 2) * (1 - t * .7); L -= .10 * shaft * np.exp(-((u - .07) / .04) ** 2)
     return L, np.clip(gaussian_filter(a, .6), 0, 1)
+def barred():
+    L, A = feather('vuelo', 7, barb=70, split=5, shaft=1); y = (np.arange(H) + .5) / H; x = np.abs((np.arange(W) + .5) / W - .5) * 2; s = y[:, None] - x[None] * .05
+    return L * (1 - .42 * smooth(.35, .75, np.sin(s * 44)) * smooth(.12, .25, y)[:, None] - .30 * smooth(.90, .95, y)[:, None]), A
 def smooth(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 MAKE = {
     'pelo': lambda: clump(1, 26, .02, .30), 'pelo2': lambda: clump(2, 20, .035, .34), 'largo': lambda: clump(3, 30, .05, .24, .5), 'rizo': lambda: clump(4, 17, .13, .26, .3, soft=1.5),
     'rizo2': lambda: clump(8, 15, .15, .30, .3, soft=1.6),
     'pelusa': lambda: clump(5, 34, .03, .40, .75, soft=.62), 'pelusa2': lambda: clump(6, 30, .045, .40, .75, soft=.62),
-    'contorno': lambda: feather('contorno', 1), 'contorno2': lambda: feather('contorno', 2, split=10), 'orlada': lambda: feather('contorno', 3, lace=.55), 'cuello': lambda: feather('cuello', 4, barb=34), 'vuelo': lambda: feather('vuelo', 5, barb=70, split=8, shaft=1), 'hoz': lambda: feather('hoz', 6, barb=80, split=9, shaft=.7)}
+    'contorno': lambda: feather('contorno', 1), 'contorno2': lambda: feather('contorno', 2, split=10), 'orlada': lambda: feather('contorno', 3, lace=.55), 'barrada': lambda: barred(), 'cuello': lambda: feather('cuello', 4, barb=34), 'vuelo': lambda: feather('vuelo', 5, barb=70, split=8, shaft=1), 'hoz': lambda: feather('hoz', 6, barb=80, split=9, shaft=.7)}
 _cache = {}
 def tile(n):
     if n not in _cache:

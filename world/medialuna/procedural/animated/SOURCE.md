@@ -17,3 +17,6 @@ Models by Quaternius, CC0 1.0, retrieved from Poly Pizza and normalized for Medi
 Animales de granja (oveja, oveja-cara-negra, cordero, chivoBarba, chiva, chivo-enano, gallina,
 gallina-ponedora, gallo, pollito, pato, pata, patito): obra propia de Media Luna, generados con
 `tools/fauna`. Sustituyen a sheep.glb y chicken.glb, que ya no se usan en el catálogo.
+
+También propios (`tools/fauna`): caballo, yegua, burrita, burrito, vaca, perro-ranchero, gavilan,
+gorrion-vuelo y golondrina-vuelo. Sustituyen a horse, mare, donkey y cow.glb, que ya no se usan en el catálogo.

@@ -1,4 +1,4 @@
-import { mountCharacter, characterMotion } from './animated-characters.js?v=20261231-5';
+import { mountCharacter, characterMotion, flightAltitude, isFlying } from './animated-characters.js?v=20270101-1';
 // Media Luna · escena PlayCanvas a partir de Media Luna World Data
 // ------------------------------------------------------------------------
 // Compartido por el visualizador (pc/index.html) y el editor (pc/editor.html).
@@ -9,14 +9,14 @@ import { mountCharacter, characterMotion } from './animated-characters.js?v=2026
 //  · Modelos GLB publicados: una entidad por ejemplar, en un lote estático.
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
-import { createRoutePlayer, motionKind } from './motion-route.js?v=20261231-5';
+import { createRoutePlayer, motionKind } from './motion-route.js?v=20270101-1';
 import { createTraffic } from './traffic.js?v=20261231-4';
 import { createWind, windPart } from './wind.js?v=20261231-1';
 import { applySurfaces } from './surfaces.js?v=20261231-2';
 import { createReliefLibrary } from './relief-textures.js?v=20261230-7';
 import { finishRanchModel, animateRanchWater } from './ranch-finish.js?v=20261231-1';
 import * as pc from 'playcanvas';
-import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261231-5';
+import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20270101-1';
 import { createTerrain } from './terrain-layer.js?v=20261231-1';
 
 export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';
@@ -442,6 +442,12 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     return { center: new pc.Vec3(o.position[0], o.position[1] + h * 0.45, o.position[2]), radius: Math.max(0.6, h * 0.55) };
   }
 
+  // Un ave en vuelo guardada a ras de suelo sube a su altura de vuelo.
+  for (const o of objects) if (isFlying(o.type)) {
+    const ground = heightAt(o.position[0], o.position[2]);
+    o.position[1] = +(ground + flightAltitude(o, ground)).toFixed(4);
+  }
+
   // Carga.
   const types = new Set(objects.map(o => o.type));
   const jobs = [...types].map(type => loadType(type).catch(err => console.error(type, err)));
@@ -488,7 +494,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     });
   }
   // Nadie choca: se siguen, ceden el paso y se apartan (traffic.js).
-  const traffic = createTraffic(routePlayers.map(player => player.agent));
+  const traffic = createTraffic(routePlayers.filter(player => !player.flying).map(player => player.agent));
   if (routePlayers.length) {
     for (const player of routePlayers) player.step(0);
     requestWindFrame?.();

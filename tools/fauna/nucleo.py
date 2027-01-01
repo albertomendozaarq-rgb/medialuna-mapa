@@ -65,6 +65,10 @@ class Ell(Prim):
     def d(self, p):
         q = (p - self.c) @ self.m; k0 = np.linalg.norm(q / self.r, axis=-1); k1 = np.linalg.norm(q / self.r ** 2, axis=-1)
         return k0 * (k0 - 1) / np.maximum(k1, 1e-6)
+class Suelo(Prim):
+    """corte plano: deja lisa la base de los cascos"""
+    def __init__(self, y=0.): super().__init__('', 'corte', .003, V(0, -1, 0), True); self.y = y
+    def d(self, p): return p[..., 1] - self.y
 def chain(points, radii, bones, tag='body', k=.02, **kw):
     """Tubo por varios puntos; bones puede ser uno o uno por tramo."""
     n = len(points) - 1; bones = [bones] * n if isinstance(bones, str) else bones
@@ -214,10 +218,10 @@ class Animal:
         col = np.broadcast_to(color, (n, 3)) if tip is None else np.stack([mix(np.asarray(color), np.asarray(tip), np.array(s ** 1.5)) for s in v])
         F = [];
         for i in range(n - 1): a = 2 * i; F += [[a, a + 1, a + 2], [a + 1, a + 3, a + 2]]
-        F = np.array(F); fn = np.cross(P[F[0, 1]] - P[F[0, 0]], P[F[0, 2]] - P[F[0, 0]])
-        if fn @ normal[0] < 0: F = F[:, ::-1]
+        F = np.array(F); fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
+        if (fn * N[F[:, 0]]).sum() < 0: F = F[:, ::-1]
         C = self.C; C['P'].append(P); C['N'].append(N); C['UV'].append(UV); C['COL'].append(np.repeat(lin(np.clip(col, 0, 1)), 2, 0)); C['F'].append(F + self.cn); self.cn += len(P)
-        C['J'].append(np.repeat(weights[0][None], len(P), 0)); C['WT'].append(np.repeat(weights[1][None], len(P), 0))
+        C['J'].append(np.repeat(weights[0] if weights[0].ndim == 2 else weights[0][None], 2 if weights[0].ndim == 2 else len(P), 0)); C['WT'].append(np.repeat(weights[1] if weights[1].ndim == 2 else weights[1][None], 2 if weights[1].ndim == 2 else len(P), 0))
     def hug(self, P, off):
         """pega puntos a la superficie visible, a la altura off"""
         s = P.shape; P = P.reshape(-1, 3).copy(); off = np.broadcast_to(off, s[:-1]).reshape(-1)

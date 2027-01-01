@@ -1,4 +1,4 @@
-import { characterMotion } from './animated-characters.js?v=20261231-5';
+import { characterMotion, flightAltitude, isFlying } from './animated-characters.js?v=20270101-1';
 import * as pc from 'playcanvas';
 import { createVehicleLights } from './vehicle-lights.js?v=20261230-7';
 
@@ -20,13 +20,14 @@ export function initialRoute(record, kind) {
   const forward = new pc.Quat(...rotation.quaternion).transformVector(
     new pc.Quat().setFromEulerAngles(0, -heading, 0).transformVector(new pc.Vec3(0, 0, 1)));
   const length = Math.hypot(forward.x, forward.z);
-  const distance = kind === 'vehicle' || kind === 'model' ? 6 : 3;
+  const flying = isFlying(type);
+  const distance = flying ? 15 : kind === 'vehicle' || kind === 'model' ? 6 : 3;
   const dx = length > .01 ? distance * forward.x / length : 0;
   const dz = length > .01 ? distance * forward.z / length : distance;
   return {
     points: [[x, z], [+(x + dx).toFixed(3), +(z + dz).toFixed(3)]],
-    speed: kind === 'vehicle' ? 12 : kind === 'person' ? 4 : bird ? 2 : 4,
-    smoothing: .7, mode: 'once', heading,
+    speed: flying ? (type.startsWith('gavilan') ? 28 : 22) : kind === 'vehicle' ? 12 : kind === 'person' ? 4 : bird ? 2 : 4,
+    smoothing: flying ? 1 : .7, mode: flying ? 'loop' : 'once', heading,
   };
 }
 
@@ -197,6 +198,10 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
     return Number.isFinite(bottom) ? entity.getPosition().y - bottom : 0;
   };
   const base = groundOffset();
+  // Las aves en vuelo conservan su altura sobre el terreno y se inclinan al girar.
+  const altitude = isFlying(record.type) ? flightAltitude(record, heightAt(record.position[0], record.position[2])) : 0;
+  const bank = new pc.Quat();
+  let airY, roll = 0;
   const initiallyEnabled = entity.enabled;
   const limbs = entity.find(node => /^gait-[xz]-(positive|negative)(?:-?\d+)?$/.test(node.name)).map(node => ({
     node, rest: node.getLocalRotation().clone(),
@@ -226,7 +231,7 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
     at: (ahead, out) => pathAhead(path, distance, ahead, out),
   };
   return {
-    agent, record,
+    agent, record, flying: altitude > 0,
     get finished() { return finished; },
     step(dt) {
       const previous = distance;
@@ -253,7 +258,9 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
       if (yaw === undefined || !dt) yaw = targetYaw;
       else if (!drive?.parked || distance !== previous) {
         const turn = ((targetYaw - yaw) % 360 + 540) % 360 - 180;
-        yaw += turn * Math.min(1, dt * 9);
+        const step = turn * Math.min(1, dt * (altitude ? 2.5 : 9));
+        yaw += step;
+        if (altitude) roll += (pc.math.clamp(-step / dt * .55, -38, 38) - roll) * Math.min(1, dt * 2.5);
       }
       rolling += (distance - previous) * gear * Math.max(0, Math.cos((targetYaw - yaw) * pc.math.DEG_TO_RAD));
       const visible = initiallyEnabled && isOnTerrain(pose.x, pose.z) && isLayerVisible(record.layer);
@@ -265,6 +272,13 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
         pose.z += Math.sin(facing) * agent.lateral;
       }
       const ground = heightAt(pose.x, pose.z);
+      if (altitude) {
+        // Suaviza lomas y barrancos: no copia cada desnivel del suelo.
+        airY = airY === undefined || !dt ? ground + altitude : Math.max(ground + 2, airY + (ground + altitude - airY) * Math.min(1, dt * .8));
+        entity.setLocalPosition(pose.x, airY, pose.z);
+        entity.setLocalRotation(joint.setFromEulerAngles(0, yaw, 0).mul(bank.setFromEulerAngles(0, 0, roll)));
+        return;
+      }
       entity.setLocalPosition(pose.x, ground + base, pose.z);
       entity.setLocalEulerAngles(0, yaw, 0);
       for (const limb of limbs) {

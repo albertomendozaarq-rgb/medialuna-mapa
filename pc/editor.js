@@ -15,8 +15,8 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20261231-5';
-import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20261231-5';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20270101-1';
+import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20270101-1';
 import { mountMarkers, storyData } from './story.js?v=20261208-1';
 import { MAX_WIND } from './wind.js';
 import { inspectGLB } from '../module-format.js';
@@ -410,8 +410,10 @@ function setField(mutator, name) {
   commit(name, before, snapshot(ids));
 }
 
+// Las aves en vuelo se colocan a su altura; lo demás, sobre el suelo.
+const restHeight = (type, x, z) => +(heightAt(x, z) + (catalog.procedural[type]?.altitude || 0)).toFixed(4);
 function snapToTerrain() {
-  setField(o => { o.position[1] = +heightAt(o.position[0], o.position[2]).toFixed(4); }, 'apoyar en terreno');
+  setField(o => { o.position[1] = restHeight(o.type, o.position[0], o.position[2]); }, 'apoyar en terreno');
 }
 function deleteSelected() {
   const ids = [...selection.keys()];
@@ -429,7 +431,7 @@ function duplicateSelected() {
   const copies = snapshot(ids).map(o => {
     const legacyId = nextLegacyId++;
     const c = { ...o, id: `obj-${String(legacyId).padStart(6, '0')}`, legacyId, position: [o.position[0] + 2, o.position[1], o.position[2] + 2] };
-    c.position[1] = +heightAt(c.position[0], c.position[2]).toFixed(4);
+    c.position[1] = catalog.procedural[c.type]?.flying ? o.position[1] : restHeight(c.type, c.position[0], c.position[2]);
     if (Array.isArray(c.motionRoute?.points)) {
       c.motionRoute = { ...c.motionRoute, points: c.motionRoute.points.map(([x,z]) => [x+2,z+2]) };
     }
@@ -492,7 +494,7 @@ async function placeAt(hit) {
     return {
       id: `obj-${String(legacyId).padStart(6, '0')}`, legacyId, type,
       layer, category: (entry || catalog.modules[type])?.category || 'otros',
-      position: [point.x, point.y, point.z].map(v => +v.toFixed(4)),
+      position: [point.x, point.y + (entry?.altitude || 0), point.z].map(v => +v.toFixed(4)),
       rotation: { euler: [0, +yaw.toFixed(4), 0], quaternion: eulerToQuat([0, yaw, 0]).map(v => +v.toFixed(7)) },
       scale: [1, 1, 1], title: '', label: '', annotation: null, light: null,
       ...(entry ? { procedural: { seed: Math.floor(Math.random() * 99999), variant: Math.floor(Math.random() * entry.variants.length) } } : {}),
@@ -507,6 +509,7 @@ async function placeAt(hit) {
   };
   doAdd();
   history.add({ name: placed.length === 1 ? 'Colocar objeto' : 'Colocar fila', undo: doRemove, redo: doAdd });
+  if (entry?.flying) flash(`${nameOf(type)} colocado a ${entry.altitude} m de altura. Su ruta se traza en el suelo y la recorre volando.`);
 }
 function layerOfType(type) {
   const preferred = (catalog.procedural[type] || catalog.modules[type])?.layer;
@@ -1138,7 +1141,7 @@ const ctx = {
 const toolIcons = { espacios: '≡', animacion: '▶', suelos: '◩', iluminacion: '☼', numerales: '№', storytelling: '★', materiales: '◈' };
 for (const file of TOOL_FILES) {
   try {
-    const def = (await import(`./tools/${file.replace('./', '')}?v=20261231-5`)).default;
+    const def = (await import(`./tools/${file.replace('./', '')}?v=20270101-1`)).default;
     const t = Object.assign(Object.create(def), def);
     t.box = new Panel({ headerText: def.name, collapsible: false });
     t.panel?.call(t, { ...ctx, panel: t.box });

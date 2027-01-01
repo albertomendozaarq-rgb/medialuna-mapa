@@ -10,8 +10,8 @@ import { mountCharacter, characterMotion, flightAltitude, isFlying } from './ani
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
 import { replaceOldPlants, swayMaterial } from './flora.js?v=20270101-2';
-import { createRoutePlayer, motionKind } from './motion-route.js?v=20270101-3';
-import { createTraffic } from './traffic.js?v=20261231-4';
+import { createRoutePlayer, defaultHeading, footprint, motionKind, trafficKind } from './motion-route.js?v=20270101-5';
+import { createTraffic } from './traffic.js?v=20270101-5';
 import { createWind, windPart } from './wind.js?v=20270101-2';
 import { applySurfaces } from './surfaces.js?v=20270101-4';
 import { createReliefLibrary } from './relief-textures.js?v=20261230-7';
@@ -317,7 +317,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   async function prepareMotion(type) {
     if (characters.has(type) || !articulatedTypes.has(type)) return null;
     if (!articulatedModels.has(type)) {
-      const loading = load(`./motion-models/${type}.glb?v=20270101-4`, 'container').then(async container => {
+      const loading = load(`./motion-models/${type}.glb?v=20270101-5`, 'container').then(async container => {
         const model=container.instantiateRenderEntity(); await finishRanchModel(model,type,device,textureFor,catalog.procedural[type]?.category); model.destroy(); return container;
       }).catch(error => {
         articulatedModels.delete(type);
@@ -539,8 +539,33 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       if(animated) requestWindFrame?.();
     });
   }
-  // Nadie choca: se siguen, ceden el paso y se apartan (traffic.js).
-  const traffic = createTraffic(routePlayers.filter(player => !player.flying).map(player => player.agent));
+  function trafficFor(players) {
+    const agents = players.filter(player => !player.flying).map(player => player.agent);
+    const moving = new Set(players.map(player => player.record.id));
+    const obstacles = [];
+    if (!agents.some(a => a.kind === 'vehicle')) return createTraffic(agents);
+    for (const o of records.values()) {
+      if (moving.has(o.id) || isFlying(o.type)) continue;
+      const kind = trafficKind(o, motionKind(o, catalog));
+      if (!['vehicle', 'animal', 'person'].includes(kind)) continue;
+      const [x, , z] = o.position;
+      if (!isOnTerrain(x, z)) continue;
+      const entity = moduleEntities.get(o.id);
+      if (!entity && !batches.has(keyOf(o))) continue;
+      const heading = defaultHeading(o.type);
+      const rotation = new pc.Quat(...o.rotation.quaternion);
+      const direction = rotation.transformVector(new pc.Quat().setFromEulerAngles(0, -heading, 0)
+        .transformVector(new pc.Vec3(0, 0, 1)));
+      const half = entity ? footprint(entity, heading, kind, o.category) :
+        { l: (kind === 'vehicle' ? 2.5 : .65) * o.scale[0], w: (kind === 'vehicle' ? 1 : .35) * o.scale[2] };
+      obstacles.push({
+        fixed: true, body: { x, z, dx: direction.x, dz: direction.z },
+        agent: { kind, half, speed: 0, get present() { return isLayerVisible(o.layer); } },
+      });
+    }
+    return createTraffic(agents, obstacles);
+  }
+  const traffic = trafficFor(routePlayers);
   if (routePlayers.length) {
     for (const player of routePlayers) player.step(0);
     requestWindFrame?.();
@@ -561,7 +586,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   if (modulesBatch) app.batcher.generate();
 
   return {
-    catalog, env, wind, routePlayers, traffic, heightAt, isOnTerrain, isLayerVisible, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord, updateScales,
+    catalog, env, wind, routePlayers, traffic, trafficFor, heightAt, isOnTerrain, isLayerVisible, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord, updateScales,
     lift, drop, setLayerVisible, pickSphere, keyOf, holder, loadType, inspectModel, changeRecords,
     moduleEntityOf: id => moduleEntities.get(id), prepareMotion,
     applyMaterialEdits: (entity, overrides) => applySurfaces(entity, overrides, textureFor),

@@ -3,7 +3,7 @@
 // Cada vehículo o personaje con ruta mira lo que tiene por delante y ajusta
 // su velocidad. Las rutas trazadas no se modifican.
 //   · Mismo sentido: el de atrás frena y sigue al de adelante con un margen.
-//   · Cruce: pasa primero quien llega antes; el otro espera fuera del cruce.
+//   · Cruce libre: el vehículo cede a personas y animales; entre iguales decide la llegada.
 //   · De frente: ambos se recorren un poco a su derecha y vuelven a su ruta.
 //   · Detenido en el camino (estacionado o al final de su ruta): se rodea.
 // Sin nadie cerca, cada uno recupera su velocidad. No depende del motor 3D.
@@ -19,7 +19,7 @@ const standoff = (a, b) => isCar(a) && isCar(b) ? 1.5 : isCar(a) || isCar(b) ? 1
 const sideGap = (a, b) => isCar(a) && isCar(b) ? .5 : isCar(a) || isCar(b) ? .4 : .15;
 const braking = agent => Math.max(2.5, agent.cruise * .9);
 
-export function createTraffic(agents) {
+export function createTraffic(agents, obstacles = []) {
   const pairs = new Map();
   const state = agents.map(agent => {
     agent.speed = agent.cruise;
@@ -99,11 +99,12 @@ export function createTraffic(agents) {
     const { l, w } = other.agent.half;
     const radius = s.agent.half.w + cos * w + sin * l + sideGap(s.agent, other.agent);
     const body = s.agent.half.l + cos * l + sin * w;
+    if (other.fixed && along <= 0) return;
     if (along < -body || distance > Math.abs(side) + body || Math.abs(side) > radius + Math.abs(s.agent.lateral) + 1.5) return;
     // Su ruta termina donde ya hay alguien: se queda detrás.
     if (s.agent.left < along + body + .3 && Math.abs(s.agent.lateral - side) < radius) {
       restrain(s, other, along - body - .25);
-      if (s.agent.speed < .05 && s.limit < .05) s.resting = true;
+      if (!other.fixed && s.agent.speed < .05 && s.limit < .05) s.resting = true;
       return;
     }
     s.blocks.push({ side, radius, gap: along - body - .1, other });
@@ -111,7 +112,9 @@ export function createTraffic(agents) {
 
   function resolve(a, b, key, dt) {
     const A = a.agent, B = b.agent;
-    const radius = A.half.w + B.half.w + sideGap(A, B), r2 = radius * radius;
+    const radius = A.half.w + B.half.w + sideGap(A, B);
+    const margin = A.kind === 'person' && B.kind === 'person' ? .1 : 0;
+    const r2 = (radius + margin) ** 2;
     const reach = A.half.l + a.reach + B.half.l + b.reach + radius;
     if ((a.center.x - b.center.x) ** 2 + (a.center.z - b.center.z) ** 2 > reach * reach) { pairs.delete(key); return; }
     if (stopped(a) || stopped(b)) {
@@ -151,8 +154,14 @@ export function createTraffic(agents) {
     if (opposite(faceA, faceB) || (!faceA && opposite(hitA, hitB))) {
       const [p, q] = faceA ? [faceA, faceB] : [hitA, hitB];
       const { side } = project(a, q.x, q.z);
-      if (pair.type !== 'frente') Object.assign(pair, { type: 'frente', first: 0, side: side > radius * .6 ? -1 : 1 });
-      const need = radius + pair.side * side;
+      // En una vereda curva la proyección cambia de signo. Mantener la
+      // derecha y reservar margen para volver al centro después del cruce.
+      const walkers = A.kind === 'person' && B.kind === 'person';
+      if (pair.type !== 'frente') {
+        const passLeft = !walkers && side > radius * .6;
+        Object.assign(pair, { type: 'frente', first: 0, side: passLeft ? -1 : 1 });
+      }
+      const need = radius + pair.side * side + (walkers ? .2 : 0);
       if (need <= 0) return;
       const share = isCar(A) === isCar(B) ? .5 : isCar(A) ? .2 : .8;
       for (const [s, amount] of [[a, need * share], [b, need * (1 - share)]]) {
@@ -179,6 +188,9 @@ export function createTraffic(agents) {
     }
 
     if (aInB !== bInA) pair.first = aInB ? 1 : 2;
+    // Al llegar juntos a un cruce libre, el vehículo cede a peatones y animales.
+    else if (!pair.first && A.kind === 'vehicle' && ['person', 'animal'].includes(B.kind)) pair.first = 2;
+    else if (!pair.first && B.kind === 'vehicle' && ['person', 'animal'].includes(A.kind)) pair.first = 1;
     else if (!pair.first) pair.first = (firstA - la) / va <= (firstB - lb) / vb ? 1 : 2;
     else if (!aInB && pair.age > 2) {
       // Quien tiene el paso está atorado en otra parte: lo cede.
@@ -204,6 +216,17 @@ export function createTraffic(agents) {
     for (let i = 0; i < active.length; i++) for (let j = i + 1; j < active.length; j++) {
       resolve(active[i], active[j], `${state.indexOf(active[i])}|${state.indexOf(active[j])}`, dt);
     }
+    // No comparar objetos fijos entre sí. Solo interesan los que están al
+    // alcance de un vehículo y en una capa visible.
+    for (const s of active) {
+      if (s.agent.kind !== 'vehicle' || stopped(s)) continue;
+      for (const obstacle of obstacles) {
+        const { body, agent } = obstacle;
+        const reach = s.reach + s.agent.half.l + agent.half.l + agent.half.w + 3;
+        if (Math.abs(body.x - s.center.x) > reach || Math.abs(body.z - s.center.z) > reach || !agent.present) continue;
+        avoid(s, obstacle);
+      }
+    }
     // No entrar a un cruce si más adelante hay que ceder el paso y se quedaría
     // estorbando en medio: cede también aquí. Uno por vez, para no alternar.
     for (const s of active) if (!stopped(s)) chooseShift(s);
@@ -213,7 +236,8 @@ export function createTraffic(agents) {
       const blocked = !stopped(s) && s.limit < .05 && s.blocker?.agent.speed < .05;
       s.stuck = blocked ? s.stuck + dt : 0;
       // Nudo sin salida (varios esperándose entre sí): uno avanza despacio.
-      if (s.stuck > 8 && !state.some(other => other.ghost > 0 && other !== s)) { s.ghost = 4; s.stuck = 0; }
+      if (s.stuck > 8 && s.agent.kind !== 'vehicle' && !s.blocker?.fixed && !state.some(other => other.ghost > 0 && other !== s)) { s.ghost = 4; s.stuck = 0; }
+      if (s.blocker?.fixed) s.ghost = 0;
       if (s.ghost > 0) { s.ghost -= dt; s.limit = Math.max(s.limit, s.agent.cruise * .4); }
     }
   }

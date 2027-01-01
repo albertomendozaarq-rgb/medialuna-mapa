@@ -1,4 +1,4 @@
-import { buildMotionPath, createRoutePlayer, initialRoute, MAX_ROUTE_POINTS, motionKind } from '../motion-route.js?v=20270101-3';
+import { buildMotionPath, createRoutePlayer, initialRoute, MAX_ROUTE_POINTS, motionKind } from '../motion-route.js?v=20270101-5';
 
 export default {
   id: 'animacion',
@@ -47,12 +47,13 @@ export default {
     const current = () => selection.size === 1 ? records.get(selection.keys().next().value) : null;
     const kindOf = o => motionKind(o, catalog);
     const currentRoute = () => drag?.route || current()?.motionRoute;
-    let previewRevision = 0, previewEntity = null, originalEntity = null, wasEnabled = true;
+    let previewTraffic = null, previewRevision = 0, previewEntity = null, originalEntity = null, wasEnabled = true;
     const stop = () => {
       previewRevision++;
       fields.play.removeAttribute('aria-busy');
       player?.reset();
       player = null;
+      previewTraffic = null;
       if (previewEntity) previewEntity.destroy();
       if (originalEntity) originalEntity.enabled = wasEnabled;
       previewEntity = originalEntity = null;
@@ -160,6 +161,7 @@ export default {
       player = createRoutePlayer(previewEntity || entity, o, kindOf(o), heightAt, W);
       adding = false;
       hover = insertAfter = null;
+      previewTraffic = W.trafficFor([player]);
       player.step(0);
       fields.play.textContent = 'Detener';
       refresh();
@@ -262,6 +264,7 @@ export default {
     });
     app.on('update', dt => {
       if (!player || player.finished || document.hidden) return;
+      previewTraffic.update(dt);
       player.step(dt);
       dirty(1);
     });

@@ -29,12 +29,13 @@ export function createVehicleLights(entity, heading) {
   const lensPositions = new Map();
   for (const render of entity.findComponents('render')) for (const instance of render.meshInstances) {
     const name = instance.material.name || '';
-    const rear = /tail.?light|brake.?light|calavera/i.test(name);
+    const stopOnly = /^Stop$/i.test(name);
+    const rear = stopOnly || /tail.?light|brake.?light|calavera|pilotos/i.test(name);
     if (!rear && !/head.?light|faro|front.?light/i.test(name)) continue;
     const positions = [];
     if (!instance.mesh.getPositions(positions)) continue;
     const transform = new pc.Mat4().mul2(inverse, instance.node.getWorldTransform());
-    for (let i=0; i<positions.length; i+=3) {
+    for (let i=0; !stopOnly && i<positions.length; i+=3) {
       transform.transformPoint(point.set(positions[i],positions[i+1],positions[i+2]),point);
       const side = point.x < center ? -1 : 1, key = `${rear}:${side}`;
       const bounds = lensPositions.get(key) || { min: new pc.Vec3(Infinity,Infinity,Infinity), max: new pc.Vec3(-Infinity,-Infinity,-Infinity) };
@@ -43,7 +44,7 @@ export function createVehicleLights(entity, heading) {
     const original=instance.material, lens=original.clone();
     lens.emissive=rear ? new pc.Color(1,.025,.016) : new pc.Color(1,.91,.73);
     lens.emissiveIntensity=0;lens.update();instance.material=lens;
-    integrated.push({instance,original,lens,rear});
+    integrated.push({instance,original,lens,rear,stopOnly});
   }
   for (const rear of [false,true]) {
     const material = new pc.StandardMaterial();
@@ -78,7 +79,22 @@ export function createVehicleLights(entity, heading) {
   }
   frame.enabled=false;
   return {
-    set powered(value) { frame.enabled=value; for(const {lens,rear} of integrated) { const intensity=value?(rear?2:3):0; if(lens.emissiveIntensity!==intensity){lens.emissiveIntensity=intensity;lens.update();} } },
+    update(braking) {
+      frame.enabled = true;
+      // Mantener la luz de posición y sumar el stop en las dos calaveras.
+      const tail = braking ? 5 : .12;
+      for (const { lens, rear, stopOnly } of integrated) {
+        const intensity = stopOnly ? (braking ? 6 : 0) : rear ? tail : 3;
+        if (lens.emissiveIntensity === intensity) continue;
+        lens.emissiveIntensity = intensity;
+        lens.update();
+      }
+      // Modelos importados sin micas independientes.
+      if (materials[1].emissiveIntensity !== tail) {
+        materials[1].emissiveIntensity = tail;
+        materials[1].update();
+      }
+    },
     destroy() {
       frame.destroy();
       for(const {instance,original,lens} of integrated){instance.material=original;lens.destroy();}

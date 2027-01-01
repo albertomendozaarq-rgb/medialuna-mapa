@@ -1,6 +1,6 @@
 import { characterMotion, flightAltitude, isFlying } from './animated-characters.js?v=20270101-3';
 import * as pc from 'playcanvas';
-import { createVehicleLights } from './vehicle-lights.js?v=20261230-7';
+import { createVehicleLights } from './vehicle-lights.js?v=20270101-5';
 
 export const MAX_ROUTE_POINTS = 80;
 
@@ -13,10 +13,14 @@ export function motionKind(record, catalog) {
   return entry && !entry.missing ? 'model' : null;
 }
 
+export function defaultHeading(type) {
+  return ['suv', 'pickup', 'guayin', 'utv', 'tractor'].includes(type) ? -90 : 0;
+}
+
 export function initialRoute(record, kind) {
   const bird = /^(gallina|gallo|poll|pat[ao]|patito)/.test(record.type);
   const { position: [x, , z], rotation, type } = record;
-  const heading = ['suv', 'pickup', 'guayin', 'utv', 'tractor'].includes(type) ? -90 : 0;
+  const heading = defaultHeading(type);
   const forward = new pc.Quat(...rotation.quaternion).transformVector(
     new pc.Quat().setFromEulerAngles(0, -heading, 0).transformVector(new pc.Vec3(0, 0, 1)));
   const length = Math.hypot(forward.x, forward.z);
@@ -117,20 +121,35 @@ export function vehicleSchedule(path, route, speed) {
     }
   }
   stops.sort((a,b) => a.distance-b.distance);
-  const duration = cycleDistance/speed + stops.reduce((sum,stop)=>sum+stop.duration,0);
+  const repeats = path.mode !== 'once';
+  if (!repeats) stops.push({ distance: cycleDistance, duration: 0 });
+  // La rampa recorre la mitad de lo que recorrería a velocidad de crucero.
+  // Sumar esa diferencia al viaje conserva los segundos de espera de cada nodo.
+  let previous = 0, delay = 0;
+  for (const stop of stops) {
+    stop.ramp = Math.min(.8, (stop.distance - previous) / speed);
+    delay += stop.ramp / 2;
+    stop.arrival = stop.distance / speed + delay;
+    delay += stop.duration;
+    previous = stop.distance;
+  }
+  const duration = cycleDistance / speed + delay;
   return elapsed => {
-    const repeats = path.mode !== 'once';
-    const cycle = repeats ? Math.floor(elapsed/duration) : 0;
-    const origin = cycle*cycleDistance;
-    let time = elapsed-cycle*duration;
-    for (const { distance, duration: wait } of stops) {
-      const arrival = distance/speed;
-      if (time < arrival) break;
-      if (time < arrival+wait) return { distance:origin+distance, parked:true, finished:false };
-      time -= wait;
+    const cycle = repeats ? Math.floor(elapsed / duration) : 0;
+    const origin = cycle * cycleDistance;
+    const time = elapsed - cycle * duration;
+    for (const stop of stops) {
+      const left = stop.arrival - time;
+      const distance = origin + stop.distance;
+      if (left > 0) {
+        const braking = left < stop.ramp;
+        const remaining = braking ? left * left / (2 * stop.ramp) : left - stop.ramp / 2;
+        return { distance: distance - remaining * speed, parked: false, finished: false, braking };
+      }
+      if (-left < stop.duration) return { distance, parked: true, finished: false };
     }
-    const finished = !repeats && elapsed >= duration;
-    return { distance:origin+Math.min(cycleDistance,time*speed), parked:finished, finished };
+    if (!repeats) return { distance: cycleDistance, parked: true, finished: true };
+    return { distance: origin + (time - delay) * speed, parked: false, finished: false };
   };
 }
 
@@ -141,7 +160,7 @@ export function trafficKind(record, kind) {
 }
 
 // Medio largo y medio ancho (m) vistos desde arriba, con el frente en +Z.
-function footprint(entity, heading, kind, category) {
+export function footprint(entity, heading, kind, category) {
   const scale = entity.getWorldTransform().getScale().y;
   if (kind === 'person') return { l: pc.math.clamp(.25 * scale, .15, .35), w: pc.math.clamp(.25 * scale, .15, .35) };
   const inverse = new pc.Mat4().setTRS(entity.getPosition(),
@@ -218,10 +237,11 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
   });
   const strideScale = Math.max(.05, entity.getWorldTransform().getScale().y);
   const joint = new pc.Quat();
-  const schedule = kind === 'vehicle' ? vehicleSchedule(path, route, speed) : null;
+  const mover = trafficKind(record, kind);
+  const schedule = mover === 'vehicle' ? vehicleSchedule(path, route, speed) : null;
   const lights = schedule ? createVehicleLights(entity, heading) : null;
   let distance = 0, elapsed = 0, clock = 0, rolling = 0, finished = false, parked = false, reversed = false, offset = 0, yaw;
-  const mover = trafficKind(record, kind);
+  let lastPace = speed, brakeHold = 0;
   // Participante del tráfico (traffic.js): decide su velocidad y cuánto se aparta.
   const agent = {
     kind: mover, half: footprint(entity, heading, mover, record.category), cruise: speed, speed, lateral: 0,
@@ -246,7 +266,14 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
       parked = !!drive?.parked;
       if (pose.reverse !== reversed) { agent.lateral *= -1; offset *= -1; } // dio la vuelta: cambia su derecha
       reversed = pose.reverse;
-      if (lights) lights.powered = !drive.parked;
+      if (lights) {
+        // Filtrar oscilaciones entre decisiones del tráfico y sostener el stop al ceder.
+        const slowing = dt > 0 && lastPace - pace > .1 * dt;
+        brakeHold = slowing || drive.braking ? .25 : Math.max(0, brakeHold - dt);
+        const braking = parked || pace < .05 || brakeHold > 0;
+        lights.update(braking);
+        lastPace = pace;
+      }
       characterMotion(entity, !finished && distance - previous > dt * .08, pace, clock);
       const gait = finished || !limbs.length ? 0 : Math.sin(distance / strideScale * (kind === 'person' ? 11 : 8));
       const directionPose = drive?.parked && distance > 0 ? routePose(path, distance - .00001) : pose;

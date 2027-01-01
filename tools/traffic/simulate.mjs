@@ -13,6 +13,7 @@ const scenes = {
   'rutas que se juntan y separan': [go('vehicle', [[0, -20], [25, 0], [60, 0], [90, -25]], 10), go('vehicle', [[0, 20], [25, 0], [60, 0], [90, 25]], 20)],
   'cruce en ángulo recto': [go('vehicle', [[-30, 0], [30, 0]], 15), go('vehicle', [[0, -30], [0, 30]], 15)],
   'auto y persona en cruce': [go('vehicle', [[-30, 0], [30, 0]], 15), go('person', [[0, -9], [0, 9]], 4)],
+  'auto y animal en cruce': [go('vehicle', [[-30, 0], [30, 0]], 18), { ...go('animal', [[0, -9], [0, 9]], 5.4), half: { l: 1.1, w: .4 } }],
   'dos autos de frente': [go('vehicle', [[-40, 0], [40, 0]], 15), go('vehicle', [[40, 0], [-40, 0]], 15)],
   'dos personas de frente': [go('person', [[-8, 0], [8, 0]], 4), go('person', [[8, 0], [-8, 0]], 4)],
   'auto y persona de frente': [go('vehicle', [[-30, 0], [30, 0]], 12), go('person', [[15, 0], [-20, 0]], 4)],

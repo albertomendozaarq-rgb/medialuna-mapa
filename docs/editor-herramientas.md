@@ -225,8 +225,12 @@ cliente al publicar un borrador que incluya edificios de contexto.
 ## Convivencia entre recorridos (`pc/traffic.js`)
 
 Todo elemento con ruta (vehículo, persona, animal u otro modelo) participa sin
-configurar nada: sigue al de adelante con margen, cede el paso en los cruces, se
-aparta a su derecha si viene alguien de frente y rodea a los detenidos. Las rutas
+configurar nada: sigue al de adelante con margen, se detiene en los cruces para
+dejar pasar (los vehículos ceden a personas y animales), de frente uno casi se para
+a su derecha y el otro pasa, y rodea a los detenidos. Cada encuentro se decide una
+vez y se mantiene; recalcularlo a cada instante los hacía «bailar». Las luces de alto
+siguen a `agent.braking`. Cada hora (`ROUTES_RESTART_MS`, `pc/world-scene.js`) todos
+los recorridos vuelven a empezar. Las rutas
 guardadas no cambian. Se ve en la vista del cliente; la prueba de una sola ruta
 en el editor no incluye a los demás. Tamaño de cada uno: `footprint()` en
 `pc/motion-route.js`. Márgenes: `standoff` y `sideGap`.

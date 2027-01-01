@@ -10,8 +10,8 @@ import { mountCharacter, characterMotion, flightAltitude, isFlying } from './ani
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
 import { replaceOldPlants, swayMaterial } from './flora.js?v=20270101-2';
-import { createRoutePlayer, defaultHeading, footprint, motionKind, trafficKind } from './motion-route.js?v=20270101-5';
-import { createTraffic } from './traffic.js?v=20270101-5';
+import { createRoutePlayer, defaultHeading, footprint, motionKind, trafficKind } from './motion-route.js?v=20270101-6';
+import { createTraffic } from './traffic.js?v=20270101-6';
 import { createWind, windPart } from './wind.js?v=20270101-2';
 import { applySurfaces } from './surfaces.js?v=20270101-4';
 import { createReliefLibrary } from './relief-textures.js?v=20261230-7';
@@ -74,6 +74,8 @@ function removeOverlappingEntrance(data) {
     annotation: current.annotation || old.annotation,
   } : o);
 }
+
+const ROUTES_RESTART_MS = 60 * 60 * 1000;
 
 export async function createWorld(app, { worldBase, objects, modbase = null, masksUrls = null, localMasks = null, batchModules = true, windSettings, requestWindFrame, animateRoutes = false, onProgress = () => {} }) {
   const device = app.graphicsDevice;
@@ -569,9 +571,17 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   if (routePlayers.length) {
     for (const player of routePlayers) player.step(0);
     requestWindFrame?.();
+    // Cada hora todos vuelven a empezar, aunque hayan terminado su ruta, para
+    // que una visita larga no acabe con el rancho quieto.
+    let started = performance.now();
     app.on('update', dt => {
       if (document.hidden) return;
       let moved = false;
+      if (performance.now() - started >= ROUTES_RESTART_MS) {
+        started = performance.now();
+        traffic.reset();
+        for (const player of routePlayers) player.restart();
+      }
       traffic.update(dt);
       for (const player of routePlayers) {
         if (player.finished) continue;

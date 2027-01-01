@@ -3,31 +3,43 @@
 // Cada vehículo o personaje con ruta mira lo que tiene por delante y ajusta
 // su velocidad. Las rutas trazadas no se modifican.
 //   · Mismo sentido: el de atrás frena y sigue al de adelante con un margen.
-//   · Cruce libre: el vehículo cede a personas y animales; entre iguales decide la llegada.
-//   · De frente: ambos se recorren un poco a su derecha y vuelven a su ruta.
+//   · Cruce: uno se detiene y deja pasar al otro. Los vehículos ceden a personas
+//     y animales.
+//   · De frente: uno casi se detiene a su derecha y el otro pasa despacio.
 //   · Detenido en el camino (estacionado o al final de su ruta): se rodea.
+// Cada encuentro se decide una vez y se mantiene hasta que termina: recalcular
+// a cada instante quién cede o hacia qué lado hacía que «bailaran».
 // Sin nadie cerca, cada uno recupera su velocidad. No depende del motor 3D.
 //
 // Un participante expone: kind, half {l, w}, cruise (m/s), present, still
 // (estacionado o terminado), left (metros que faltan para terminar; Infinity si
 // repite) y at(s, out) = punto de su ruta a s metros por
-// delante (s < 0, hacia atrás). Aquí se le asignan speed y lateral (metros a
-// la derecha de su ruta).
+// delante (s < 0, hacia atrás). Aquí se le asignan speed, lateral (metros a
+// la derecha de su ruta), drift (grados que gira al apartarse) y braking (frena o
+// espera: luces de alto).
 const TICK = .05;
 const isCar = agent => agent.kind === 'vehicle' || agent.half.l > 1; // o algo de ese tamaño
-const standoff = (a, b) => isCar(a) && isCar(b) ? 1.5 : isCar(a) || isCar(b) ? 1.1 : .5;
-const sideGap = (a, b) => isCar(a) && isCar(b) ? .5 : isCar(a) || isCar(b) ? .4 : .15;
+const standoff = (a, b) => isCar(a) && isCar(b) ? 1.6 : isCar(a) || isCar(b) ? 1.4 : .5;
+const sideGap = (a, b) => isCar(a) && isCar(b) ? .25 : isCar(a) || isCar(b) ? .25 : .08;
+const SETTLE = .6; // s que debe durar un cambio para creerlo
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const braking = agent => Math.max(2.5, agent.cruise * .9);
 
+// obstacles: objetos sin ruta ({fixed, body, agent}) que los vehículos esquivan.
 export function createTraffic(agents, obstacles = []) {
-  const pairs = new Map();
-  const state = agents.map(agent => {
+  obstacles.forEach((obstacle, i) => { obstacle.index = agents.length + i; });
+  const pairs = new Map(), ignored = new Set();
+  const begin = (agent, index) => {
     agent.speed = agent.cruise;
-    agent.lateral = 0;
-    return { agent, stuck: 0, ghost: 0, samples: [], n: 0, limit: Infinity, stop: Infinity, blocker: null, shift: 0, goal: 0, min: 0, max: 0, blocks: [], resting: false };
-  });
+    agent.lateral = agent.drift = 0;
+    agent.braking = false;
+    return { agent, index, stuck: 0, samples: [], n: 0, limit: Infinity, stop: Infinity, blocker: null, shift: 0, goal: 0, min: 0, max: 0, blocks: [], resting: false, slide: 0, goalAge: 9, allowed: Infinity, rising: 0, halted: false, last: 0, brakeHold: 0 };
+  };
+  const state = agents.map(begin);
   let pending = TICK, crossings = [];
-  const stopped = s => s.agent.still || s.resting;
+  let forced = 0;
+  const keyOf = (a, b) => a.index < b.index ? `${a.index}|${b.index}` : `${b.index}|${a.index}`;
+  const stopped = s => s.fixed || s.agent.still || s.resting;
 
   function sample(s) {
     const { agent, samples } = s, { l, w } = agent.half;
@@ -76,20 +88,25 @@ export function createTraffic(agents, obstacles = []) {
     // Prefiere la derecha y no cambia de lado a medio rodeo.
     const cost = x => Math.abs(x) + 1.5 * Math.abs(x - s.goal) + (x < 0 ? .15 : 0);
     // Si no hay un desvío que sirva para todos, primero los más próximos.
-    s.shift = lateral;
+    const most = isCar(s.agent) ? 4.2 : 2.4;
+    s.shift = clamp(lateral, -most, most);
     for (let n = s.blocks.length; n >= 0; n--) {
       const blocks = s.blocks.slice(0, n);
       const free = x => blocks.every(({ side, radius, gap }) => Math.abs(x - side) >= radius - .001 &&
         (gap > .8 || Math.abs(lateral - side) < radius * .3 || (x > side) === (lateral > side)));
       const options = [0, s.min, s.max, ...blocks.flatMap(({ side, radius }) => [side - radius, side + radius])]
-        .map(x => s.min ? Math.max(x, s.min) : s.max ? Math.min(x, s.max) : x).filter(free);
+        .map(x => s.min ? Math.max(x, s.min) : s.max ? Math.min(x, s.max) : x).filter(x => Math.abs(x) <= most && free(x));
       if (!options.length) continue;
       s.shift = options.reduce((a, b) => cost(b) < cost(a) ? b : a);
       break;
     }
-    s.goal = s.shift;
+    // Otro lado o más desvío sólo si hace falta de verdad y no acaba de cambiar.
+    const grows = s.shift * s.goal >= 0 && Math.abs(s.shift) > Math.abs(s.goal);
+    if (!grows && (Math.abs(s.shift - s.goal) < .12 || s.goalAge < 1.2)) s.shift = s.goal;
+    else if (grows && s.shift * s.goal > 0) s.goal = s.shift;
+    else { s.goal = s.shift; s.goalAge = 0; }
     for (const { side, radius, gap, other } of s.blocks) {
-      if (Math.abs(s.agent.lateral - side) < radius * .9) restrain(s, other, gap);
+      if (Math.abs(s.agent.lateral - side) < radius * .85) restrain(s, other, gap);
     }
   }
   function avoid(s, other) {
@@ -104,7 +121,7 @@ export function createTraffic(agents, obstacles = []) {
     // Su ruta termina donde ya hay alguien: se queda detrás.
     if (s.agent.left < along + body + .3 && Math.abs(s.agent.lateral - side) < radius) {
       restrain(s, other, along - body - .25);
-      if (!other.fixed && s.agent.speed < .05 && s.limit < .05) s.resting = true;
+      if (!other.fixed && s.agent.speed < .05 && s.limit < Math.max(.05, s.agent.cruise * .12)) s.resting = true;
       return;
     }
     s.blocks.push({ side, radius, gap: along - body - .1, other });
@@ -113,10 +130,15 @@ export function createTraffic(agents, obstacles = []) {
   function resolve(a, b, key, dt) {
     const A = a.agent, B = b.agent;
     const radius = A.half.w + B.half.w + sideGap(A, B);
-    const margin = A.kind === 'person' && B.kind === 'person' ? .1 : 0;
-    const r2 = (radius + margin) ** 2;
+    // Peatones: reconocerse un poco antes y reservar margen en veredas curvas.
+    const walkers = A.kind === 'person' && B.kind === 'person', r2 = (radius + (walkers ? .1 : 0)) ** 2;
     const reach = A.half.l + a.reach + B.half.l + b.reach + radius;
     if ((a.center.x - b.center.x) ** 2 + (a.center.z - b.center.z) ** 2 > reach * reach) { pairs.delete(key); return; }
+    // Ya se bloquearon una vez: se ignoran hasta separarse.
+    if (ignored.has(key)) {
+      if (Math.hypot(a.body.x - b.body.x, a.body.z - b.body.z) > A.half.l + B.half.l + 3) ignored.delete(key);
+      return;
+    }
     if (stopped(a) || stopped(b)) {
       pairs.delete(key);
       if (!stopped(a)) avoid(a, b);
@@ -136,7 +158,8 @@ export function createTraffic(agents, obstacles = []) {
         if (d > r2) continue;
         if (time < first) { first = time; hitA = p; hitB = q; }
         const score = d + .05 * time;
-        if (score < near) { near = score; alongA = p.s; alongB = q.s; }
+        // A qué distancia queda b sobre la ruta de a, sin saltos entre muestras.
+        if (score < near) { near = score; alongA = p.s + (q.ax - p.ax) * p.dx + (q.az - p.az) * p.dz; alongB = q.s; }
         if (p.s < firstA) firstA = p.s;
         if (q.s < firstB) firstB = q.s;
         if (p.s > lastA) lastA = p.s;
@@ -145,39 +168,47 @@ export function createTraffic(agents, obstacles = []) {
         if (q.s <= lb && p.s > la) bInA = true;
       }
     }
-    const opposite = (p, q) => p && p.dx * q.dx + p.dz * q.dz < -.6;
-    if (first === Infinity && front === Infinity) { pairs.delete(key); return; }
-    if (!pairs.has(key)) pairs.set(key, { type: '', first: 0, side: 0, age: 0 });
-    const pair = pairs.get(key);
+    const touching = first < Infinity || front < Infinity;
+    let pair = pairs.get(key);
+    if (!touching && !pair) return;
+    if (!pair) pairs.set(key, pair = { type: '', first: 0, side: 1, age: 0, doubt: 0 });
     pair.age += dt;
 
-    if (opposite(faceA, faceB) || (!faceA && opposite(hitA, hitB))) {
+    const opposite = (p, q) => p && p.dx * q.dx + p.dz * q.dz < -.6;
+    const type = !touching ? '' : opposite(faceA, faceB) || (!faceA && opposite(hitA, hitB)) ? 'frente'
+      : first === Infinity ? '' : hitA.dx * hitB.dx + hitA.dz * hitB.dz > .5 ? 'fila' : 'cruce';
+    if (type !== pair.type) {
+      pair.doubt += dt;
+      if (pair.type && pair.doubt < (type === 'frente' ? .1 : SETTLE)) { if (pair.type !== 'frente') { if (first === Infinity) return; } }
+      else if (!type) { pairs.delete(key); return; }
+      else Object.assign(pair, { type, first: 0, age: 0, doubt: 0, ceded: false, needA: 0, needB: 0 });
+    } else pair.doubt = 0;
+
+    if (pair.type === 'frente') {
       const [p, q] = faceA ? [faceA, faceB] : [hitA, hitB];
-      const { side } = project(a, q.x, q.z);
-      // En una vereda curva la proyección cambia de signo. Mantener la
-      // derecha y reservar margen para volver al centro después del cruce.
-      const walkers = A.kind === 'person' && B.kind === 'person';
-      if (pair.type !== 'frente') {
-        const passLeft = !walkers && side > radius * .6;
-        Object.assign(pair, { type: 'frente', first: 0, side: passLeft ? -1 : 1 });
+      if (!pair.first) {
+        // Cede la persona o el animal ante un vehículo; entre iguales, el más lento.
+        pair.first = isCar(A) !== isCar(B) ? (isCar(A) ? 1 : 2) : A.cruise >= B.cruise ? 1 : 2;
+        pair.side = !walkers && project(a, q.x, q.z).side > radius * .6 ? -1 : 1;
       }
-      const need = radius + pair.side * side + (walkers ? .2 : 0);
-      if (need <= 0) return;
-      const share = isCar(A) === isCar(B) ? .5 : isCar(A) ? .2 : .8;
-      for (const [s, amount] of [[a, need * share], [b, need * (1 - share)]]) {
+      if (p) {
+        // Durante el encuentro el espacio sólo puede crecer: así no van y vienen.
+        const need = Math.max(0, radius + pair.side * project(a, q.x, q.z).side + (walkers ? .2 : 0));
+        const share = isCar(A) === isCar(B) ? .5 : isCar(A) ? .2 : .8;
+        pair.needA = Math.max(pair.needA, need * share); pair.needB = Math.max(pair.needB, need * (1 - share));
+      }
+      const gap = p ? Math.max(0, p.s - A.half.l + q.s - B.half.l) / 2 : 0;
+      for (const [s, other, amount, passes] of [[a, b, pair.needA, pair.first === 1], [b, a, pair.needB, pair.first === 2]]) {
         if (pair.side > 0) s.min = Math.max(s.min, amount);
         else s.max = Math.min(s.max, -amount);
-      }
-      if (pair.side * (A.lateral + B.lateral) < need * .85) {
-        const gap = (p.s - A.half.l + q.s - B.half.l) / 2;
-        restrain(a, b, gap);
-        restrain(b, a, gap);
+        // Nunca los dos parados: nadie pasaría.
+        const apart = pair.side * (A.lateral + B.lateral) > (pair.needA + pair.needB) * .8 - .1;
+        const slow = s.agent.cruise * (apart ? (passes ? .5 : .25) : passes ? .35 : .15);
+        const limit = Math.max(slow, Math.sqrt(1.2 * braking(s.agent) * Math.max(0, gap - 1)));
+        if (limit < s.limit) { s.limit = limit; s.blocker = other; }
       }
       return;
     }
-    if (first === Infinity) { pairs.delete(key); return; }
-    const type = hitA.dx * hitB.dx + hitA.dz * hitB.dz > .5 ? 'fila' : 'cruce';
-    if (pair.type !== type) Object.assign(pair, { type, first: 0, age: 0, ceded: false });
 
     if (pair.type === 'fila') {
       const order = alongA - alongB, body = A.half.l + B.half.l;
@@ -188,10 +219,12 @@ export function createTraffic(agents, obstacles = []) {
     }
 
     if (aInB !== bInA) pair.first = aInB ? 1 : 2;
-    // Al llegar juntos a un cruce libre, el vehículo cede a peatones y animales.
-    else if (!pair.first && A.kind === 'vehicle' && ['person', 'animal'].includes(B.kind)) pair.first = 2;
-    else if (!pair.first && B.kind === 'vehicle' && ['person', 'animal'].includes(A.kind)) pair.first = 1;
-    else if (!pair.first) pair.first = (firstA - la) / va <= (firstB - lb) / vb ? 1 : 2;
+    else if (!pair.first) {
+      // El vehículo cede a la persona o animal si todavía alcanza a frenar.
+      const room = isCar(A) ? firstA - A.half.l - .2 : firstB - B.half.l - .2, car = isCar(A) ? A : B;
+      const canStop = room > car.speed ** 2 / (2 * braking(car));
+      pair.first = isCar(A) !== isCar(B) && canStop ? (isCar(A) ? 2 : 1) : (firstA - la) / va <= (firstB - lb) / vb ? 1 : 2;
+    }
     else if (!aInB && pair.age > 2) {
       // Quien tiene el paso está atorado en otra parte: lo cede.
       const holder = pair.first === 1 ? a : b;
@@ -209,22 +242,21 @@ export function createTraffic(agents, obstacles = []) {
     crossings = [];
     for (const s of state) {
       s.limit = s.stop = Infinity; s.blocker = null; s.min = s.max = 0; s.blocks.length = 0;
-      if (s.agent.present === false) { s.stuck = s.ghost = 0; continue; }
+      if (s.agent.present === false) { s.stuck = 0; continue; }
       sample(s);
       active.push(s);
     }
     for (let i = 0; i < active.length; i++) for (let j = i + 1; j < active.length; j++) {
-      resolve(active[i], active[j], `${state.indexOf(active[i])}|${state.indexOf(active[j])}`, dt);
+      resolve(active[i], active[j], keyOf(active[i], active[j]), dt);
     }
-    // No comparar objetos fijos entre sí. Solo interesan los que están al
-    // alcance de un vehículo y en una capa visible.
+    // Los objetos fijos sólo importan a los vehículos que los tienen cerca.
     for (const s of active) {
       if (s.agent.kind !== 'vehicle' || stopped(s)) continue;
       for (const obstacle of obstacles) {
-        const { body, agent } = obstacle;
+        const { body, agent } = obstacle, key = keyOf(s, obstacle);
         const reach = s.reach + s.agent.half.l + agent.half.l + agent.half.w + 3;
-        if (Math.abs(body.x - s.center.x) > reach || Math.abs(body.z - s.center.z) > reach || !agent.present) continue;
-        avoid(s, obstacle);
+        if (Math.abs(body.x - s.center.x) > reach || Math.abs(body.z - s.center.z) > reach || !agent.present) { ignored.delete(key); continue; }
+        if (!ignored.has(key)) avoid(s, obstacle);
       }
     }
     // No entrar a un cruce si más adelante hay que ceder el paso y se quedaría
@@ -233,12 +265,16 @@ export function createTraffic(agents, obstacles = []) {
     const box = crossings.find(({ pair, winner, exit, inside }) => !inside && !pair.ceded && winner.stop < exit + winner.agent.half.l);
     if (box) { box.pair.first = 3 - box.pair.first; box.pair.ceded = true; box.pair.age = 0; }
     for (const s of state) {
-      const blocked = !stopped(s) && s.limit < .05 && s.blocker?.agent.speed < .05;
+      const blocked = !stopped(s) && s.blocker && s.agent.speed < .05 && s.limit < Math.max(.05, s.agent.cruise * .1) && s.blocker.agent.speed < .05;
       s.stuck = blocked ? s.stuck + dt : 0;
-      // Nudo sin salida (varios esperándose entre sí): uno avanza despacio.
-      if (s.stuck > 8 && s.agent.kind !== 'vehicle' && !s.blocker?.fixed && !state.some(other => other.ghost > 0 && other !== s)) { s.ghost = 4; s.stuck = 0; }
-      if (s.blocker?.fixed) s.ghost = 0;
-      if (s.ghost > 0) { s.ghost -= dt; s.limit = Math.max(s.limit, s.agent.cruise * .4); }
+      // Bloqueados: mejor un roce breve que un atasco. Formado detrás de otro
+      // que también espera, aguanta más.
+      const queued = s.blocker && !stopped(s.blocker) && pairs.get(keyOf(s, s.blocker))?.type === 'fila';
+      if (s.stuck > (queued ? 14 : s.blocker?.fixed ? 8 : s.blocker && stopped(s.blocker) ? 3 : 6)) {
+        if (s.agent.left < .5) { s.resting = true; continue; } // prácticamente llegó
+        ignored.add(keyOf(s, s.blocker)); pairs.delete(keyOf(s, s.blocker));
+        s.stuck = 0; forced++;
+      }
     }
   }
 
@@ -249,19 +285,39 @@ export function createTraffic(agents, obstacles = []) {
       if (pending >= TICK) { decide(pending); pending = 0; }
       for (const s of state) {
         const { agent } = s;
-        if (stopped(s)) { agent.speed = 0; continue; }
-        const target = Math.min(agent.cruise, s.limit), change = target - agent.speed;
-        const rate = change > 0 ? Math.max(.8, agent.cruise * .45) : braking(agent) * (s.limit < .3 ? 3 : 1.3);
-        agent.speed += Math.max(-rate * dt, Math.min(rate * dt, change));
-        const slope = (isCar(agent) ? .35 : .8) * (s.shift ? 1 : .6);
-        // Apartarse no puede depender sólo de avanzar: con el paso cerrado, un
-        // paso de lado despacio evita el choque.
-        const travel = Math.max(slope * agent.speed, s.shift ? (isCar(agent) ? .45 : .5) : 0) * dt;
-        agent.lateral += Math.max(-travel, Math.min(travel, s.shift - agent.lateral));
+        if (stopped(s)) { agent.speed = agent.drift = s.slide = 0; agent.braking = false; continue; }
+        // Frena en cuanto hace falta. Si se detuvo, arranca cuando el paso lleva
+        // un momento libre, no al primer hueco.
+        s.rising = s.limit > agent.cruise * .1 ? s.rising + dt : 0;
+        s.allowed = agent.speed < .05 && s.rising < SETTLE && agent.cruise > 0 && s.halted ? 0 : s.limit;
+        s.halted = agent.speed < .05;
+        const change = Math.min(agent.cruise, s.allowed) - agent.speed;
+        const rate = change > 0 ? Math.max(.8, agent.cruise * .3) : braking(agent) * (s.limit < .3 ? 2.5 : 1);
+        agent.speed += clamp(change, -rate * dt, rate * dt);
+        if (change < -.15 || (agent.speed < .1 && s.allowed < .3)) s.brakeHold = .45;
+        else s.brakeHold -= dt;
+        agent.braking = s.brakeHold > 0;
+        // La ruta dio la vuelta: su derecha es ahora el otro lado.
+        if (agent.lateral && agent.lateral === -s.last) { s.goal *= -1; s.shift *= -1; s.slide *= -1; }
+        // Se aparta mientras avanza, con arranque y final suaves. Parado no se
+        // desliza, salvo que lleve un rato sin otra forma de salir.
+        s.goalAge += dt;
+        const most = Math.max(Math.min(.9, (isCar(agent) ? .32 : .6) * agent.speed), isCar(agent) ? (s.stuck > 1 ? .35 : s.min || s.max ? .2 : 0) : .4);
+        const wanted = clamp((s.shift - agent.lateral) * 1.6, -most, most);
+        s.slide = clamp(s.slide + clamp(wanted - s.slide, -1.4 * dt, 1.4 * dt), -most, most);
+        agent.lateral += s.slide * dt;
+        s.last = agent.lateral;
+        agent.drift = clamp(Math.atan2(s.slide, Math.max(agent.speed, 1.2)) * 57.3, -16, 16);
       }
+    },
+    // Todos desde el principio de su ruta.
+    reset() {
+      pairs.clear(); ignored.clear();
+      agents.forEach((agent, i) => { state[i] = begin(agent, i); });
+      pending = TICK;
     },
     resting: agent => state.some(s => s.agent === agent && s.resting),
     get waiting() { return state.filter(s => s.stuck > 0).length; },
-    get forced() { return state.filter(s => s.ghost > 0).length; },
+    get forced() { return forced; },
   };
 }

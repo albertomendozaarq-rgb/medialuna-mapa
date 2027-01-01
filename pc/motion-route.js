@@ -162,7 +162,7 @@ export function trafficKind(record, kind) {
 // Medio largo y medio ancho (m) vistos desde arriba, con el frente en +Z.
 export function footprint(entity, heading, kind, category) {
   const scale = entity.getWorldTransform().getScale().y;
-  if (kind === 'person') return { l: pc.math.clamp(.25 * scale, .15, .35), w: pc.math.clamp(.25 * scale, .15, .35) };
+  if (kind === 'person') return { l: pc.math.clamp(.21 * scale, .12, .3), w: pc.math.clamp(.2 * scale, .12, .28) };
   const inverse = new pc.Mat4().setTRS(entity.getPosition(),
     new pc.Quat().mul2(entity.getRotation(), new pc.Quat().setFromEulerAngles(0, -heading, 0)), pc.Vec3.ONE).invert();
   let l = 0, w = 0;
@@ -179,7 +179,8 @@ export function footprint(entity, heading, kind, category) {
   const slender = ['vegetation', 'plants', 'lighting'].includes(category);
   const [minL, maxL, minW, maxW] = kind === 'vehicle' ? [.6, 4.5, .4, 1.4] : slender ? [.15, .4, .15, .4] :
     kind === 'model' ? [.15, 6, .15, 6] : [.15, 1.4, .1, .5];
-  return { l: pc.math.clamp(l, minL, maxL), w: pc.math.clamp(w, minW, maxW) };
+  // La caja incluye espejos, defensas y huecos: lo que ocupa de verdad es menos.
+  return { l: pc.math.clamp(l * .94, minL, maxL), w: pc.math.clamp(w * .82, minW, maxW) };
 }
 
 // Punto de la ruta a `ahead` metros de la posición actual. Fuera del tramo que
@@ -240,8 +241,8 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
   const mover = trafficKind(record, kind);
   const schedule = mover === 'vehicle' ? vehicleSchedule(path, route, speed) : null;
   const lights = schedule ? createVehicleLights(entity, heading) : null;
-  let distance = 0, elapsed = 0, clock = 0, rolling = 0, finished = false, parked = false, reversed = false, offset = 0, yaw;
-  let lastPace = speed, brakeHold = 0;
+  let distance = 0, elapsed = 0, clock = 0, rolling = 0, finished = false, parked = false, reversed = false, yaw;
+  let brakeHold = 0;
   // Participante del tráfico (traffic.js): decide su velocidad y cuánto se aparta.
   const agent = {
     kind: mover, half: footprint(entity, heading, mover, record.category), cruise: speed, speed, lateral: 0,
@@ -264,23 +265,18 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
       const pose = routePose(path, distance);
       finished = drive?.finished ?? pose.finished;
       parked = !!drive?.parked;
-      if (pose.reverse !== reversed) { agent.lateral *= -1; offset *= -1; } // dio la vuelta: cambia su derecha
+      if (pose.reverse !== reversed) agent.lateral *= -1; // dio la vuelta: cambia su derecha
       reversed = pose.reverse;
       if (lights) {
-        // Filtrar oscilaciones entre decisiones del tráfico y sostener el stop al ceder.
-        const slowing = dt > 0 && lastPace - pace > .1 * dt;
-        brakeHold = slowing || drive.braking ? .25 : Math.max(0, brakeHold - dt);
-        const braking = parked || pace < .05 || brakeHold > 0;
-        lights.update(braking);
-        lastPace = pace;
+        // Frena por el tráfico (agent.braking) o por llegar a un estacionamiento.
+        brakeHold = drive.braking ? .25 : Math.max(0, brakeHold - dt);
+        lights.update(parked || pace < .05 || !!agent.braking || brakeHold > 0);
       }
       characterMotion(entity, !finished && distance - previous > dt * .08, pace, clock);
       const gait = finished || !limbs.length ? 0 : Math.sin(distance / strideScale * (kind === 'person' ? 11 : 8));
       const directionPose = drive?.parked && distance > 0 ? routePose(path, distance - .00001) : pose;
       const gear = schedule ? vehicleGear(path, route, directionPose) : 1;
-      // Al apartarse gira un poco hacia donde va, en vez de deslizarse de lado.
-      const moved = distance - previous, drift = moved > .0001 ? Math.atan2(agent.lateral - offset, moved) * pc.math.RAD_TO_DEG : 0;
-      offset = agent.lateral;
+      const drift = agent.drift || 0; // al apartarse gira un poco hacia donde va
       const targetYaw = directionPose.yaw - drift + heading + (gear === -1 ? 180 : 0);
       if (yaw === undefined || !dt) yaw = targetYaw;
       else if (!drive?.parked || distance !== previous) {
@@ -319,6 +315,13 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
         wheel.node.setLocalRotation(joint.mul2(wheel.rest, joint));
       }
       if (limbs.length) entity.setLocalPosition(pose.x, ground + groundOffset(), pose.z);
+    },
+    // Vuelve al inicio de la ruta, también si ya la había terminado.
+    restart() {
+      distance = elapsed = rolling = roll = brakeHold = 0;
+      finished = parked = reversed = false;
+      yaw = airY = undefined;
+      this.step(0);
     },
     reset() {
       characterMotion(entity,false);

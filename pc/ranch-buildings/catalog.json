@@ -11,8 +11,8 @@
         "node": "variant-0"
       }
     ],
-    "bytes": 20604,
-    "sha256": "cacebd525c57c0f92a399d7a9249fb662a2df104d6989836f7ed7b12d92821d0"
+    "bytes": 901520,
+    "sha256": "675fbe7b69689092cb7af218bf05a5912dc07f979d0f3723ccd519d14f994616"
   },
   "casaEncalada": {
     "name": "Casa encalada con patio",
@@ -26,8 +26,8 @@
         "node": "variant-0"
       }
     ],
-    "bytes": 29768,
-    "sha256": "2a95d7a1370e0aa6afc1330d378acf2fa4afec46f5182c7b2408b52d23cb7921"
+    "bytes": 736144,
+    "sha256": "3cda8983b6a9160550f49c932f829f8a3fc1f58978e9b985025ba74dfe371838"
   },
   "casaGaleria": {
     "name": "Casa de rancho con galería",
@@ -41,8 +41,8 @@
         "node": "variant-0"
       }
     ],
-    "bytes": 25988,
-    "sha256": "a65f6a37fc8eeb260422dab94b46c563a5fb11fbe46a03d9e8e489613b219be5"
+    "bytes": 972152,
+    "sha256": "c0e0ad238c7ed5eceec447587eadea964cb67509ef996b3776a8ea2ec2cbc089"
   },
   "tallerRural": {
     "name": "Taller rural de lámina",
@@ -56,7 +56,7 @@
         "node": "variant-0"
       }
     ],
-    "bytes": 7816,
-    "sha256": "ad537253a6ed6f0051e74a755036f7c36709f34c0dd709498df777e9a087b0f8"
+    "bytes": 757896,
+    "sha256": "bf675a360eb60aca7ed597e953bf0d07356d1ef9cb0f4cb772148c2d8e05df45"
   }
 }

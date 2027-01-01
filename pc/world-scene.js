@@ -319,7 +319,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   async function prepareMotion(type) {
     if (characters.has(type) || !articulatedTypes.has(type)) return null;
     if (!articulatedModels.has(type)) {
-      const loading = load(`./motion-models/${type}.glb?v=20270101-5`, 'container').then(async container => {
+      const loading = load(`./motion-models/${type}.glb?v=20270101-7`, 'container').then(async container => {
         const model=container.instantiateRenderEntity(); await finishRanchModel(model,type,device,textureFor,catalog.procedural[type]?.category); model.destroy(); return container;
       }).catch(error => {
         articulatedModels.delete(type);

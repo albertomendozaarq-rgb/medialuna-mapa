@@ -1222,9 +1222,9 @@
     }
    ],
    "file": "procedural/guayin.glb",
-   "bytes": 331172,
-   "sha256": "4a98d79b84dcedaa8708d657f07b6b7c2b4eaac5d95f6c5d1980b4311fc98161",
-   "triangles": 50170,
+   "bytes": 306480,
+   "sha256": "11dd7a814cac8143a3882c172b7684d687f8a0c0275f0538eb03cf2f3cf35711",
+   "triangles": 46960,
    "meshes": 5,
    "animated": false
   },
@@ -1242,9 +1242,9 @@
     }
    ],
    "file": "procedural/utv.glb",
-   "bytes": 142296,
-   "sha256": "1e2636816543f5bcc7295eb54d572aafdf9c7664f18ab7717c8d784af31276b1",
-   "triangles": 25430,
+   "bytes": 180808,
+   "sha256": "ab26ecba6d47020dbe51b21ea5a61e695d882398d6fb16ca0c0eac145a96dfa3",
+   "triangles": 30064,
    "meshes": 5,
    "animated": false
   },
@@ -1262,9 +1262,9 @@
     }
    ],
    "file": "procedural/tractor.glb",
-   "bytes": 189980,
-   "sha256": "d76eb95d9c9223b264626c4a481ff78aa662e5082e3e6655771e434560f4d2bd",
-   "triangles": 25950,
+   "bytes": 200196,
+   "sha256": "00ed81abb64a1ce9715a98543d5a3052ddd1d0fcccf6c328f70657ec6c312638",
+   "triangles": 25952,
    "meshes": 5,
    "animated": false
   },

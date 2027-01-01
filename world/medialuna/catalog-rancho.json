@@ -13,8 +13,8 @@
         }
       ],
       "animated": true,
-      "bytes": 305152,
-      "sha256": "4d41b6724d6a1b31faeb6d10bfb705ea642caef861eaccd9dba30f5b17cd0bdf"
+      "bytes": 261476,
+      "sha256": "b5e824c77c4c4c0da8176f8655b87b4dcf8a23a9a4eb4306ffb5b96d156bd9f9"
     },
     "van": {
       "name": "Van de pasajeros",
@@ -29,8 +29,8 @@
         }
       ],
       "animated": true,
-      "bytes": 394924,
-      "sha256": "d40c66d2683fe76892ad7e9afaa114f3f71561af790aef8d5f05d9665427df53"
+      "bytes": 324888,
+      "sha256": "50c0e339fafc215a32b752a663bf7e8341d39f85cf39009c9d6751e19afeaec0"
     },
     "caballeriza": {
       "name": "Caballeriza de tres puestos",

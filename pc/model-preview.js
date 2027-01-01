@@ -1,3 +1,5 @@
+import { loadRanchEnvironment } from './lighting.js?v=20261230-7';
+import { finishVehicleSurface } from './vehicle-finish.js?v=20270101-4';
 import { mountCharacter } from './animated-characters.js?v=20270101-3';
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
@@ -49,6 +51,17 @@ async function showModel() {
     const pivot = new pc.Entity();
     app.root.addChild(pivot);
     pivot.addChild(model);
+    const vehicle = procedural?.category === 'vehicles';
+    if (vehicle) {
+      for (const render of model.findComponents('render')) {
+        for (const mesh of render.meshInstances) finishVehicleSurface(mesh.material);
+      }
+      try {
+        await loadRanchEnvironment(app);
+        app.scene.skyboxIntensity = .45;
+        app.scene.layers.getLayerById(pc.LAYERID_SKYBOX).enabled = false;
+      } catch (error) { console.warn('Reflejos del vehículo:', error); }
+    }
     if (procedural) {
       const first = model.findByName(procedural.variants[0]?.node || 'variant-0');
       if (!first) throw new Error('Variante no disponible');
@@ -91,7 +104,7 @@ async function showModel() {
     const camera = new pc.Entity('Cámara');
     camera.addComponent('camera', { clearColor: new pc.Color(0.19, 0.23, 0.20), fov: 38 });
     app.root.addChild(camera);
-    app.scene.ambientLight = new pc.Color(0.64, 0.64, 0.64);
+    app.scene.ambientLight = vehicle ? new pc.Color(.26, .26, .26) : new pc.Color(0.64, 0.64, 0.64);
     for (const [rotation, intensity] of [[[-38, 38, 0], 1.4], [[-25, 205, 0], 0.65]]) {
       const light = new pc.Entity('Luz');
       light.addComponent('light', { type: 'directional', intensity });
@@ -101,7 +114,7 @@ async function showModel() {
 
     const radius = Math.max(bounds.halfExtents.length(), 0.0001);
     const center = bounds.center;
-    let yaw = Math.PI / 4, pitch = Math.PI / 9, zoom = 1;
+    let yaw = Math.PI / 4, pitch = vehicle ? Math.PI / 12 : Math.PI / 9, zoom = 1;
     function draw() {
       const width = canvas.clientWidth, height = canvas.clientHeight;
       if (!width || !height) return;
@@ -129,7 +142,7 @@ async function showModel() {
       draw();
     };
     const zoomBy = factor => { zoom = pc.math.clamp(zoom * factor, 0.25, 4); draw(); };
-    const reset = () => { yaw = Math.PI / 4; pitch = Math.PI / 9; zoom = 1; draw(); };
+    const reset = () => { yaw = Math.PI / 4; pitch = vehicle ? Math.PI / 12 : Math.PI / 9; zoom = 1; draw(); };
 
     let pointer = null;
     canvas.addEventListener('pointerdown', event => {

@@ -10,6 +10,8 @@ Models by Quaternius, CC0 1.0, retrieved from Poly Pizza and normalized for Medi
 - cow: https://poly.pizza/m/26zM1outCr
 - sheep: https://poly.pizza/m/C39AUXUUes
 - chicken: https://poly.pizza/m/Z3RCoCYss4
+Previous vehicles, replaced by original Media Luna models with articulated wheels and transparent glazing:
+
 - pickup: https://poly.pizza/m/qn4grQgHm8
 - suv: https://poly.pizza/m/xsMtZhBkxL
 - sedan: https://poly.pizza/m/Cz6yDaUcM9

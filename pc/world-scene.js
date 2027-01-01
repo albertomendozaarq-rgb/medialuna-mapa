@@ -13,9 +13,9 @@ import { replaceOldPlants, swayMaterial } from './flora.js?v=20270101-2';
 import { createRoutePlayer, motionKind } from './motion-route.js?v=20270101-3';
 import { createTraffic } from './traffic.js?v=20261231-4';
 import { createWind, windPart } from './wind.js?v=20270101-2';
-import { applySurfaces } from './surfaces.js?v=20270101-2';
+import { applySurfaces } from './surfaces.js?v=20270101-4';
 import { createReliefLibrary } from './relief-textures.js?v=20261230-7';
-import { finishRanchModel, animateRanchWater } from './ranch-finish.js?v=20270101-2';
+import { finishRanchModel, animateRanchWater } from './ranch-finish.js?v=20270101-4';
 import * as pc from 'playcanvas';
 import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20270101-3';
 import { createTerrain } from './terrain-layer.js?v=20261231-1';
@@ -317,7 +317,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   async function prepareMotion(type) {
     if (characters.has(type) || !articulatedTypes.has(type)) return null;
     if (!articulatedModels.has(type)) {
-      const loading = load(`./motion-models/${type}.glb?v=20270101-3`, 'container').then(async container => {
+      const loading = load(`./motion-models/${type}.glb?v=20270101-4`, 'container').then(async container => {
         const model=container.instantiateRenderEntity(); await finishRanchModel(model,type,device,textureFor,catalog.procedural[type]?.category); model.destroy(); return container;
       }).catch(error => {
         articulatedModels.delete(type);

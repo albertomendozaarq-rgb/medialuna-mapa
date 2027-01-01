@@ -1,5 +1,5 @@
 import * as pc from 'playcanvas';
-import { withSurfaceUV } from './ranch-finish.js?v=20270101-2';
+import { withSurfaceUV } from './ranch-finish.js?v=20270101-4';
 import { applyRelief } from './relief-textures.js?v=20261230-7';
 const originals = new WeakMap();
 

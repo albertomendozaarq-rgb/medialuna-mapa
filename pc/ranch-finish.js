@@ -1,3 +1,4 @@
+import { finishVehicleSurface } from './vehicle-finish.js?v=20270101-4';
 import * as pc from 'playcanvas';
 import { finishFlora, isFloraMaterial } from './flora.js?v=20270101-2';
 import { applyRelief, enhanceExistingTexture, stoneTexture, woodTexture } from './relief-textures.js?v=20261230-6';
@@ -57,6 +58,10 @@ export async function finishRanchModel(root, type, device, textureFor, category)
     const name = material.name || '';
     const color = material.diffuse;
     const vehicle = category === 'vehicles';
+    if (vehicle && !type.startsWith('mod:') && (visited.has(material) || finishVehicleSurface(material))) {
+      visited.add(material);
+      continue;
+    }
     const animal = category === 'animals';
     const building = category === 'buildings' || /casa|taller|caballeriza|barda|arco|banos/i.test(type);
     const person = category === 'people' || category === 'life';

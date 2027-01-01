@@ -33,8 +33,8 @@
           "node": "variant-0"
         }
       ],
-      "bytes": 278976,
-      "sha256": "59de64079999a569f33a6bd5479d1163df42b8a0deb55f2504ef4781aa85e76f",
+      "bytes": 413900,
+      "sha256": "fb896543a1a9b677be5f399a1d2fb1aa82dafa23553578b996db86eb895a09c8",
       "layer": "rancho"
     },
     "burrita": {
@@ -117,8 +117,8 @@
         }
       ],
       "file": "procedural/rancho/cerca-madera-rustica-3m.glb",
-      "bytes": 28776,
-      "sha256": "bb0eca529172e4df308f16a4315a8c0a8f0d9425e2e87040218697a397f27073",
+      "bytes": 134132,
+      "sha256": "0c9a6633329b4433dbbecddd432132f1142829aac62c2c008335edc79125a586",
       "triangles": 212,
       "meshes": 2,
       "animated": false,
@@ -139,8 +139,8 @@
         }
       ],
       "file": "procedural/rancho/cerca-palos-rusticos-3m.glb",
-      "bytes": 25784,
-      "sha256": "8e015063568f179460e8647bd45683c4c077763d9cf270954dc778f0f9d5720a",
+      "bytes": 158192,
+      "sha256": "c0dad7dc7dd1ebae0bb86ed7cd2560568a3f11eea077ccf16244e4323016b7d7",
       "triangles": 840,
       "meshes": 2,
       "animated": false,
@@ -413,8 +413,8 @@
         }
       ],
       "file": "procedural/rancho/malla-ganadera-3m.glb",
-      "bytes": 53540,
-      "sha256": "1f1eb084c95f2a127fc139322b6b17db757c0f5f2e4c0dda942cffb876826f64",
+      "bytes": 139380,
+      "sha256": "2caaf43da6fb8d648c87261157561877ec9144b637f098776b661b9b9c69f3d9",
       "triangles": 672,
       "meshes": 1,
       "animated": false,
@@ -447,8 +447,8 @@
           "node": "variant-0"
         }
       ],
-      "bytes": 146688,
-      "sha256": "903d34dd00035ce7eb5b52270398d8c5b5adcd62a0b56120a6b971f475e5520e",
+      "bytes": 458212,
+      "sha256": "b8925f6ca78229265edf3b0c8745be23d3b680c1eb4a61d1c5c2a6fdc3bf6c30",
       "layer": "rancho"
     },
     "murete-tabique-3m": {
@@ -462,8 +462,8 @@
           "node": "variant-0"
         }
       ],
-      "bytes": 66664,
-      "sha256": "381bd2f6002eede00ff19a795c99722f9a2c0be363058ad0f5fad37a33c49754",
+      "bytes": 195444,
+      "sha256": "af11cdff44eabb9c58c470af36fe6ee7fd49e972ab6508e584e1ec7bbc127761",
       "layer": "rancho"
     },
     "muro-piedra-bajo-3m": {
@@ -477,8 +477,8 @@
           "node": "variant-0"
         }
       ],
-      "bytes": 184560,
-      "sha256": "c943ba0e81ea6f3b8245090f8fa0302ddca6da578a2f5067760c2288fb4d743f",
+      "bytes": 390880,
+      "sha256": "66e657758d1e8ea6ea26482ca1a2c7dcd6f8662a00c09881cf57b156a1f2ba1c",
       "layer": "rancho"
     },
     "nido-con-huevos": {
@@ -1053,8 +1053,8 @@
           "node": "variant-0"
         }
       ],
-      "bytes": 95668,
-      "sha256": "4c41857380a1f565cf003cd6918cb84dae206635760bc68e1a811e9ce1efb6af",
+      "bytes": 360720,
+      "sha256": "302f1601f2b7fe6ac629e2127f2fab78ef7b608e012f9462da3bf79ffdd5b984",
       "layer": "rancho"
     },
     "pollito": {
@@ -1105,8 +1105,8 @@
           "node": "variant-0"
         }
       ],
-      "bytes": 30676,
-      "sha256": "8105ba108c6c640fbce55b58f6f61657d91aac7c24978cf72d5e68d8f1eb2180",
+      "bytes": 180592,
+      "sha256": "76fd288891d1cc2d599efdc251c299c7cc415545649229bda4da8dceafee414d",
       "layer": "rancho"
     },
     "postes-con-soga-3m": {
@@ -1120,8 +1120,8 @@
           "node": "variant-0"
         }
       ],
-      "bytes": 21428,
-      "sha256": "7ed480766cd2d34a8d2629c4f2ad0bebfab624e0829ad4e225e037e99e633875",
+      "bytes": 234780,
+      "sha256": "cd27bbc5bb501f12fc1db6d4f7263f93c6699d059f205d1013fbd23093af90b4",
       "layer": "rancho"
     },
     "reja-forjada-3m": {
@@ -1135,8 +1135,8 @@
           "node": "variant-0"
         }
       ],
-      "bytes": 46556,
-      "sha256": "d57193ef66b3edc678ca23db8209db40bbb280aea885de9325b121051dbb272d",
+      "bytes": 60868,
+      "sha256": "f0587e327605ee6297933c01bdce0fffa85ef043e956200a69f1ee751a459950",
       "layer": "rancho"
     },
     "remate-piedra-y-zacate": {
@@ -1165,8 +1165,8 @@
           "node": "variant-0"
         }
       ],
-      "bytes": 29560,
-      "sha256": "c4e16d6fd7e570484308510683d8ef59e04022cff0af79935a86ced34e072967",
+      "bytes": 174788,
+      "sha256": "79c6fc721ae592fdb31669caa6e8d93b9035df5faede6816ff50a9ceac0fb585",
       "layer": "rancho"
     },
     "yegua": {

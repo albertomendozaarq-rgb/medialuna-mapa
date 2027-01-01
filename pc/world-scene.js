@@ -9,14 +9,15 @@ import { mountCharacter, characterMotion, flightAltitude, isFlying } from './ani
 //  · Modelos GLB publicados: una entidad por ejemplar, en un lote estático.
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
+import { replaceOldPlants, swayMaterial } from './flora.js?v=20270101-2';
 import { createRoutePlayer, motionKind } from './motion-route.js?v=20270101-1';
 import { createTraffic } from './traffic.js?v=20261231-4';
-import { createWind, windPart } from './wind.js?v=20261231-1';
-import { applySurfaces } from './surfaces.js?v=20261231-2';
+import { createWind, windPart } from './wind.js?v=20270101-2';
+import { applySurfaces } from './surfaces.js?v=20270101-2';
 import { createReliefLibrary } from './relief-textures.js?v=20261230-7';
-import { finishRanchModel, animateRanchWater } from './ranch-finish.js?v=20261231-1';
+import { finishRanchModel, animateRanchWater } from './ranch-finish.js?v=20270101-2';
 import * as pc from 'playcanvas';
-import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20270101-1';
+import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20270101-2';
 import { createTerrain } from './terrain-layer.js?v=20261231-1';
 
 export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';
@@ -157,7 +158,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   const layerHidden = new Set();
   const stats = { batches: 0, objects: 0, missing: 0 };
 
-  const keyOf = o => `${o.type}|${o.procedural?.variant ?? 0}`;
+  const keyOf = o => `${o.type}|${(o.procedural?.variant ?? 0) % (catalog.procedural[o.type]?.variants?.length || 1)}`;
   const objectMatrix = o => new pc.Mat4().setTRS(new pc.Vec3(...o.position), new pc.Quat(...o.rotation.quaternion), new pc.Vec3(...o.scale));
 
   async function loadProceduralType(type, entry) {
@@ -174,6 +175,10 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     const container = await load(worldBase + entry.file, 'container');
     const root = container.instantiateRenderEntity();
     await finishRanchModel(root, type, device, textureFor, entry.category);
+    if (type === 'vid') for (const material of new Set(root.findComponents('render').flatMap(r => r.meshInstances.map(mi => mi.material)))) {
+      swayMaterial(material, device, { sway: .05, height: entry.heightM, branch: .05, flex: false });
+      material.update();
+    }
     for (let n = 0; n < entry.variants.length; n++) {
       const variant = root.findByName(`variant-${n}`);
       if (!variant) continue;
@@ -181,9 +186,10 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       const parts = [];
       for (const r of variant.findComponents('render')) {
         const local = new pc.Mat4().mul2(inv, r.entity.getWorldTransform());
-        const response = windPart(type, entry, variant, r.entity, local, inv);
+        const response = entry.flora ? null : windPart(type, entry, variant, r.entity, local, inv);
+        const lod = r.entity.name === 'lod-alta' ? 0 : r.entity.name === 'lod-baja' ? 1 : undefined;
         for (const mi of r.meshInstances) {
-          parts.push({ mesh: mi.mesh, material: mi.material, name: r.entity.name, local, aabb: mi.aabb.clone(), wind: response });
+          parts.push({ mesh: mi.mesh, material: mi.material, name: r.entity.name, local, aabb: mi.aabb.clone(), wind: response, lod });
         }
       }
       batches.set(`${type}|${n}`, { type, variant: n, parts, members: new Set(), entities: [], windParts: [] });
@@ -233,14 +239,17 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     for (const part of b.windParts) wind.parts.delete(part);
     b.windParts = [];
     const list = [...b.members].filter(id => !lifted.has(id) && !styled.has(id) && !layerHidden.has(records.get(id)?.layer)).map(id => records.get(id));
+    b.lod = null;
     if (!list.length) return;
     const mats = list.map(objectMatrix);
+    const detail = b.parts.some(part => part.lod !== undefined) ? { mats, near: null, levels: [[], []],
+      reach: list.map(o => nearDistance(catalog.procedural[o.type].heightM * Math.max(...o.scale))) } : null;
     for (const part of b.parts) {
       const data = new Float32Array(mats.length * 16);
       const rest = mats.map(m => new pc.Mat4().mul2(m, part.local));
       rest.forEach((m, i) => data.set(m.data, i * 16));
       const vb = new pc.VertexBuffer(device, instancingFormat, mats.length, {
-        data, usage: part.wind ? pc.BUFFER_DYNAMIC : pc.BUFFER_STATIC,
+        data, usage: part.wind || detail ? pc.BUFFER_DYNAMIC : pc.BUFFER_STATIC,
       });
       if (part.wind) {
         const dynamic = { buffer: vb, data, rest, degrees: part.wind.degrees,
@@ -265,8 +274,43 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       e.addComponent('render', { meshInstances: [inst], castShadows: true, receiveShadows: true });
       holder.addChild(e);
       b.entities.push(e);
+      if (part.lod !== undefined) detail.levels[part.lod].push({ inst, entity: e, buffer: vb, data, rest });
     }
+    b.lod = detail;
+    if (detail) updateDetail(b, true);
   }
+
+  // Cerca de la cámara se dibuja la planta completa; lejos, su versión ligera.
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const nearDistance = height => Math.min(coarse ? 24 : 46, Math.max(coarse ? 7 : 12, height * (coarse ? 3 : 5)));
+  const eye = new pc.Vec3(Infinity, 0, 0);
+  function updateDetail(b, force = false) {
+    const { mats, near, reach, levels } = b.lod;
+    const next = mats.map((m, i) => {
+      const dx = m.data[12] - eye.x, dy = m.data[13] - eye.y, dz = m.data[14] - eye.z, limit = reach[i] * (near?.[i] ? 1.12 : 1);
+      return dx * dx + dy * dy + dz * dz < limit * limit;
+    });
+    if (!force && next.every((value, i) => value === near[i])) return false;
+    b.lod.near = next;
+    levels.forEach((parts, level) => {
+      for (const part of parts) {
+        let count = 0;
+        for (let i = 0; i < mats.length; i++) if (next[i] === (level === 0)) part.data.set(part.rest[i].data, count++ * 16);
+        part.entity.enabled = count > 0;
+        part.inst.instancingCount = count;
+        if (count) part.buffer.setData(part.data.buffer);
+      }
+    });
+    return true;
+  }
+  app.on('update', () => {
+    const camera = app.root.findComponent('camera')?.entity;
+    if (!camera || camera.getPosition().distance(eye) < 2.5) return;
+    eye.copy(camera.getPosition());
+    let changed = false;
+    for (const b of batches.values()) if (b.lod && updateDetail(b)) changed = true;
+    if (changed) requestWindFrame ? requestWindFrame() : app.renderNextFrame = true;
+  });
 
   const articulatedTypes = new Set(['persona', 'sombrero', 'caballo', 'yegua', 'burrita', 'burrito', 'suv', 'pickup', 'guayin', 'utv', 'tractor']);
   const articulatedModels = new Map();
@@ -320,6 +364,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     } else {
       const b = batches.get(keyOf(o));
       for (const part of b?.parts || []) {
+        if (part.lod === 1) continue;
         const e = new pc.Entity(part.name || part.material.name || 'Superficie');
         e.addComponent('render', { meshInstances: [new pc.MeshInstance(part.mesh, part.material)], castShadows: true, receiveShadows: true });
         const t = part.local;
@@ -442,6 +487,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     return { center: new pc.Vec3(o.position[0], o.position[1] + h * 0.45, o.position[2]), radius: Math.max(0.6, h * 0.55) };
   }
 
+  replaceOldPlants(objects);
   // Un ave en vuelo guardada a ras de suelo sube a su altura de vuelo.
   for (const o of objects) if (isFlying(o.type)) {
     const ground = heightAt(o.position[0], o.position[2]);

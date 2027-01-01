@@ -1,7 +1,8 @@
 import { mountCharacter } from './animated-characters.js?v=20270101-1';
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
-import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20270101-1';
+import { finishFlora } from './flora.js?v=20270101-2';
+import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20270101-2';
 
 const world = '../world/medialuna/';
 const params = new URLSearchParams(location.search);
@@ -52,6 +53,10 @@ async function showModel() {
       const first = model.findByName(procedural.variants[0]?.node || 'variant-0');
       if (!first) throw new Error('Variante no disponible');
       for (const child of first.parent.children) child.enabled = child === first;
+      if (procedural.flora) {
+        for (const node of model.find(n => n.name === 'lod-baja')) node.enabled = false;
+        for (const render of model.findComponents('render')) for (const mesh of render.meshInstances) finishFlora(mesh.material, type, app.graphicsDevice);
+      }
       if(procedural.animated){mountCharacter(pivot,model,container,{type},true);app.update(.2);}
     } else if (module) {
       pivot.setLocalEulerAngles(0, module.normalization?.yawDeg || module.yawDeg || 0, 0);

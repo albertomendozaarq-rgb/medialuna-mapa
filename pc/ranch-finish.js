@@ -1,4 +1,5 @@
 import * as pc from 'playcanvas';
+import { finishFlora, isFloraMaterial } from './flora.js?v=20270101-2';
 import { applyRelief, enhanceExistingTexture, stoneTexture, woodTexture } from './relief-textures.js?v=20261230-6';
 
 const woodTypes = new Set(['ruedaCarreta', 'barril', 'cerca', 'cercaPalos', 'cerca-madera-rustica-3m', 'cerca-palos-rusticos-3m']);
@@ -48,6 +49,11 @@ export async function finishRanchModel(root, type, device, textureFor, category)
   const visited = new Set();
   for (const render of root.findComponents('render')) for (const instance of render.meshInstances) {
     const material = instance.material;
+    if (isFloraMaterial(material)) {
+      if (!visited.has(material)) finishFlora(material, type, device);
+      visited.add(material);
+      continue;
+    }
     const name = material.name || '';
     const color = material.diffuse;
     const vehicle = category === 'vehicles';

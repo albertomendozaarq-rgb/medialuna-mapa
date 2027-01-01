@@ -1,3 +1,4 @@
+import { upgradeFloraCatalog } from './flora.js?v=20270101-2';
 import { upgradeCharacterCatalog } from './animated-characters.js?v=20270101-1';
 export function moduleUrl(type, entry, modbase) {
   return modbase && !entry.dynamic && !entry.bundled ? modbase + type.slice(4) + '.glb' : entry.server;
@@ -46,6 +47,7 @@ export async function loadCatalog(worldBase) {
     if (entry) Object.assign(entry, { hidden: true, retiredReason: reason });
   }
   upgradeCharacterCatalog(catalog);
+  upgradeFloraCatalog(catalog);
   return catalog;
 }
 

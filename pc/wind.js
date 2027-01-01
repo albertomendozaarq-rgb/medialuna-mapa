@@ -1,22 +1,12 @@
 import * as pc from 'playcanvas';
+import { setFloraWind } from './flora.js?v=20270101-2';
 
 export const DEFAULT_WIND = 12;
 export const MAX_WIND = 60;
 
-// X aumenta hacia el este en World Data. Un giro negativo sobre Z inclina
-// hacia +X independientemente del giro con que se colocó el modelo.
+// Sólo queda aquí lo que no es una planta de la galería: las flores de la jarra. El resto de la
+// vegetación se mueve en la tarjeta gráfica con la base fija (ver flora.js).
 const profiles = {
-  eucalipto: { degrees: 13, canopy: .43 },
-  majagua: { degrees: 12, canopy: .40 },
-  vid: { degrees: 7, canopy: .24 },
-  jacaranda: { degrees: 12, canopy: .42 },
-  jacarandaJoven: { degrees: 7, canopy: .35 },
-  maguey: { degrees: 6 },
-  formio: { degrees: 7 },
-  lavanda: { degrees: 10 },
-  arbusto: { degrees: 9 },
-  washingtonia: { degrees: 12, canopy: .6 },
-  dolar: { degrees: 12, canopy: .35 },
   jarraFlores: { degrees: 9, flowers: true },
 };
 
@@ -42,7 +32,7 @@ export function createWind(app, settings, requestFrame = () => { app.renderNextF
   const parts = new Set();
   const nodes = new Map();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let speed = DEFAULT_WIND, time = 0, elapsed = 0;
+  let speed = DEFAULT_WIND, time = 0, elapsed = 0, floraTime = 0;
   const rotation = new pc.Mat4(), result = new pc.Mat4(), shift = new pc.Vec3(), axis = new pc.Vec3(0, 0, 1);
 
   function bendAt(pivot, degrees, strength) {
@@ -53,6 +43,7 @@ export function createWind(app, settings, requestFrame = () => { app.renderNextF
 
   function draw() {
     const strength = reduced.matches ? 0 : speed / MAX_WIND;
+    setFloraWind(app.graphicsDevice, strength, floraTime);
     for (const part of parts) {
       const { buffer, data, rest, pivots, degrees } = part;
       for (let index = 0; index < rest.length; index++) {
@@ -81,8 +72,9 @@ export function createWind(app, settings, requestFrame = () => { app.renderNextF
 
   setSpeed(settings?.speed);
   app.on('update', dt => {
-    if (!speed || reduced.matches || (!parts.size && !nodes.size) || document.hidden || app.ambientPaused) return;
+    if (!speed || reduced.matches || document.hidden || app.ambientPaused) return;
     time += dt;
+    floraTime += dt * (1 + 1.6 * speed / MAX_WIND);
     elapsed += dt;
     if (elapsed < .05) return;
     elapsed %= .05;

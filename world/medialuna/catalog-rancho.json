@@ -22,6 +22,25 @@
       "folder": "Balizas de sendero",
       "layer": "iluminacion"
     },
+    "bancaRustica": {
+      "name": "Banca rústica",
+      "category": "decorations",
+      "folder": "Mobiliario del rancho",
+      "layer": "decoraciones",
+      "heightM": 0.95,
+      "file": "procedural/rancho/bancaRustica.glb",
+      "variants": [
+        {
+          "node": "variant-0",
+          "seed": 0
+        }
+      ],
+      "bytes": 227048,
+      "sha256": "7934cfabbe90eb30863d4ead05e3e158fc764e364999a68263491625e8af7b0b",
+      "triangles": 944,
+      "meshes": 3,
+      "animated": false
+    },
     "barda-piedra-3m": {
       "name": "Barda de piedra · 3 m",
       "category": "ranch",

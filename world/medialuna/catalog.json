@@ -234,10 +234,10 @@
     }
    ],
    "file": "procedural/bebedero.glb",
-   "bytes": 4880,
-   "sha256": "a5581d8f5049ee4be5ecf0411331747df8de90501af8bac131b51c422cded96e",
-   "triangles": 260,
-   "meshes": 2,
+   "bytes": 431564,
+   "sha256": "b3dd18792ddb7611c2ce9f1b30575cc0249270066b087b01cb88fc8a5eabdc93",
+   "triangles": 2422,
+   "meshes": 4,
    "animated": false
   },
   "cerca": {
@@ -654,9 +654,9 @@
     }
    ],
    "file": "procedural/carretaAntigua.glb",
-   "bytes": 38320,
-   "sha256": "ca0d72e95c664239e6614ec28dddbdeb19f8051f3d8e81fc854305abc7977918",
-   "triangles": 3320,
+   "bytes": 409952,
+   "sha256": "77e0c40544ee380173597dc185bf0d4ec64785152a400d070c8ada0bde685348",
+   "triangles": 10108,
    "meshes": 3,
    "animated": false
   },
@@ -674,10 +674,10 @@
     }
    ],
    "file": "procedural/carruaje.glb",
-   "bytes": 36544,
-   "sha256": "9eb6c5bc5d95d0e6e73feb55dc327d526401316fd0679f61d89cdeeddc8e4c15",
-   "triangles": 3048,
-   "meshes": 4,
+   "bytes": 505524,
+   "sha256": "3ad39e71684b42cd8c1f774731f5a984833df21c0cc8849fa24cfc5cae3e7f7e",
+   "triangles": 10372,
+   "meshes": 6,
    "animated": false
   },
   "ruedaCarreta": {
@@ -694,10 +694,10 @@
     }
    ],
    "file": "procedural/ruedaCarreta.glb",
-   "bytes": 11916,
-   "sha256": "6f408b9f9327b98ca0ffa017a76a98f1b612196b9595ac7600cdfcdd0b3270b4",
-   "triangles": 732,
-   "meshes": 3,
+   "bytes": 177488,
+   "sha256": "019bfb89f6a20f4e6851cadf12d9fa12bd3c6c7eedf129c790af9b6f6c829c96",
+   "triangles": 1552,
+   "meshes": 2,
    "animated": false
   },
   "regadera": {
@@ -754,10 +754,10 @@
     }
    ],
    "file": "procedural/barril.glb",
-   "bytes": 10224,
-   "sha256": "3c9e2f06974922dbc3f0a5f39f9a07ed61e9f92d093fa9f29d26f026f285fea8",
-   "triangles": 920,
-   "meshes": 2,
+   "bytes": 258220,
+   "sha256": "72d9c865b36c678a7590f43dbe31a528fcd78e2cd03979405714abb729ea17da",
+   "triangles": 2364,
+   "meshes": 3,
    "animated": false
   },
   "farol": {
@@ -794,9 +794,9 @@
     }
    ],
    "file": "procedural/columpios.glb",
-   "bytes": 7920,
-   "sha256": "11a4cb6dafd4d84fec9fe38ae6b69ddb54c63a7ef38d253b71ff76422eadea9b",
-   "triangles": 276,
+   "bytes": 374900,
+   "sha256": "43375f590d45d98dfd5ce3e581ab2ff347c9ae608ad3bd9f17544b2a1b77cae4",
+   "triangles": 6668,
    "meshes": 3,
    "animated": false
   },
@@ -814,10 +814,10 @@
     }
    ],
    "file": "procedural/juegosInfantiles.glb",
-   "bytes": 14232,
-   "sha256": "b4a8084270b7cb409594b72ed4f53c68150f8ad79441047b4bc7326711909944",
-   "triangles": 468,
-   "meshes": 6,
+   "bytes": 498464,
+   "sha256": "23d20b628fd7d8e105c05c8445cebb10ee87552092e730c82ccd10d7f0cc6fd8",
+   "triangles": 8296,
+   "meshes": 5,
    "animated": false
   },
   "arenero": {
@@ -834,10 +834,10 @@
     }
    ],
    "file": "procedural/arenero.glb",
-   "bytes": 3944,
-   "sha256": "dde80b60a71deda68ebe9270f32a3cb2c2a2675382e3759f9bf4a7142b77a95d",
-   "triangles": 60,
-   "meshes": 2,
+   "bytes": 362328,
+   "sha256": "973fad90001783e99bfeec2b403d4fdc3d96b06409cafe42a29f75d1774755da",
+   "triangles": 832,
+   "meshes": 4,
    "animated": false
   },
   "subibaja": {
@@ -854,10 +854,10 @@
     }
    ],
    "file": "procedural/subibaja.glb",
-   "bytes": 5816,
-   "sha256": "b749a9fd803ba4668f22ebc979d01cbf6255c189b6c88c0226e46d6d4f4779c3",
-   "triangles": 124,
-   "meshes": 3,
+   "bytes": 217452,
+   "sha256": "345e129fa4d67cebeaf85fe467c024c899130f3b757ce27d28aaab996d0e455a",
+   "triangles": 464,
+   "meshes": 4,
    "animated": false
   },
   "jarraFlores": {
@@ -922,10 +922,10 @@
     }
    ],
    "file": "procedural/puente.glb",
-   "bytes": 7528,
-   "sha256": "efc0f3823cf5ef2dc4512e3d8f4b5cb859e6278e8d098a58a5ef951ec6cc2686",
-   "triangles": 356,
-   "meshes": 2,
+   "bytes": 262348,
+   "sha256": "022f60d3e55db62decd2c9af6f86ccdfb139e2c8cfcdca7b1cbc30bf6c917c74",
+   "triangles": 2488,
+   "meshes": 3,
    "animated": false
   },
   "banos": {

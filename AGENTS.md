@@ -16,4 +16,19 @@
   los usa para no perder trabajo al actualizarse.
 * Prueba que el editor abra antes de subir; la app de Albert se actualiza sola.
 
+## Consumo de tokens (desarrollo y modelos GLB)
+
+* Empieza por lo último: `git log -5 --stat` y los archivos del encargo. Busca por nombre o
+  texto y lee sólo el tramo necesario; no recorras el repositorio ni imprimas archivos o
+  registros completos.
+* No pidas ni vuelvas a leer lo que ya está en la conversación, en esta guía o en `docs/`.
+* Cambia sólo lo pedido y reutiliza lo que existe. Agrupa los cambios en un solo commit y push.
+* Verifica una vez, con la prueba más pequeña que cubra el cambio. Repite sólo si falló o
+  cambiaste algo más. Las capturas, sólo cuando importe cómo se ve.
+* Si algo falla dos veces por la misma causa, cambia de método o explica el bloqueo.
+* No uses subagentes salvo que Albert lo pida.
+* Pregunta sólo si la respuesta cambia el resultado. Al terminar, informa en pocas líneas qué
+  cambió, qué se probó y qué falta; no afirmes ahorros que no mediste.
+* Ahorrar no permite omitir la prueba de que el editor abre ni la comprobación de un GLB.
+
 Herramientas del editor: `docs/editor-herramientas.md`. App: `tools/desktop/README.md`.

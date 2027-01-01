@@ -1138,7 +1138,7 @@ const ctx = {
 const toolIcons = { espacios: '≡', animacion: '▶', suelos: '◩', iluminacion: '☼', numerales: '№', storytelling: '★', materiales: '◈' };
 for (const file of TOOL_FILES) {
   try {
-    const def = (await import(`./tools/${file.replace('./', '')}?v=20261230-7`)).default;
+    const def = (await import(`./tools/${file.replace('./', '')}?v=20261231-3`)).default;
     const t = Object.assign(Object.create(def), def);
     t.box = new Panel({ headerText: def.name, collapsible: false });
     t.panel?.call(t, { ...ctx, panel: t.box });

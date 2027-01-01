@@ -1,5 +1,84 @@
 {
   "procedural": {
+    "camion": {
+      "name": "Camión de carga",
+      "category": "vehicles",
+      "layer": "vehiculos",
+      "folder": "Vehículos",
+      "heightM": 3.1,
+      "file": "procedural/rancho/camion.glb",
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "animated": true,
+      "bytes": 49712,
+      "sha256": "7bb62e9307d12d0b5983b57a39f98fb239d60ba312dcd4e995f2a7432205dccc"
+    },
+    "van": {
+      "name": "Van de pasajeros",
+      "category": "vehicles",
+      "layer": "vehiculos",
+      "folder": "Vehículos",
+      "heightM": 2.45,
+      "file": "procedural/rancho/van.glb",
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "animated": true,
+      "bytes": 46788,
+      "sha256": "9c8677c542eff33d076c91dc8ac90915137af88f66bf925e5c04b6312397b47b"
+    },
+    "caballeriza": {
+      "name": "Caballeriza de tres puestos",
+      "category": "buildings",
+      "layer": "edificios",
+      "folder": "Instalaciones del rancho",
+      "heightM": 3.4,
+      "file": "procedural/rancho/caballeriza.glb",
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "bytes": 825912,
+      "sha256": "1175380cf009ee5afbcade0685d8844c34a6d92f4a8997d7ec7c9ba6b754020d"
+    },
+    "persona-turista": {
+      "name": "Turista con cámara",
+      "category": "people",
+      "layer": "personas",
+      "folder": "Visitantes",
+      "heightM": 1.76,
+      "file": "procedural/rancho/persona-turista.glb",
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "animated": true,
+      "bytes": 505408,
+      "sha256": "d6eb7bb752264f8338039019fce90aae569fd23ac616b30b64b50c22dad97042"
+    },
+    "persona-anfitriona": {
+      "name": "Anfitriona de recepción",
+      "category": "people",
+      "layer": "personas",
+      "folder": "Personal",
+      "heightM": 1.7,
+      "file": "procedural/rancho/persona-anfitriona.glb",
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "animated": true,
+      "bytes": 1365980,
+      "sha256": "cd9883537a4eeeadff11b20e6ffbc22f5426b51637a249e7a2ac6668a1a17353"
+    },
     "balizaUrbana": {
       "name": "Baliza urbana",
       "category": "lighting",

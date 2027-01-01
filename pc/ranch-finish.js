@@ -1,4 +1,4 @@
-import { finishVehicleSurface } from './vehicle-finish.js?v=20270101-4';
+import { finishVehicleSurface } from './vehicle-finish.js?v=20270101-8';
 import * as pc from 'playcanvas';
 import { finishFlora, isFloraMaterial } from './flora.js?v=20270101-2';
 import { applyRelief, enhanceExistingTexture, stoneTexture, woodTexture } from './relief-textures.js?v=20261230-6';

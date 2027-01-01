@@ -1,6 +1,6 @@
 import * as pc from 'playcanvas';
 
-export function createVehicleLights(entity, heading) {
+export function createVehicleLights(entity, heading, stationary = false) {
   const frame = new pc.Entity('Luces del vehículo', entity._app);
   entity.addChild(frame);
   frame.setLocalEulerAngles(0, -heading, 0);
@@ -27,56 +27,74 @@ export function createVehicleLights(entity, heading) {
   // Newer cars have the lens geometry as a separately named material. Use
   // those real lenses as emitters instead of adding floating light markers.
   const lensPositions = new Map();
+  let hasRear = false;
   for (const render of entity.findComponents('render')) for (const instance of render.meshInstances) {
     const name = instance.material.name || '';
     const stopOnly = /^Stop$/i.test(name);
     const rear = stopOnly || /tail.?light|brake.?light|calavera|pilotos/i.test(name);
     if (!rear && !/head.?light|faro|front.?light/i.test(name)) continue;
-    const positions = [];
-    if (!instance.mesh.getPositions(positions)) continue;
-    const transform = new pc.Mat4().mul2(inverse, instance.node.getWorldTransform());
-    for (let i=0; !stopOnly && i<positions.length; i+=3) {
-      transform.transformPoint(point.set(positions[i],positions[i+1],positions[i+2]),point);
-      const side = point.x < center ? -1 : 1, key = `${rear}:${side}`;
-      const bounds = lensPositions.get(key) || { min: new pc.Vec3(Infinity,Infinity,Infinity), max: new pc.Vec3(-Infinity,-Infinity,-Infinity) };
-      bounds.min.min(point); bounds.max.max(point); lensPositions.set(key,bounds);
+    // Mesh positions can be quantized integers. The render AABB already
+    // accounts for decoding, unlike the raw vertex buffer.
+    if (rear && !stopOnly) hasRear = true;
+    if (!rear) {
+      const transform = new pc.Mat4().mul2(inverse, instance.node.getWorldTransform());
+      const box = new pc.BoundingBox();
+      box.setFromTransformedAabb(instance.mesh.aabb, transform);
+      const a = box.getMin(), b = box.getMax();
+      for (const side of [-1, 1]) {
+        if (side < 0 ? a.x >= center : b.x <= center) continue;
+        // A single primitive can include both lenses and a connecting LED strip.
+        const x = a.x < center && b.x > center
+          ? center + .76 * ((side < 0 ? a.x : b.x) - center) : box.center.x;
+        lensPositions.set(side, new pc.Vec3(x, box.center.y, b.z));
+      }
     }
+    if (stationary) continue;
     const original=instance.material, lens=original.clone();
     lens.emissive=rear ? new pc.Color(1,.025,.016) : new pc.Color(1,.91,.73);
     lens.emissiveIntensity=0;lens.update();instance.material=lens;
     integrated.push({instance,original,lens,rear,stopOnly});
   }
   for (const rear of [false,true]) {
-    const material = new pc.StandardMaterial();
-    material.emissive = rear ? new pc.Color(1,.025,.016) : new pc.Color(1,.91,.73);
-    material.emissiveIntensity = rear ? 2 : 3;
-    material.diffuse = new pc.Color(.15,.12,.10);
-    material.update();
-    materials.push(material);
+    if (stationary && rear) break;
+    let material;
+    if (!stationary) {
+      material = new pc.StandardMaterial();
+      material.emissive = rear ? new pc.Color(1,.025,.016) : new pc.Color(1,.95,.84);
+      material.emissiveIntensity = rear ? 2 : 8;
+      material.diffuse = new pc.Color(.15,.12,.10);
+      material.update();
+      materials.push(material);
+    }
     for (const side of [-1,1]) {
       const anchor = entity.findByName(`luz-${rear ? 'trasera' : 'delantera'}-${side < 0 ? 'izq' : 'der'}`);
-      const lamp = new pc.Entity(rear ? 'Calavera' : 'Faro', entity._app);
-      frame.addChild(lamp);
-      const bounds=lensPositions.get(`${rear}:${side}`);
-      const position = bounds ? bounds.min.clone().lerp(bounds.min,bounds.max,.5) : anchor ? inverse.transformPoint(anchor.getPosition()) :
-        new pc.Vec3(center+side*width*.33,y,rear ? min.z-length*.006 : max.z+length*.006);
-      lamp.setLocalPosition(position);
-      if (anchor) lamp.setLocalScale(width*(rear ? .122 : .142),width*(rear ? .064 : .081),width*.006);
-      else lamp.setLocalScale(width*.095,width*.058,width*.034);
-      if(bounds) lamp.destroy();
-      else lamp.addComponent('render',{type:anchor ? 'box' : 'sphere',material,castShadows:false});
+      const integratedLamp = rear ? hasRear : lensPositions.has(side);
+      const position = (!rear && lensPositions.get(side)) || (anchor ? inverse.transformPoint(anchor.getPosition()) :
+        new pc.Vec3(center+side*width*.33,y,rear ? min.z-length*.006 : max.z+length*.006));
+      if (!integratedLamp && !stationary) {
+        const lamp = new pc.Entity(rear ? 'Calavera' : 'Faro', entity._app);
+        frame.addChild(lamp);
+        lamp.setLocalPosition(position);
+        if (anchor) lamp.setLocalScale(width*(rear ? .122 : .142),width*(rear ? .064 : .081),width*.006);
+        else lamp.setLocalScale(width*.095,width*.058,width*.034);
+        lamp.addComponent('render',{type:anchor ? 'box' : 'sphere',material,castShadows:false});
+      }
       if (rear) continue;
+      // PlayCanvas spots point down (-Y). Pitch toward the nose (+Z).
       const beam = new pc.Entity('Haz frontal', entity._app);
       frame.addChild(beam);
-      beam.setLocalPosition(position);
-      beam.setLocalEulerAngles(-79,side*5,0);
-      beam.addComponent('light',{
-        type:'spot', color:new pc.Color(1,.90,.73), intensity:4, range:22,
-        innerConeAngle:13, outerConeAngle:28, castShadows:false,
-        falloffMode:pc.LIGHTFALLOFF_INVERSESQUARED,
+      beam.setLocalPosition(position.x, position.y, max.z + .025);
+      beam.setLocalEulerAngles(-77, side * 5, 0);
+      beam.addComponent('light', {
+        type: 'spot', color: new pc.Color(1, .95, .84), intensity: 9, range: 18,
+        innerConeAngle: 11, outerConeAngle: 24, castShadows: false,
+        falloffMode: pc.LIGHTFALLOFF_LINEAR,
       });
     }
   }
+  if (stationary) return frame;
+  const parked = entity.findByName('Faros estacionados');
+  if (parked) parked.enabled = false;
   frame.enabled=false;
   return {
     update(braking) {
@@ -84,7 +102,7 @@ export function createVehicleLights(entity, heading) {
       // Mantener la luz de posición y sumar el stop en las dos calaveras.
       const tail = braking ? 5 : .12;
       for (const { lens, rear, stopOnly } of integrated) {
-        const intensity = stopOnly ? (braking ? 6 : 0) : rear ? tail : 3;
+        const intensity = stopOnly ? (braking ? 6 : 0) : rear ? tail : 8;
         if (lens.emissiveIntensity === intensity) continue;
         lens.emissiveIntensity = intensity;
         lens.update();
@@ -96,6 +114,7 @@ export function createVehicleLights(entity, heading) {
       }
     },
     destroy() {
+      if (parked) parked.enabled = true;
       frame.destroy();
       for(const {instance,original,lens} of integrated){instance.material=original;lens.destroy();}
       for (const material of materials) material.destroy();

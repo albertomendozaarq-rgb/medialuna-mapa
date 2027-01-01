@@ -1,6 +1,6 @@
 import { characterMotion, flightAltitude, isFlying } from './animated-characters.js?v=20270101-3';
 import * as pc from 'playcanvas';
-import { createVehicleLights } from './vehicle-lights.js?v=20270101-5';
+import { createVehicleLights } from './vehicle-lights.js?v=20270101-8';
 
 export const MAX_ROUTE_POINTS = 80;
 

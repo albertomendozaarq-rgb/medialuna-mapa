@@ -1,5 +1,5 @@
 import { loadRanchEnvironment } from './lighting.js?v=20261230-7';
-import { finishVehicleSurface } from './vehicle-finish.js?v=20270101-4';
+import { finishVehicleSurface } from './vehicle-finish.js?v=20270101-8';
 import { mountCharacter } from './animated-characters.js?v=20270101-3';
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';

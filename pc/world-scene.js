@@ -1,3 +1,4 @@
+import { createVehicleLights } from './vehicle-lights.js?v=20270101-8';
 import { mountCharacter, characterMotion, flightAltitude, isFlying } from './animated-characters.js?v=20270101-3';
 // Media Luna · escena PlayCanvas a partir de Media Luna World Data
 // ------------------------------------------------------------------------
@@ -10,12 +11,12 @@ import { mountCharacter, characterMotion, flightAltitude, isFlying } from './ani
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
 import { replaceOldPlants, swayMaterial } from './flora.js?v=20270101-2';
-import { createRoutePlayer, defaultHeading, footprint, motionKind, trafficKind } from './motion-route.js?v=20270101-6';
+import { createRoutePlayer, defaultHeading, footprint, motionKind, trafficKind } from './motion-route.js?v=20270101-8';
 import { createTraffic } from './traffic.js?v=20270101-6';
 import { createWind, windPart } from './wind.js?v=20270101-2';
-import { applySurfaces } from './surfaces.js?v=20270101-4';
+import { applySurfaces } from './surfaces.js?v=20270101-8';
 import { createReliefLibrary } from './relief-textures.js?v=20261230-7';
-import { finishRanchModel, animateRanchWater } from './ranch-finish.js?v=20270101-4';
+import { finishRanchModel, animateRanchWater } from './ranch-finish.js?v=20270101-8';
 import * as pc from 'playcanvas';
 import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20270101-3';
 import { createTerrain } from './terrain-layer.js?v=20261231-1';
@@ -375,12 +376,18 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       }
     }
     applySurfaces(pivot, o.surfaces, textureFor);
+    if (catalog.procedural[o.type]?.category === 'vehicles') {
+      const beams = createVehicleLights(pivot, defaultHeading(o.type), true);
+      if (beams) beams.name = 'Faros estacionados';
+    }
     return pivot;
   }
 
   function refreshStyled(o) {
     const previous = styled.get(o.id);
-    if (lifted.has(o.id) || !Object.keys(o.surfaces || {}).length) {
+    const parkedVehicle = catalog.procedural[o.type]?.category === 'vehicles' &&
+      !(animateRoutes && o.motionRoute?.points?.length >= 2);
+    if (lifted.has(o.id) || (!parkedVehicle && !Object.keys(o.surfaces || {}).length)) {
       previous?.destroy();
       styled.delete(o.id);
       return;

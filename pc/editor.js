@@ -15,7 +15,7 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20270101-7';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20270101-8';
 import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20270101-3';
 import { mountMarkers, storyData } from './story.js?v=20270101-3';
 import { MAX_WIND } from './wind.js';

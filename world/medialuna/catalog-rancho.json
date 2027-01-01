@@ -1,5 +1,37 @@
 {
   "procedural": {
+    "bronco4": {
+      "name": "Ford Bronco · 4 puertas",
+      "category": "vehicles",
+      "layer": "vehiculos",
+      "folder": "Vehículos",
+      "heightM": 1.91,
+      "file": "procedural/rancho/bronco4.glb",
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "animated": true,
+      "bytes": 335060,
+      "sha256": "edb90a7268330bef83f0fe2832a24884d69df2c2551ceccc821729d1d3c30f1b"
+    },
+    "modelY": {
+      "name": "Tesla Model Y",
+      "category": "vehicles",
+      "layer": "vehiculos",
+      "folder": "Vehículos",
+      "heightM": 1.63,
+      "file": "procedural/rancho/modelY.glb",
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "animated": true,
+      "bytes": 274960,
+      "sha256": "8a79348681105d96e0ce196f2474ad467c4c55250c1d8d476a144e3e2f17f91f"
+    },
     "volvo360c": {
       "name": "Volvo 360c · Concepto",
       "category": "vehicles",

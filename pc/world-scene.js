@@ -11,7 +11,7 @@ import { mountCharacter, characterMotion } from './animated-characters.js?v=2026
 //    (el editor «levanta» los objetos seleccionados para moverlos).
 import { createRoutePlayer, motionKind } from './motion-route.js?v=20261230-7';
 import { createWind, windPart } from './wind.js?v=20261231-1';
-import { applySurfaces } from './surfaces.js?v=20261209-4';
+import { applySurfaces } from './surfaces.js?v=20261231-2';
 import { createReliefLibrary } from './relief-textures.js?v=20261230-7';
 import { finishRanchModel, animateRanchWater } from './ranch-finish.js?v=20261231-1';
 import * as pc from 'playcanvas';

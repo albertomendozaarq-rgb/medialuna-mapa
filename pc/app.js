@@ -15,7 +15,7 @@ import { readPreview } from './local-draft.js?v=20261231-1';
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261231-1';
+import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20261231-2';
 import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';
 import { mountRain } from './rain.js?v=20261206-3';
 import { createLighting } from './lighting.js?v=20261230-7';

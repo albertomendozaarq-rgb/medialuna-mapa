@@ -1,5 +1,69 @@
 {
   "procedural": {
+    "volvo360c": {
+      "name": "Volvo 360c · Concepto",
+      "category": "vehicles",
+      "layer": "vehiculos",
+      "folder": "Vehículos",
+      "heightM": 1.87,
+      "file": "procedural/rancho/volvo360c.glb",
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "animated": true,
+      "bytes": 277132,
+      "sha256": "0fc17554fde7de893e70b151bca1c17fc67085603e734b97dda16b488fe1e300"
+    },
+    "lc1958": {
+      "name": "Toyota Land Cruiser 1958 · 4×4",
+      "category": "vehicles",
+      "layer": "vehiculos",
+      "folder": "Vehículos",
+      "heightM": 1.935,
+      "file": "procedural/rancho/lc1958.glb",
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "animated": true,
+      "bytes": 326208,
+      "sha256": "aac277e07ad9ba0a70443771be1159a44eded170b1e5d2ac1a6a6acb0969b73d"
+    },
+    "corollaHB": {
+      "name": "Toyota Corolla Hatchback",
+      "category": "vehicles",
+      "layer": "vehiculos",
+      "folder": "Vehículos",
+      "heightM": 1.455,
+      "file": "procedural/rancho/corollaHB.glb",
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "animated": true,
+      "bytes": 282428,
+      "sha256": "bf2a9530072f13e86a309a00b0bfbc9cff6b5b3cdd6873f78c1a265e5a04e64c"
+    },
+    "brightDrop": {
+      "name": "Chevrolet BrightDrop · Reparto eléctrico",
+      "category": "vehicles",
+      "layer": "vehiculos",
+      "folder": "Vehículos",
+      "heightM": 2.78,
+      "file": "procedural/rancho/brightDrop.glb",
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "animated": true,
+      "bytes": 247316,
+      "sha256": "222de6061f18b50828a3d48435a7c86e15877031b823337c20b964399f3c24f6"
+    },
     "camion": {
       "name": "Camión de carga",
       "category": "vehicles",

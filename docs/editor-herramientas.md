@@ -221,3 +221,13 @@ el espacio de los objetos ya colocados. Toda la propuesta entra en la capa
 **Edificios de contexto** y se puede deshacer en un paso. **Ver edificios**
 y **Ocultar edificios** alternan solo esa capa. El botón aparece en la vista
 cliente al publicar un borrador que incluya edificios de contexto.
+
+## Convivencia entre recorridos (`pc/traffic.js`)
+
+Todo elemento con ruta (vehículo, persona, animal u otro modelo) participa sin
+configurar nada: sigue al de adelante con margen, cede el paso en los cruces, se
+aparta a su derecha si viene alguien de frente y rodea a los detenidos. Las rutas
+guardadas no cambian. Se ve en la vista del cliente; la prueba de una sola ruta
+en el editor no incluye a los demás. Tamaño de cada uno: `footprint()` en
+`pc/motion-route.js`. Márgenes: `standoff` y `sideGap`.
+Prueba sin gráficos: `node tools/traffic/simulate.mjs [rutas.json]`.

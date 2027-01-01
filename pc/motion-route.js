@@ -132,6 +132,56 @@ export function vehicleSchedule(path, route, speed) {
   };
 }
 
+// Todo lo que tiene ruta convive con los demás. Algunos autos del catálogo están
+// en otra categoría pero en su capa.
+export function trafficKind(record, kind) {
+  return kind === 'model' && ['autos', 'vehiculos'].includes(record.layer) ? 'vehicle' : kind;
+}
+
+// Medio largo y medio ancho (m) vistos desde arriba, con el frente en +Z.
+function footprint(entity, heading, kind, category) {
+  const scale = entity.getWorldTransform().getScale().y;
+  if (kind === 'person') return { l: pc.math.clamp(.25 * scale, .15, .35), w: pc.math.clamp(.25 * scale, .15, .35) };
+  const inverse = new pc.Mat4().setTRS(entity.getPosition(),
+    new pc.Quat().mul2(entity.getRotation(), new pc.Quat().setFromEulerAngles(0, -heading, 0)), pc.Vec3.ONE).invert();
+  let l = 0, w = 0;
+  const point = new pc.Vec3();
+  for (const render of entity.findComponents('render')) for (const instance of render.meshInstances) {
+    const local = new pc.Mat4().mul2(inverse, instance.node.getWorldTransform());
+    const box = instance.mesh.aabb, a = box.getMin(), b = box.getMax();
+    for (const x of [a.x, b.x]) for (const y of [a.y, b.y]) for (const z of [a.z, b.z]) {
+      local.transformPoint(point.set(x, y, z), point);
+      l = Math.max(l, Math.abs(point.z)); w = Math.max(w, Math.abs(point.x));
+    }
+  }
+  // De árboles y lámparas estorba el tronco o el poste, no la copa.
+  const slender = ['vegetation', 'plants', 'lighting'].includes(category);
+  const [minL, maxL, minW, maxW] = kind === 'vehicle' ? [.6, 4.5, .4, 1.4] : slender ? [.15, .4, .15, .4] :
+    kind === 'model' ? [.15, 6, .15, 6] : [.15, 1.4, .1, .5];
+  return { l: pc.math.clamp(l, minL, maxL), w: pc.math.clamp(w, minW, maxW) };
+}
+
+// Punto de la ruta a `ahead` metros de la posición actual. Fuera del tramo que
+// falta por recorrer, y hacia atrás, continúa en línea recta.
+export function pathAhead(path, traveled, ahead, out) {
+  const { mode, length } = path;
+  const phase = mode === 'once' ? Math.min(traveled, length) : traveled % (mode === 'loop' ? length : 2 * length);
+  const reverse = phase > length, distance = reverse ? 2 * length - phase : phase;
+  const left = mode === 'loop' ? Infinity : reverse ? distance : length - distance;
+  const inside = Math.max(0, Math.min(ahead, left)), beyond = ahead - inside;
+  let along = distance + (reverse ? -inside : inside);
+  if (mode === 'loop') along %= length;
+  const point = pointAt(path, along);
+  if (beyond) {
+    const look = Math.min(.4, length * .15);
+    const from = pointAt(path, Math.max(0, along - look)), to = pointAt(path, Math.min(length, along + look));
+    const size = (Math.hypot(to.x - from.x, to.z - from.z) || 1) * (reverse ? -1 : 1);
+    point.x += (to.x - from.x) / size * beyond; point.z += (to.z - from.z) / size * beyond;
+  }
+  out.x = point.x; out.z = point.z;
+  return out;
+}
+
 export function createRoutePlayer(entity, record, kind, heightAt, {
   isOnTerrain = () => true, isLayerVisible = () => true,
 } = {}) {
@@ -164,22 +214,41 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
   const joint = new pc.Quat();
   const schedule = kind === 'vehicle' ? vehicleSchedule(path, route, speed) : null;
   const lights = schedule ? createVehicleLights(entity, heading) : null;
-  let distance = 0, elapsed = 0, rolling = 0, finished = false, yaw;
+  let distance = 0, elapsed = 0, clock = 0, rolling = 0, finished = false, parked = false, reversed = false, offset = 0, yaw;
+  const mover = trafficKind(record, kind);
+  // Participante del tráfico (traffic.js): decide su velocidad y cuánto se aparta.
+  const agent = {
+    kind: mover, half: footprint(entity, heading, mover, record.category), cruise: speed, speed, lateral: 0,
+    get still() { return finished || parked; },
+    get present() { return entity.enabled; },
+    get left() { return path.mode === 'once' ? path.length - distance : Infinity; },
+    at: (ahead, out) => pathAhead(path, distance, ahead, out),
+  };
   return {
+    agent, record,
     get finished() { return finished; },
     step(dt) {
       const previous = distance;
-      elapsed += dt;
+      clock += dt;
+      const pace = agent.speed;
+      // Estacionado corre el reloj normal; en marcha, al ritmo del tráfico.
+      elapsed += parked ? dt : dt * pace / speed;
       const drive = schedule?.(elapsed);
-      distance = drive?.distance ?? (path.mode === 'once' ? Math.min(distance + dt * speed, path.length) : distance + dt * speed);
+      distance = drive?.distance ?? (path.mode === 'once' ? Math.min(distance + dt * pace, path.length) : distance + dt * pace);
       const pose = routePose(path, distance);
       finished = drive?.finished ?? pose.finished;
+      parked = !!drive?.parked;
+      if (pose.reverse !== reversed) { agent.lateral *= -1; offset *= -1; } // dio la vuelta: cambia su derecha
+      reversed = pose.reverse;
       if (lights) lights.powered = !drive.parked;
-      characterMotion(entity, !finished && distance !== previous, speed, elapsed);
+      characterMotion(entity, !finished && distance - previous > dt * .08, pace, clock);
       const gait = finished || !limbs.length ? 0 : Math.sin(distance / strideScale * (kind === 'person' ? 11 : 8));
       const directionPose = drive?.parked && distance > 0 ? routePose(path, distance - .00001) : pose;
       const gear = schedule ? vehicleGear(path, route, directionPose) : 1;
-      const targetYaw = directionPose.yaw + heading + (gear === -1 ? 180 : 0);
+      // Al apartarse gira un poco hacia donde va, en vez de deslizarse de lado.
+      const moved = distance - previous, drift = moved > .0001 ? Math.atan2(agent.lateral - offset, moved) * pc.math.RAD_TO_DEG : 0;
+      offset = agent.lateral;
+      const targetYaw = directionPose.yaw - drift + heading + (gear === -1 ? 180 : 0);
       if (yaw === undefined || !dt) yaw = targetYaw;
       else if (!drive?.parked || distance !== previous) {
         const turn = ((targetYaw - yaw) % 360 + 540) % 360 - 180;
@@ -189,6 +258,11 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
       const visible = initiallyEnabled && isOnTerrain(pose.x, pose.z) && isLayerVisible(record.layer);
       entity.enabled = visible;
       if (!visible) return;
+      if (agent.lateral) {
+        const facing = pose.yaw * pc.math.DEG_TO_RAD;
+        pose.x -= Math.cos(facing) * agent.lateral;
+        pose.z += Math.sin(facing) * agent.lateral;
+      }
       const ground = heightAt(pose.x, pose.z);
       entity.setLocalPosition(pose.x, ground + base, pose.z);
       entity.setLocalEulerAngles(0, yaw, 0);

@@ -9,7 +9,8 @@ import { mountCharacter, characterMotion } from './animated-characters.js?v=2026
 //  · Modelos GLB publicados: una entidad por ejemplar, en un lote estático.
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
-import { createRoutePlayer, motionKind } from './motion-route.js?v=20261230-7';
+import { createRoutePlayer, motionKind } from './motion-route.js?v=20261231-4';
+import { createTraffic } from './traffic.js?v=20261231-4';
 import { createWind, windPart } from './wind.js?v=20261231-1';
 import { applySurfaces } from './surfaces.js?v=20261231-2';
 import { createReliefLibrary } from './relief-textures.js?v=20261230-7';
@@ -486,12 +487,15 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       if(animated) requestWindFrame?.();
     });
   }
+  // Nadie choca: se siguen, ceden el paso y se apartan (traffic.js).
+  const traffic = createTraffic(routePlayers.map(player => player.agent));
   if (routePlayers.length) {
     for (const player of routePlayers) player.step(0);
     requestWindFrame?.();
     app.on('update', dt => {
       if (document.hidden) return;
       let moved = false;
+      traffic.update(dt);
       for (const player of routePlayers) {
         if (player.finished) continue;
         player.step(dt);
@@ -505,7 +509,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   if (modulesBatch) app.batcher.generate();
 
   return {
-    catalog, env, wind, routePlayers, heightAt, isOnTerrain, isLayerVisible, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord, updateScales,
+    catalog, env, wind, routePlayers, traffic, heightAt, isOnTerrain, isLayerVisible, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord, updateScales,
     lift, drop, setLayerVisible, pickSphere, keyOf, holder, loadType, inspectModel, changeRecords,
     moduleEntityOf: id => moduleEntities.get(id), prepareMotion,
     applyMaterialEdits: (entity, overrides) => applySurfaces(entity, overrides, textureFor),

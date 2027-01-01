@@ -1,7 +1,7 @@
-import { mountCharacter } from './animated-characters.js?v=20261230-6';
+import { mountCharacter } from './animated-characters.js?v=20261231-5';
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
-import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261230-6';
+import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261231-5';
 
 const world = '../world/medialuna/';
 const params = new URLSearchParams(location.search);

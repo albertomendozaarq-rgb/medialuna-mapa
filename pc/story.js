@@ -1,4 +1,4 @@
-import { thumbnailFile } from './catalog-assets.js?v=20261206-7';
+import { thumbnailFile } from './catalog-assets.js?v=20261231-5';
 import * as pc from 'playcanvas';
 
 export function storyData(raw) {

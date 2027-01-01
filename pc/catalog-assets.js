@@ -1,4 +1,4 @@
-import { upgradeCharacterCatalog } from './animated-characters.js?v=20261230-6';
+import { upgradeCharacterCatalog } from './animated-characters.js?v=20261231-5';
 export function moduleUrl(type, entry, modbase) {
   return modbase && !entry.dynamic && !entry.bundled ? modbase + type.slice(4) + '.glb' : entry.server;
 }

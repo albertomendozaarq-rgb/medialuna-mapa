@@ -1,4 +1,4 @@
-import { mountCharacter, characterMotion } from './animated-characters.js?v=20261230-7';
+import { mountCharacter, characterMotion } from './animated-characters.js?v=20261231-5';
 // Media Luna · escena PlayCanvas a partir de Media Luna World Data
 // ------------------------------------------------------------------------
 // Compartido por el visualizador (pc/index.html) y el editor (pc/editor.html).
@@ -9,14 +9,14 @@ import { mountCharacter, characterMotion } from './animated-characters.js?v=2026
 //  · Modelos GLB publicados: una entidad por ejemplar, en un lote estático.
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
-import { createRoutePlayer, motionKind } from './motion-route.js?v=20261231-4';
+import { createRoutePlayer, motionKind } from './motion-route.js?v=20261231-5';
 import { createTraffic } from './traffic.js?v=20261231-4';
 import { createWind, windPart } from './wind.js?v=20261231-1';
 import { applySurfaces } from './surfaces.js?v=20261231-2';
 import { createReliefLibrary } from './relief-textures.js?v=20261230-7';
 import { finishRanchModel, animateRanchWater } from './ranch-finish.js?v=20261231-1';
 import * as pc from 'playcanvas';
-import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261230-7';
+import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20261231-5';
 import { createTerrain } from './terrain-layer.js?v=20261231-1';
 
 export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';

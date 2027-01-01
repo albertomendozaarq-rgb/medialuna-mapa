@@ -1,4 +1,4 @@
-import { characterMotion } from './animated-characters.js?v=20261230-7';
+import { characterMotion } from './animated-characters.js?v=20261231-5';
 import * as pc from 'playcanvas';
 import { createVehicleLights } from './vehicle-lights.js?v=20261230-7';
 
@@ -14,6 +14,7 @@ export function motionKind(record, catalog) {
 }
 
 export function initialRoute(record, kind) {
+  const bird = /^(gallina|gallo|poll|pat[ao]|patito)/.test(record.type);
   const { position: [x, , z], rotation, type } = record;
   const heading = ['suv', 'pickup', 'guayin', 'utv', 'tractor'].includes(type) ? -90 : 0;
   const forward = new pc.Quat(...rotation.quaternion).transformVector(
@@ -24,7 +25,7 @@ export function initialRoute(record, kind) {
   const dz = length > .01 ? distance * forward.z / length : distance;
   return {
     points: [[x, z], [+(x + dx).toFixed(3), +(z + dz).toFixed(3)]],
-    speed: kind === 'vehicle' ? 12 : kind === 'person' ? 4 : 5,
+    speed: kind === 'vehicle' ? 12 : kind === 'person' ? 4 : bird ? 2 : 4,
     smoothing: .7, mode: 'once', heading,
   };
 }

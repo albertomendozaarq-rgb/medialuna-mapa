@@ -1,0 +1,15 @@
+<!DOCTYPE html><script type="importmap">{"imports":{"playcanvas":"/pc/vendor/playcanvas.min.mjs"}}</script><style>body{margin:0;background:#9fb0b8}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas>
+<script type=module>
+// Revisión con el motor y los acabados reales del mapa. ?m=ruta.glb
+import * as pc from 'playcanvas'; import { finishRanchModel } from '/pc/ranch-finish.js'; import { createReliefLibrary } from '/pc/relief-textures.js';
+const q=new URLSearchParams(location.search), cv=document.querySelector('#c'), dev=await pc.createGraphicsDevice(cv,{deviceTypes:['webgl2'],antialias:true}); const app=new pc.AppBase(cv), o=new pc.AppOptions(); o.graphicsDevice=dev;
+o.componentSystems=[pc.RenderComponentSystem,pc.CameraComponentSystem,pc.LightComponentSystem,pc.AnimComponentSystem]; o.resourceHandlers=[pc.TextureHandler,pc.ContainerHandler,pc.AnimationHandler]; app.init(o); app.setCanvasResolution(pc.RESOLUTION_AUTO);
+app.scene.ambientLight=new pc.Color(.50,.53,.58); const cam=new pc.Entity(); cam.addComponent('camera',{clearColor:new pc.Color(.55,.63,.66),fov:28,nearClip:.01,toneMapping:pc.TONEMAP_ACES2}); app.root.addChild(cam);
+const sun=new pc.Entity(); sun.addComponent('light',{type:'directional',intensity:2.1,color:new pc.Color(1,.95,.86),castShadows:true,shadowDistance:12,shadowResolution:2048,normalOffsetBias:.02,shadowBias:.1}); sun.setEulerAngles(48,35,0); app.root.addChild(sun);
+const g=new pc.Entity(); g.addComponent('render',{type:'plane'}); const gm=new pc.StandardMaterial(); gm.diffuse.set(.42,.36,.27); gm.gloss=.1; gm.update(); g.render.material=gm; g.setLocalScale(12,1,12); app.root.addChild(g);
+const a=new pc.Asset('m','container',{url:q.get('m')}); app.assets.add(a); await new Promise((r,j)=>{a.once('load',r);a.once('error',e=>{document.title='ERR '+e;j(e)});app.assets.load(a)});
+const m=a.resource.instantiateRenderEntity({castShadows:true,receiveShadows:true}); app.root.addChild(m); if(!q.has('crudo')){const rel=createReliefLibrary(dev,'/world/medialuna/',[]); try{await finishRanchModel(m,'x',dev,k=>rel(k),'animals')}catch(e){console.error(e)}}
+m.addComponent('anim',{activate:true}); const clips=Object.fromEntries(a.resource.animations.map(x=>[x.resource.name,x.resource])); window.names=Object.keys(clips); app.autoRender=false; app.start(); let cur;
+window.shot=(clip,t,yaw,pitch,dist,ty=.5,tz=0,tx=0)=>{ if(clip!==cur){m.anim.assignAnimation('M',clips[clip],undefined,1,true);cur=clip} m.anim.baseLayer.play('M'); m.anim.baseLayer.activeStateCurrentTime=t; m.anim.playing=true; m.anim.update(0.00001); const e=new pc.Quat().setFromEulerAngles(-pitch,yaw,0), d=e.transformVector(new pc.Vec3(0,0,dist)); cam.setPosition(d.x+tx,d.y+ty,d.z+tz); cam.lookAt(tx,ty,tz); app.renderNextFrame=true; return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))) };
+document.title='ok';
+</script>

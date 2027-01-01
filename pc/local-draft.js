@@ -1,4 +1,4 @@
-const key = new URL('./editor.html', location.href).pathname;
+const key = new URL('./editor.html?v=20270101-3', location.href).pathname;
 let database;
 function openDatabase() {
   return database ??= new Promise((resolve, reject) => {

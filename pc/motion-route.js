@@ -1,4 +1,4 @@
-import { characterMotion, flightAltitude, isFlying } from './animated-characters.js?v=20270101-1';
+import { characterMotion, flightAltitude, isFlying } from './animated-characters.js?v=20270101-3';
 import * as pc from 'playcanvas';
 import { createVehicleLights } from './vehicle-lights.js?v=20261230-7';
 

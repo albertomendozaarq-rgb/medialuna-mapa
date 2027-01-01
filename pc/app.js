@@ -1,4 +1,4 @@
-import { readPreview } from './local-draft.js?v=20261231-1';
+import { readPreview } from './local-draft.js?v=20270101-3';
 // Media Luna · visor PlayCanvas (Fases 4–5 de la migración)
 // ------------------------------------------------------------------------
 // Lee EXCLUSIVAMENTE Media Luna World Data (../world/medialuna/), el formato
@@ -15,12 +15,12 @@ import { readPreview } from './local-draft.js?v=20261231-1';
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20270101-2';
+import { createWorld, loadObjects, masksFor } from './world-scene.js?v=20270101-3';
 import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';
 import { mountRain } from './rain.js?v=20261206-3';
 import { createLighting } from './lighting.js?v=20261230-7';
 
-import { mountStoryVisitor, storyData } from './story.js?v=20270101-2';
+import { mountStoryVisitor, storyData } from './story.js?v=20270101-3';
 
 const WORLD = '../world/medialuna/';
 const $ = s => document.querySelector(s);
@@ -98,7 +98,7 @@ try {
   const overlay=$('#loading');overlay.replaceChildren();
   const message=document.createElement('p');message.textContent=`No se pudo cargar el mapa. ${error.message}`;
   const retry=document.createElement('button');retry.textContent='Reintentar';retry.onclick=()=>location.reload();
-  const editor=document.createElement('a');editor.href='./editor.html';editor.textContent='Volver al editor';
+  const editor=document.createElement('a');editor.href='./editor.html?v=20270101-3';editor.textContent='Volver al editor';
   overlay.append(message,retry,editor);throw error;
 }
 const {objects,source,meta}=loaded;

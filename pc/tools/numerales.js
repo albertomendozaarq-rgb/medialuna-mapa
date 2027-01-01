@@ -1,4 +1,4 @@
-import { visitCategories, orderedMarkers } from '../story.js?v=20261208-1';
+import { visitCategories, orderedMarkers } from '../story.js?v=20270101-3';
 
 export default {
   id: 'numerales',

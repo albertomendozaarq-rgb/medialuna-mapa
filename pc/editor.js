@@ -1,4 +1,4 @@
-import { readDraft, writeDraft, writePreview } from './local-draft.js?v=20261231-1';
+import { readDraft, writeDraft, writePreview } from './local-draft.js?v=20270101-3';
 // Media Luna · Editor PlayCanvas (Fase 6 de la migración)
 // ------------------------------------------------------------------------
 // Construido con piezas de los repositorios oficiales de PlayCanvas que
@@ -15,15 +15,15 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20270101-2';
-import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20270101-2';
-import { mountMarkers, storyData } from './story.js?v=20270101-2';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20270101-3';
+import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20270101-3';
+import { mountMarkers, storyData } from './story.js?v=20270101-3';
 import { MAX_WIND } from './wind.js';
 import { inspectGLB } from '../module-format.js';
 import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';
 import { mountRain } from './rain.js?v=20261206-3';
 import { createLighting } from './lighting.js?v=20261230-7';
-import TOOL_FILES from './tools/index.js?v=20261206-6';
+import TOOL_FILES from './tools/index.js?v=20270101-3';
 
 const WORLD = '../world/medialuna/';
 const API = '../api/world.php';

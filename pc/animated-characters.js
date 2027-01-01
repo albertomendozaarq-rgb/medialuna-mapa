@@ -52,16 +52,37 @@ export function upgradeCharacterCatalog(catalog) {
     const entry = catalog.procedural[type];
     if (!entry) continue;
     Object.assign(entry, { animated: true, characterAsset: asset, file: `procedural/animated/${asset}.glb`,
-      thumbnail: `../world/medialuna/procedural/animated/${asset}.webp`, variants: [{node:'variant-0'}], note: ['pickup','suv','sedan'].includes(asset) ? 'Vehículo con ruedas articuladas y acabado PBR' : 'Modelo articulado con animación esquelética' });
+      thumbnail: clothing.has(type) ? `./thumbnails/${type}-ropa-1.webp` : `../world/medialuna/procedural/animated/${asset}.webp`, variants: [{node:'variant-0'}], note: ['pickup','suv','sedan'].includes(asset) ? 'Vehículo con ruedas articuladas y acabado PBR' : 'Modelo articulado con animación esquelética' });
   }
   for (const [type, [name, folder, heightM, paso, note]] of Object.entries(farm)) {
     const entry = catalog.procedural[type] ??= { name, category: 'animals', layer: 'fauna', folder, heightM };
     const asset = sharedModel[type] || type;
     Object.assign(entry, { animated: true, characterAsset: asset, paso, heightM, folder, file: `procedural/animated/${asset}.glb`,
-      thumbnail: `../world/medialuna/procedural/animated/${asset}.webp`, variants: [{node:'variant-0'}], note,
+      thumbnail: clothing.has(type) ? `./thumbnails/${type}-ropa-1.webp` : `../world/medialuna/procedural/animated/${asset}.webp`, variants: [{node:'variant-0'}], note,
       ...(isFlying(type) && { flying: true, altitude: flight[type] }) });
   }
 }
+// Prenda superior, pantalón y acento por oficio o integrante de la familia.
+const clothing = new Map(Object.entries({
+  sombrero: ['#d3bd8e','#464a37','#994932'],
+  persona: ['#78988d','#444b52','#cfa569'],
+  'persona-abuela': ['#a96872','#584157','#ebbc8c'],
+  'persona-abuelo': ['#ac9474','#56493e','#556c71'],
+  'persona-adolescente-chica': ['#367b7e','#404c6a','#db8856'],
+  'persona-adolescente-chico': ['#b65c41','#374657','#cda053'],
+  'persona-agricultora': ['#94a479','#4d5040','#ce7137'],
+  'persona-albanil': ['#e18a3c','#4d5360','#ead390'],
+  'persona-cocinera': ['#f2e8d2','#794237','#aa4933'],
+  'persona-guia': ['#bca370','#4b563a','#9a5039'],
+  'persona-jardinero': ['#659064','#394d42','#d1a65b'],
+  'persona-madre': ['#51807d','#51404b','#e0ae78'],
+  'persona-mesero': ['#f4efe1','#292b31','#8c3929'],
+  'persona-nina': ['#df9863','#664e77','#eeca60'],
+  'persona-nino': ['#598fa7','#394c5e','#e19640'],
+  'persona-padre': ['#919eaa','#4d413a','#b18456'],
+  'persona-ranchero': ['#70899e','#3c4655','#b14532'],
+  'persona-veterinaria': ['#60a59e','#285353','#deeee6'],
+}));
 const animations = new WeakMap();
 export function mountCharacter(pivot, model, container, record, enabled) {
   if (/^persona|sombrero|^nino$|^nina$|^mujer|mesero|turista|adultoMayor|hostes/.test(record.type)) {
@@ -69,11 +90,19 @@ export function mountCharacter(pivot, model, container, record, enabled) {
     // hair, eyes and the material textures remain as authored.
     let seed=0;for(const letter of String(record.id || record.type))seed=(seed*31+letter.charCodeAt(0))>>>0;
     const colors=['#657767','#9a7657','#6d8393','#9b8a6f','#754b45','#637158'];
+    const palette = clothing.get(record.type);
     const clones=new Map();
     for(const render of model.findComponents('render'))for(const instance of render.meshInstances){
       const original=instance.material;
       if(!/shirt|pants|lightblue|orange|limegreen|red|white|grey/i.test(original.name||''))continue;
-      if(!clones.has(original)){const material=original.clone();material.diffuse.fromString(colors[(seed+clones.size*3)%colors.length]);material.update();clones.set(original,material);}
+      if (!clones.has(original)) {
+        const material = original.clone();
+        const slot = /pants|grey/i.test(original.name) ? 1 :
+          /orange|limegreen/i.test(original.name) || (groups.farmer.includes(record.type) && /red/i.test(original.name)) ? 2 : 0;
+        material.diffuse.fromString(palette ? palette[slot] : colors[(seed + clones.size * 3) % colors.length]);
+        material.update();
+        clones.set(original, material);
+      }
       instance.material=clones.get(original);
     }
     pivot.once('destroy',()=>{for(const material of clones.values())material.destroy();});

@@ -1,5 +1,37 @@
 {
   "procedural": {
+    "rav4": {
+      "name": "Toyota RAV4 · Híbrida",
+      "category": "vehicles",
+      "layer": "vehiculos",
+      "folder": "Vehículos",
+      "heightM": 1.69,
+      "file": "procedural/rancho/rav4.glb",
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "animated": true,
+      "bytes": 318240,
+      "sha256": "e9672a47f746868262f2bad9807b10e4309698b1d56e30721838132e07e212cb"
+    },
+    "outlander": {
+      "name": "Mitsubishi Outlander · SE",
+      "category": "vehicles",
+      "layer": "vehiculos",
+      "folder": "Vehículos",
+      "heightM": 1.745,
+      "file": "procedural/rancho/outlander.glb",
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "animated": true,
+      "bytes": 299252,
+      "sha256": "4a7059059389ff9526252100a56b5ef0bd4508884edb75b53bf77c7fa6a4d9d9"
+    },
     "tacoma": {
       "name": "Toyota Tacoma · Doble cabina",
       "category": "vehicles",

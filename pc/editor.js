@@ -16,15 +16,15 @@ import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
 import { mountShareButton } from './share-link.js?v=20270101-1';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20270102-1';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20270102-2';
 import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20270101-20';
 import { mountMarkers, storyData } from './story.js?v=20270101-20';
 import { MAX_WIND } from './wind.js';
 import { inspectGLB } from '../module-format.js';
 import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';
 import { mountRain } from './rain.js?v=20261206-3';
-import { createLighting } from './lighting.js?v=20261230-7';
-import TOOL_FILES from './tools/index.js?v=20270101-23';
+import { createLighting } from './lighting.js?v=20270101-24';
+import TOOL_FILES from './tools/index.js?v=20270101-24';
 
 const WORLD = '../world/medialuna/';
 const API = '../api/world.php';
@@ -365,7 +365,7 @@ function applyRecord(o) {
   W.updateRecord(cur);
   if (ent && !moduleEntityOf(cur.id)) {
     W.applyMaterialEdits(ent, cur.surfaces);
-    W.supportBuilding(ent, cur);
+    W.fitStructure(ent, cur);
   }
 }
 function commit(name, before, after) {

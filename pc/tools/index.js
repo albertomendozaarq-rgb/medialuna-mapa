@@ -12,5 +12,5 @@ export default [
   './espacios.js?v=20270101-3',
   './suelos.js',
   './materiales.js?v=20270101-23',
-  './iluminacion.js?v=20270101-3',
+  './iluminacion.js?v=20270101-24',
 ];

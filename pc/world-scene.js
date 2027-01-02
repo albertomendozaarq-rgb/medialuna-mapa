@@ -1,3 +1,4 @@
+import { fenceMesh, followsSlope } from './fence-terrain.js?v=20270101-24';
 import { foundation, levelRotation } from './foundations.js?v=20270101-23';
 import { createBridgeFloor } from './bridge-floor.js?v=20270101-22';
 import { vehicleWheels, groundVehicle } from './vehicle-ground.js?v=20270101-20';
@@ -24,7 +25,7 @@ import { createReliefLibrary } from './relief-textures.js?v=20261230-7';
 import { finishRanchModel, animateRanchWater } from './ranch-finish.js?v=20270101-23';
 import * as pc from 'playcanvas';
 import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20270101-20';
-import { createTerrain } from './terrain-layer.js?v=20270101-12';
+import { createTerrain } from './terrain-layer.js?v=20270101-24';
 
 export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';
 
@@ -180,7 +181,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
 
   const keyOf = o => `${o.type}|${(o.procedural?.variant ?? 0) % (catalog.procedural[o.type]?.variants?.length || 1)}`;
   function isBuilding(o) {
-    if (o.type === 'letrero-servicios-spa') return false;
+    if (followsSlope(o.type) || o.type === 'letrero-servicios-spa') return false;
     const entry = catalog.procedural[o.type] || catalog.modules[o.type];
     return o.type === 'banos' || entry?.category === 'buildings' || o.category === 'buildings' ||
       o.layer === 'edificios' || o.layer === 'edificios-contexto';
@@ -188,10 +189,25 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   function objectMatrix(o) {
     const rotation = new pc.Quat(...o.rotation.quaternion);
     return new pc.Mat4().setTRS(new pc.Vec3(...o.position),
-      isBuilding(o) ? levelRotation(rotation) : rotation, new pc.Vec3(...o.scale));
+      isBuilding(o) || followsSlope(o.type) ? levelRotation(rotation) : rotation, new pc.Vec3(...o.scale));
   }
   const footings = new WeakMap();
-  function supportBuilding(entity, record) {
+  function fitStructure(entity, record) {
+    if (followsSlope(record.type)) {
+      entity.setLocalRotation(levelRotation(entity.getLocalRotation()));
+      const matrix = entity.getWorldTransform();
+      const batch = batches.get(keyOf(record));
+      if (!batch) return;
+      const renders = entity.findComponents('render');
+      batch.parts.forEach((part, i) => {
+        const render = renders[i];
+        render.entity.setLocalPosition(0,0,0);
+        render.entity.setLocalEulerAngles(0,0,0);
+        render.entity.setLocalScale(1,1,1);
+        render.meshInstances[0].mesh = fenceMesh(device, part, [matrix], terrainLayer, true);
+      });
+      return;
+    }
     footings.get(entity)?.destroy();
     footings.delete(entity);
     if (!isBuilding(record)) return;
@@ -287,6 +303,20 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     b.lod = null;
     if (!list.length) return;
     const mats = list.map(objectMatrix);
+    if (followsSlope(b.type)) {
+      // Las secciones ya no son idénticas: agrupar por material en lotes
+      // acotados para no duplicar una entidad por cada metro de cerca.
+      for (let i=0; i<mats.length; i+=24) {
+        const group = mats.slice(i,i+24);
+        const entity = new pc.Entity(b.type);
+        const meshInstances = b.parts.map(part =>
+          new pc.MeshInstance(fenceMesh(device, part, group, terrainLayer), part.material));
+        entity.addComponent('render', { meshInstances, castShadows: true, receiveShadows: true });
+        holder.addChild(entity);
+        b.entities.push(entity);
+      }
+      return;
+    }
     const detail = b.parts.some(part => part.lod !== undefined) ? { mats, near: null, levels: [[], []],
       reach: list.map(o => nearDistance(catalog.procedural[o.type].heightM * Math.max(...o.scale))) } : null;
     for (const part of b.parts) {
@@ -428,7 +458,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     applySurfaces(pivot, o.surfaces, textureFor);
     if (trafficKind(o, motionKind(o, catalog)) === 'vehicle') parkLights(pivot);
     restOnSurface(pivot, o);
-    supportBuilding(pivot, o);
+    fitStructure(pivot, o);
     return pivot;
   }
 
@@ -451,7 +481,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       entity.setLocalRotation(new pc.Quat(...o.rotation.quaternion));
       entity.setLocalScale(...o.scale);
       applySurfaces(entity, o.surfaces, textureFor);
-      supportBuilding(entity, o);
+      fitStructure(entity, o);
     }
     entity.enabled = !layerHidden.has(o.layer);
   }
@@ -526,7 +556,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       e.setLocalPosition(...o.position); e.setLocalRotation(new pc.Quat(...o.rotation.quaternion)); e.setLocalScale(...o.scale);
       applySurfaces(e, o.surfaces, textureFor);
       restOnSurface(e, o);
-      supportBuilding(e, o);
+      fitStructure(e, o);
     } else if (!lifted.has(o.id)) { refreshStyled(o); rebuild(keyOf(o)); }
   }
 
@@ -545,7 +575,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       if (module) {
         module.setLocalScale(...scale);
         restOnSurface(module, record);
-        supportBuilding(module, record);
+        fitStructure(module, record);
       }
       else if (!lifted.has(id)) changed.add(keyOf(record));
     }
@@ -707,7 +737,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     catalog, env, wind, routePlayers, traffic, trafficFor, heightAt, wheelHeightAt, routeHeightAt, restOnSurface, isOnTerrain, isLayerVisible, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord, updateScales,
     lift, drop, setLayerVisible, pickSphere, keyOf, holder, loadType, inspectModel, changeRecords,
     moduleEntityOf: id => moduleEntities.get(id), prepareMotion,
-    supportBuilding,
+    fitStructure,
     applyMaterialEdits: (entity, overrides) => applySurfaces(entity, overrides, textureFor),
     regenerateModules: () => modulesBatch && app.batcher.generate(),
   };

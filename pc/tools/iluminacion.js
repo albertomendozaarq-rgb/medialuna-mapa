@@ -6,7 +6,7 @@
 //  · Propiedades de la lámpara seleccionada: color, intensidad, alcance y,
 //    en postes de área (reflector), ángulo y penumbra.
 // La hora elegida se guarda con el borrador y la ve el cliente al publicar.
-import { validLight } from '../lighting.js?v=20261204-2';
+import { validLight } from '../lighting.js?v=20270101-24';
 import { thumbnailFile } from '../catalog-assets.js?v=20270101-20';
 
 const LAMPS = ['farol', 'luzCalida', 'luzSendero', 'luzPoste', 'luzProyector'];

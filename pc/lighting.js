@@ -20,7 +20,29 @@ const DEFAULTS = {
   luzProyector: { kind: 'spot', intensity: 55, distance: 38, color: '#ffd7a0', angle: 32, penumbra: 0.35 },
   luzPoste: { kind: 'spot', intensity: 70, distance: 52, color: '#fff1cf', angle: 55, penumbra: 0.5 },
 };
-const HEIGHT = { luzSendero: 0.55, luzPoste: 4.2, luzProyector: 0.7 };
+// Centros de las micas en metros locales. El brazo de los tres postes
+// apunta hacia +X; sus pantallas proyectan hacia abajo y hacia la calle.
+const LAMPS = {
+  posteVial: { x: 1.37, y: 4.97, tilt: 22 },
+  posteMadera: { x: .64, y: 4.14, tilt: 14 },
+  luzPoste: { x: .825, y: 4.5, tilt: 28 },
+  farol: { y: 1.42 }, luzCalida: { y: 2.11 }, luzSendero: { y: .465 },
+  farolPlaza: { y: 2.85 }, balizaUrbana: { y: .815 }, luzProyector: { y: .7 },
+};
+
+export function fixturePose(o, height) {
+  const lamp = LAMPS[o.type];
+  const q = o.rotation?.quaternion;
+  const rotation = q ? new pc.Quat(...q) : new pc.Quat().setFromEulerAngles(
+    ...(o.rotation?.euler || [0,0,0]).map(a => a * pc.math.RAD_TO_DEG));
+  const scale = o.scale || [1,1,1];
+  const offset = new pc.Vec3((lamp?.x || 0)*scale[0], height*scale[1], 0);
+  const position = rotation.transformVector(offset).add(new pc.Vec3(...o.position));
+  // Los reflectores orientables conservan el frente local +Z.
+  const aim = lamp?.tilt ? new pc.Quat().setFromEulerAngles(0,0,lamp.tilt)
+    : new pc.Quat().setFromEulerAngles(-72.3,0,0);
+  return { position, rotation: rotation.mul(aim) };
+}
 export const lightDefaults = type => ({ ...(DEFAULTS[type] || DEFAULTS.farol) });
 export function validLight(v) {
   return v && ['point', 'spot'].includes(v.kind) && Number.isFinite(v.intensity) && v.intensity >= 0 && v.intensity <= 200 &&
@@ -124,7 +146,7 @@ export function createLighting(app, { camera, catalog, settings = { realTime: tr
   const defaultsOf = type => ({ ...(fixtureOf(type)?.light || lightDefaults(type)) });
   function cfgOf(o) { return validLight(o.light) ? o.light : defaultsOf(o.type); }
   const emitterOf = (type, cfg) => Number.isFinite(cfg.emitterHeight)
-    ? clamp(cfg.emitterHeight, 0, 50) : fixtureOf(type)?.emitterHeight ?? HEIGHT[type] ?? 1.5;
+    ? clamp(cfg.emitterHeight, 0, 50) : LAMPS[type]?.y ?? fixtureOf(type)?.emitterHeight ?? 1.5;
   function updateFixture(f) {
     const o = f.record, cfg = cfgOf(o), e = f.entity;
     const kind = cfg.kind === 'spot' ? 'spot' : 'omni';
@@ -135,15 +157,12 @@ export function createLighting(app, { camera, catalog, settings = { realTime: tr
     e.light.intensity = cfg.intensity / 9 * state.night;
     e.light.range = cfg.distance;
     e.enabled = state.night > 0.04 && f.visible !== false;
-    const s = o.scale?.[1] ?? 1, h = emitterOf(o.type, cfg) * s;
-    e.setPosition(o.position[0], o.position[1] + h, o.position[2]);
+    const pose = fixturePose(o, emitterOf(o.type, cfg));
+    e.setPosition(pose.position);
     if (kind === 'spot') {
       e.light.outerConeAngle = cfg.angle;
       e.light.innerConeAngle = cfg.angle * (1 - cfg.penumbra);
-      // Hacia el frente del objeto y un poco abajo (como el mapa anterior).
-      const yaw = (o.rotation?.euler?.[1] ?? 0) * 180 / Math.PI;
-      e.setEulerAngles(0, yaw, 0);
-      e.rotateLocal(-90 + 17.7, 0, 0);
+      e.setRotation(pose.rotation);
     }
   }
   function sync(records) {

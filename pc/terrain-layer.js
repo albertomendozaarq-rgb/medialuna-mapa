@@ -501,5 +501,6 @@ export async function createTerrain(app, { worldBase, heightmap, masksUrls = nul
     return best;
   }
 
-  return { entity, heightAt, wheelHeightAt, surfaceAt, soils: soilDefinitions.map((soil, i) => ({ ...soil, preview: photoTypes[i] ? `materials/photographic/${photoTypes[i]}_diff.jpg` : `terrain/${soil.tile}` })), paint, snapshot, restore, region, setBrush, serialize, masks, worldBase };
+  const grid = { x0, z0, stepX: W / (SX - 1), stepZ: D / (SZ - 1) };
+  return { entity, grid, heightAt, wheelHeightAt, surfaceAt, soils: soilDefinitions.map((soil, i) => ({ ...soil, preview: photoTypes[i] ? `materials/photographic/${photoTypes[i]}_diff.jpg` : `terrain/${soil.tile}` })), paint, snapshot, restore, region, setBrush, serialize, masks, worldBase };
 }

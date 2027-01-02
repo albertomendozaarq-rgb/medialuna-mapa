@@ -12,7 +12,7 @@ import { mountCharacter, characterMotion, flightAltitude, isFlying } from './ani
 //    (el editor «levanta» los objetos seleccionados para moverlos).
 import { replaceOldPlants, swayMaterial } from './flora.js?v=20270101-2';
 import { createRoutePlayer, defaultHeading, footprint, motionKind, trafficKind } from './motion-route.js?v=20270101-9';
-import { createTraffic } from './traffic.js?v=20270101-9';
+import { createTraffic } from './traffic.js?v=20270101-11';
 import { createGate, slideGate } from './gates.js?v=20270101-1';
 import { createWind, windPart } from './wind.js?v=20270101-2';
 import { applySurfaces } from './surfaces.js?v=20270101-8';

@@ -80,7 +80,8 @@ function run(actors, useTraffic) {
 let failed = 0;
 for (const [name, actors] of Object.entries(scenes)) {
   const before = run(actors, false), after = run(actors, true);
-  const ok = after.touching <= before.touching * .25 && after.done; // se admite un roce breve
+  const pedestrian = actors.some(a => a.kind === 'person') && actors.some(a => a.kind === 'vehicle');
+  const ok = after.done && (pedestrian ? after.touching === 0 : after.touching <= before.touching * .25);
   if (!ok) failed++;
   console.log(`${ok ? 'bien ' : 'MAL  '} ${name}: traslape ${before.touching.toFixed(1)} s → ${after.touching.toFixed(1)} s · dura ${before.seconds.toFixed(0)} → ${after.seconds.toFixed(0)} s · espera máx ${after.longest.toFixed(1)} s · vaivenes lado/velocidad/giro ${after.swings.join('/')} · a la fuerza ${after.forced}${after.done ? '' : ' · NO TERMINA'} ${after.who}`);
 }

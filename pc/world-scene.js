@@ -1,5 +1,5 @@
-import { fenceMesh, followsSlope } from './fence-terrain.js?v=20270102-4';
-import { foundation, levelRotation } from './foundations.js?v=20270102-4';
+import { fenceMesh, followsSlope } from './fence-terrain.js?v=20270102-5';
+import { foundation, floorProfile, levelRotation } from './foundations.js?v=20270102-5';
 import { createBridgeFloor } from './bridge-floor.js?v=20270101-22';
 import { vehicleWheels, groundVehicle } from './vehicle-ground.js?v=20270101-20';
 import { parkLights } from './vehicle-lights.js?v=20270101-22';
@@ -144,13 +144,46 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   const terrainLayer = await createTerrain(app, { worldBase, heightmap: H, masksUrls, localMasks });
   const terrain = terrainLayer.entity;
   const bridges = createBridgeFloor(isLayerVisible);
-  const routeHeightAt = (x, z) => bridges.at(x, z, heightAt(x, z));
-  const wheelHeightAt = (x, z) => bridges.at(x, z, terrainLayer.wheelHeightAt(x, z));
+  const floors = new Map(), profiles = new Map();
+  const isSupport = o => o.type === 'puente' || isBuilding(o);
+  const changedFloors = new Set();
+  let loadingObjects = true;
+  function registerFloor(o) {
+    const key = keyOf(o);
+    if (!profiles.has(key)) {
+      const parts = batches.get(key)?.parts;
+      if (!parts) return;
+      profiles.set(key, floorProfile(parts));
+    }
+    const profile = profiles.get(key);
+    if (!profile) return;
+    const matrix = objectMatrix(o);
+    if (!loadingObjects && floors.has(o.id)) changedFloors.add(floors.get(o.id));
+    floors.set(o.id, { profile, layer:o.layer, inverse:matrix.clone().invert().data,
+      y:matrix.data[13] + profile.y*matrix.data[5] });
+    if (!loadingObjects) changedFloors.add(floors.get(o.id));
+  }
+  function covers({profile,inverse:m},x,z) {
+    return profile.contains(m[0]*x+m[8]*z+m[12], m[2]*x+m[10]*z+m[14]);
+  }
+  function buildingAt(x,z) {
+    let top;
+    for (const floor of floors.values()) {
+      const {layer,y} = floor;
+      if (!isLayerVisible(layer) || y <= top) continue;
+      if (covers(floor,x,z)) top = y;
+    }
+    return top;
+  }
+  const routeHeightAt = (x, z) => bridges.at(x, z, buildingAt(x,z) ?? heightAt(x, z));
+  const wheelHeightAt = (x, z) => bridges.at(x, z, buildingAt(x,z) ?? terrainLayer.wheelHeightAt(x, z));
+  const fenceGround = {grid:terrainLayer.grid, wheelHeightAt};
   function restOnSurface(entity, record) {
+    if (record.manualHeight || isSupport(record) || isFlying(record.type)) return;
     const kind = trafficKind(record, motionKind(record, catalog));
-    if ((kind === 'person' || kind === 'animal') && !isFlying(record.type)) {
+    if (kind !== 'vehicle') {
       const [x, y, z] = record.position;
-      entity.setLocalPosition(x, bridges.at(x, z, y), z);
+      entity.setLocalPosition(x, bridges.at(x, z, buildingAt(x,z) ?? y), z);
     }
     if (kind !== 'vehicle') return;
     groundVehicle(entity, vehicleWheels(entity, record.type), wheelHeightAt);
@@ -204,7 +237,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
         render.entity.setLocalPosition(0,0,0);
         render.entity.setLocalEulerAngles(0,0,0);
         render.entity.setLocalScale(1,1,1);
-        render.meshInstances[0].mesh = fenceMesh(device, part, [matrix], terrainLayer, true);
+        render.meshInstances[0].mesh = fenceMesh(device, part, [matrix], fenceGround, true, [record.manualHeight]);
       });
       return;
     }
@@ -216,6 +249,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     const parts = entity.findComponents('render').flatMap(render => render.meshInstances.map(mi => ({
       mesh: mi.mesh, material: mi.material, local: new pc.Mat4().mul2(inv, mi.node.getWorldTransform()),
     })));
+    if (record.type.startsWith('mod:') && !profiles.has(keyOf(record))) profiles.set(keyOf(record),floorProfile(parts));
     const base = foundation(device, parts, [matrix], terrainLayer.wheelHeightAt, true);
     if (base) { entity.addChild(base); footings.set(entity, base); }
   }
@@ -302,7 +336,14 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     const list = [...b.members].filter(id => !lifted.has(id) && !styled.has(id) && !layerHidden.has(records.get(id)?.layer)).map(id => records.get(id));
     b.lod = null;
     if (!list.length) return;
-    const mats = list.map(objectMatrix);
+    const mats = list.map(o => {
+      const matrix = objectMatrix(o);
+      if (!isSupport(o) && !o.manualHeight && !isFlying(o.type)) {
+        const [x,y,z] = o.position;
+        matrix.data[13] = bridges.at(x,z,buildingAt(x,z) ?? y);
+      }
+      return matrix;
+    });
     if (followsSlope(b.type)) {
       // Las secciones ya no son idénticas: agrupar por material en lotes
       // acotados para no duplicar una entidad por cada metro de cerca.
@@ -310,7 +351,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
         const group = mats.slice(i,i+24);
         const entity = new pc.Entity(b.type);
         const meshInstances = b.parts.map(part =>
-          new pc.MeshInstance(fenceMesh(device, part, group, terrainLayer), part.material));
+          new pc.MeshInstance(fenceMesh(device, part, group, fenceGround, false, list.slice(i,i+24).map(o=>o.manualHeight)), part.material));
         entity.addComponent('render', { meshInstances, castShadows: true, receiveShadows: true });
         holder.addChild(entity);
         b.entities.push(entity);
@@ -481,12 +522,33 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       entity.setLocalRotation(new pc.Quat(...o.rotation.quaternion));
       entity.setLocalScale(...o.scale);
       applySurfaces(entity, o.surfaces, textureFor);
+      restOnSurface(entity, o);
       fitStructure(entity, o);
     }
     entity.enabled = !layerHidden.has(o.layer);
   }
 
   function refreshDeckUsers() {
+    // Al elevar, trasladar o quitar un edificio, actualizar sólo los objetos
+    // de su huella anterior y nueva. No modificar el mapa al cargar u ocultar.
+    if (changedFloors.size) {
+      const affected = new Set();
+      for (const o of records.values()) {
+        if (o.manualHeight || isSupport(o) || isFlying(o.type) || activeRoutes.has(o.id)) continue;
+        const [x,,z] = o.position;
+        for (const floor of changedFloors) {
+          if (!covers(floor,x,z)) continue;
+          o.position[1] = +wheelHeightAt(x,z).toFixed(4);
+          if (!moduleEntities.has(o.id)) affected.add(keyOf(o));
+          break;
+        }
+      }
+      changedFloors.clear();
+      affected.forEach(rebuild);
+    }
+    for (const [id, entity] of styled) {
+      if (!activeRoutes.has(id)) restOnSurface(entity, records.get(id));
+    }
     for (const [id, entity] of moduleEntities) {
       if (!activeRoutes.has(id)) restOnSurface(entity, records.get(id));
     }
@@ -511,6 +573,10 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       refreshStyled(o);
       if (rebuildNow) rebuild(keyOf(o));
     }
+    if (isBuilding(o)) {
+      registerFloor(o);
+      if (rebuildNow) refreshDeckUsers();
+    }
     stats.objects++;
   }
 
@@ -518,7 +584,9 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     const o = records.get(id);
     if (!o) return;
     records.delete(id);
-    if (o.type === 'puente') {
+    if (isSupport(o)) {
+      if (floors.has(id)) changedFloors.add(floors.get(id));
+      floors.delete(id);
       bridges.remove(id);
       if (rebuildNow) refreshDeckUsers();
     }
@@ -542,13 +610,14 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       else removeRecord(object.id, { rebuildNow: false });
     }
     new Set(items.map(keyOf)).forEach(rebuild);
-    if (items.some(o => o.type === 'puente')) refreshDeckUsers();
+    if (items.some(isSupport)) refreshDeckUsers();
   }
 
   // Aplica a la escena el registro ya modificado (posición, rotación…).
   function updateRecord(o) {
-    if (o.type === 'puente') {
-      bridges.set(o, objectMatrix(o));
+    if (isSupport(o)) {
+      if (isBuilding(o)) registerFloor(o);
+      else bridges.set(o, objectMatrix(o));
       refreshDeckUsers();
     }
     if (moduleEntities.has(o.id)) {
@@ -567,8 +636,9 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       const record = records.get(id);
       if (!record) continue;
       record.scale = [...scale];
-      if (record.type === 'puente') {
-        bridges.set(record, objectMatrix(record));
+      if (isSupport(record)) {
+        if (isBuilding(record)) registerFloor(record);
+        else bridges.set(record, objectMatrix(record));
         deckChanged = true;
       }
       const module = moduleEntities.get(id) || styled.get(id);
@@ -606,7 +676,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   function pickSphere(o) {
     const c = catalog.procedural[o.type] || catalog.modules[o.type] || {};
     const h = (c.heightM || 2) * Math.max(...o.scale);
-    return { center: new pc.Vec3(o.position[0], o.position[1] + h * 0.45, o.position[2]), radius: Math.max(0.6, h * 0.55) };
+    return { center: new pc.Vec3(o.position[0], (o.manualHeight || isSupport(o) || isFlying(o.type) ? o.position[1] : buildingAt(o.position[0],o.position[2]) ?? o.position[1]) + h * 0.45, o.position[2]), radius: Math.max(0.6, h * 0.55) };
   }
 
   replaceOldPlants(objects);
@@ -626,8 +696,9 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
 
   const routePlayers = [];
   const activeRoutes = new Set();
-  for (const o of objects) if (o.type === 'puente') addRecord(o, { rebuildNow: false });
-  for (const o of objects) if (o.type !== 'puente') addRecord(o, { rebuildNow: false });
+  for (const o of objects) if (isSupport(o)) addRecord(o, { rebuildNow: false });
+  for (const o of objects) if (!isSupport(o)) addRecord(o, { rebuildNow: false });
+  loadingObjects = false;
   if (animateRoutes) {
     const animated = objects.filter(o => o.motionRoute?.points?.length >= 2 &&
       motionKind(o, catalog));
@@ -737,7 +808,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     catalog, env, wind, routePlayers, traffic, trafficFor, heightAt, wheelHeightAt, routeHeightAt, restOnSurface, isOnTerrain, isLayerVisible, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord, updateScales,
     lift, drop, setLayerVisible, pickSphere, keyOf, holder, loadType, inspectModel, changeRecords,
     moduleEntityOf: id => moduleEntities.get(id), prepareMotion,
-    fitStructure,
+    fitStructure, isSupport,
     applyMaterialEdits: (entity, overrides) => applySurfaces(entity, overrides, textureFor),
     regenerateModules: () => modulesBatch && app.batcher.generate(),
   };

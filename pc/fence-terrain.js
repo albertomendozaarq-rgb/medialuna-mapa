@@ -37,12 +37,12 @@ function template(part) {
 // Cortar las caras en los límites y diagonales de la misma malla que dibuja
 // el terreno. Una tabla larga cruza así las crestas y vaguadas sin atajos.
 // Sólo cambia Y: todos los vértices de una vertical se desplazan por igual.
-export function fenceMesh(device, part, matrices, terrain, local = false) {
+export function fenceMesh(device, part, matrices, terrain, local = false, manual = []) {
   const src = template(part);
   const pos = [], uv = [], idx = [];
   const { x0, z0, stepX, stepZ } = terrain.grid;
   const point = new pc.Vec3();
-  for (const matrix of matrices) {
+  for (const [index,matrix] of matrices.entries()) {
     const inverse = local ? matrix.clone().invert() : null;
     const start = pos.length/3, scaleY = matrix.getScale().y;
     const cuts = new Map();
@@ -87,7 +87,7 @@ export function fenceMesh(device, part, matrices, terrain, local = false) {
       triangle(start+src.indices[i],start+src.indices[i+1],start+src.indices[i+2]);
     }
     for (let i=start*3; i<pos.length; i+=3) {
-      pos[i+1] += terrain.wheelHeightAt(pos[i],pos[i+2]);
+      pos[i+1] += manual[index] ? matrix.data[13] : terrain.wheelHeightAt(pos[i],pos[i+2]);
       if (inverse) {
         inverse.transformPoint(point.set(pos[i],pos[i+1],pos[i+2]),point);
         pos[i]=point.x; pos[i+1]=point.y; pos[i+2]=point.z;

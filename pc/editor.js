@@ -17,7 +17,7 @@ import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
 import { mountShareButton } from './share-link.js?v=20270101-1';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20270102-4';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20270102-5';
 import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20270101-20';
 import { mountMarkers, storyData } from './story.js?v=20270101-20';
 import { MAX_WIND } from './wind.js';
@@ -135,8 +135,15 @@ for (const g of Object.values(gizmos)) {
   // 'pointer:down' se emite en cualquier clic del lienzo; sólo un arrastre
   // sobre el gizmo empieza una transformación.
   g.on('transform:start', () => { gizmoBusy = true; controls.enabled = false; beginTransform(); });
-  g.on('transform:move', () => {
-    if (g === gizmos.move) previewGroundSnap();
+  g.on('transform:move', delta => {
+    if (g === gizmos.move) {
+      if (delta?.lengthSq()) verticalMove = !!delta.y && Math.hypot(delta.x,delta.z) < 1e-7;
+      if (!verticalMove) previewGroundSnap();
+      else for (const previous of transformBefore || []) {
+        const entity = selection.get(previous.id);
+        if (entity) W.fitStructure(entity, {...previous, manualHeight:true});
+      }
+    }
     dirty();
     refreshInspector();
   });
@@ -332,11 +339,11 @@ function rayTerrain(from, dir) {
   for (let i = 0; i < 2000; i++) {
     t += 1.5;
     p.set(dir.x * t + from.x, dir.y * t + from.y, dir.z * t + from.z);
-    if (p.y <= heightAt(p.x, p.z)) {
+    if (p.y <= W.wheelHeightAt(p.x, p.z)) {
       // Afinar entre el paso anterior y éste.
       let a = prev, b = p;
-      for (let k = 0; k < 12; k++) { const m = a.clone().lerp(a, b, 0.5); if (m.y <= heightAt(m.x, m.z)) b = m; else a = m; }
-      return new pc.Vec3(b.x, heightAt(b.x, b.z), b.z);
+      for (let k = 0; k < 12; k++) { const m = a.clone().lerp(a, b, 0.5); if (m.y <= W.wheelHeightAt(m.x, m.z)) b = m; else a = m; }
+      return new pc.Vec3(b.x, W.wheelHeightAt(b.x, b.z), b.z);
     }
     [prev, p] = [p, prev];
   }
@@ -363,6 +370,7 @@ const snapshot = ids => ids.map(id => structuredClone(records.get(id)));
 function applyRecord(o) {
   const cur = records.get(o.id);
   Object.assign(cur, structuredClone(o));
+  if (!o.manualHeight) delete cur.manualHeight;
   if (!Object.hasOwn(o, 'surfaces')) delete cur.surfaces;
   if (!Object.hasOwn(o, 'motionRoute')) delete cur.motionRoute;
   const ent = selection.get(o.id);
@@ -370,6 +378,7 @@ function applyRecord(o) {
   W.updateRecord(cur);
   if (ent && !moduleEntityOf(cur.id)) {
     W.applyMaterialEdits(ent, cur.surfaces);
+    W.restOnSurface(ent, cur);
     W.fitStructure(ent, cur);
   }
 }
@@ -379,8 +388,8 @@ function commit(name, before, after) {
 }
 function after0(preserveGroupScale = false) { if (!preserveGroupScale) resetGroupScale(); refreshLayers(); refreshInspector(); attachGizmo(); lighting.sync(records.values()); for (const t of tools) t.onSelection?.(ctx, [...selection.keys()]); dirty(3); markDraftChanged(); }
 
-let transformBefore = null;
-function beginTransform() { transformBefore = snapshot([...selection.keys()]); }
+let transformBefore = null, verticalMove = false;
+function beginTransform() { verticalMove = false; transformBefore = snapshot([...selection.keys()]); }
 function translateMotionRoute(record, previous) {
   const points = record.motionRoute?.points;
   if (!points?.length || !previous.position) return;
@@ -396,7 +405,7 @@ function restHeight(type, x, z, previous) {
     const altitude = previous ? flightAltitude(previous, heightAt(previous.position[0], previous.position[2])) : entry.altitude;
     return +(heightAt(x, z) + altitude).toFixed(4);
   }
-  const floor = type === 'puente' ? W.terrainLayer.wheelHeightAt : W.wheelHeightAt;
+  const floor = W.isSupport(previous || {type}) ? W.terrainLayer.wheelHeightAt : W.wheelHeightAt;
   return +(floor(x, z) + (entry?.altitude || 0)).toFixed(4);
 }
 
@@ -406,7 +415,7 @@ function previewGroundSnap() {
     if (!entity) continue;
     const { x, z } = entity.getLocalPosition();
     const position = [x, restHeight(previous.type, x, z, previous), z];
-    const preview = { ...previous, position };
+    const preview = { ...previous, position, manualHeight:false };
     entity.setLocalPosition(...position);
     entity.setLocalRotation(new pc.Quat(...previous.rotation.quaternion));
     W.restOnSurface(entity, preview);
@@ -425,7 +434,9 @@ function endTransform(moving) {
     if (!e || !o) continue;
     const p = e.getLocalPosition(), q = e.getLocalRotation(), s = e.getLocalScale();
     o.position = changed(previous.position, [p.x, p.y, p.z], 4);
-    if (moving || o.position[0] !== previous.position[0] || o.position[2] !== previous.position[2]) {
+    if (moving && verticalMove) o.manualHeight = true;
+    else if (moving || o.position[0] !== previous.position[0] || o.position[2] !== previous.position[2]) {
+      delete o.manualHeight;
       o.position[1] = restHeight(o.type, o.position[0], o.position[2], previous);
     }
     // El cabeceo de la suspensión es visual, no un giro guardado por el usuario.
@@ -442,7 +453,7 @@ function endTransform(moving) {
   if (JSON.stringify(before) !== JSON.stringify(after)) commit('transformar', before, after);
 }
 
-function setField(mutator, name) {
+function setField(mutator, name, snap = false) {
   const ids = [...selection.keys()];
   if (!ids.length) return;
   const before = snapshot(ids);
@@ -450,9 +461,10 @@ function setField(mutator, name) {
     const record = records.get(previous.id);
     mutator(record);
     const [x, , z] = record.position;
-    if (x !== previous.position[0] || z !== previous.position[2]) {
+    if (snap || x !== previous.position[0] || z !== previous.position[2]) {
+      delete record.manualHeight;
       record.position[1] = restHeight(record.type, x, z, previous);
-    }
+    } else if (record.position[1] !== previous.position[1]) record.manualHeight = true;
     translateMotionRoute(record, previous);
     applyRecord(record);
   }
@@ -460,7 +472,7 @@ function setField(mutator, name) {
 }
 
 function snapToTerrain() {
-  setField(o => { o.position[1] = restHeight(o.type, o.position[0], o.position[2]); }, 'apoyar en terreno');
+  setField(() => {}, 'apoyar en terreno', true);
 }
 function deleteSelected() {
   const ids = [...selection.keys()];
@@ -478,6 +490,7 @@ function duplicateSelected() {
   const copies = snapshot(ids).map(o => {
     const legacyId = nextLegacyId++;
     const c = { ...o, id: `obj-${String(legacyId).padStart(6, '0')}`, legacyId, position: [o.position[0] + 2, o.position[1], o.position[2] + 2] };
+    delete c.manualHeight;
     c.position[1] = restHeight(c.type, c.position[0], c.position[2], o);
     if (Array.isArray(c.motionRoute?.points)) {
       c.motionRoute = { ...c.motionRoute, points: c.motionRoute.points.map(([x,z]) => [x+2,z+2]) };

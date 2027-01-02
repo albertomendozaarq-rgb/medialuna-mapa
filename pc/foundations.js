@@ -27,9 +27,14 @@ function baseEdges(part) {
   }
   // En las paredes se prolonga la arista inferior. Para una losa plana,
   // cancelar las aristas interiores que comparten dos triángulos.
-  const edges = new Map(), slab = new Map();
+  const edges = new Map(), slab = new Map(), faces = [];
   const key = v => [v.x, v.y, v.z].map(x => Math.round(x * 1000)).join(',');
   for (let i = 0; i < indices.length; i += 3) {
+    const a = vertices[indices[i]], b = vertices[indices[i+1]], c = vertices[indices[i+2]];
+    if (a && b && c && Math.max(a.y,b.y,c.y)-Math.min(a.y,b.y,c.y) < .008) {
+      const area = Math.abs((b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x)) / 2;
+      if (area > .0001) faces.push({a,b,c,area});
+    }
     for (let j = 0; j < 3; j++) {
       const a = vertices[indices[i+j]], b = vertices[indices[i+(j+1)%3]], c = vertices[indices[i+(j+2)%3]];
       if (!a || !b || !c || Math.max(a.y,b.y) > Math.max(.035, low+.008) ||
@@ -43,7 +48,7 @@ function baseEdges(part) {
     }
   }
   for (const [id, edge] of slab) if (!edges.has(id)) edges.set(id, edge);
-  const profile = { low, edges: [...edges.values()] };
+  const profile = { low, faces, edges: [...edges.values()] };
   profiles.set(part, profile);
   return profile;
 }
@@ -112,4 +117,49 @@ export function foundation(device, parts, transforms, heightAt, local = false) {
   const materials = instances.map(mi=>mi.material);
   entity.once('destroy',()=>materials.forEach(m=>m.destroy()));
   return entity;
+}
+
+// Agrupar las caras horizontales por cota local. La losa puede estar por encima
+// del origen del modelo. Conservar los triángulos evita cubrir patios y huecos.
+export function floorProfile(parts) {
+  const levels = new Map();
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const part of parts) {
+    if (part.lod === 1 || part.mesh.skin || part.mesh.morph || loose.test(part.material.name) ||
+        part.mesh.primitive[0]?.type !== pc.PRIMITIVE_TRIANGLES) continue;
+    const {faces,edges,low} = baseEdges(part);
+    if (low < .15) for (const edge of edges) for (const v of edge) {
+      x0 = Math.min(x0,v.x); x1 = Math.max(x1,v.x);
+      z0 = Math.min(z0,v.z); z1 = Math.max(z1,v.z);
+    }
+    for (const face of faces) {
+      const y = face.a.y;
+      if (y < -.15 || y > 1.25) continue;
+      const key = Math.round(y*100);
+      if (!levels.has(key)) levels.set(key, {y,area:0,faces:[]});
+      const level = levels.get(key);
+      level.area += face.area;
+      level.faces.push(face);
+    }
+  }
+  const area = Math.max(0,...[...levels.values()].map(l => l.area));
+  const slab = [...levels.values()].filter(l => l.area >= Math.max(.5,area*.6)).sort((a,b)=>b.y-a.y)[0];
+  if (!slab) {
+    // Edificios sin losa modelada: usar la base de los muros, sin aleros.
+    if (!(x1>x0 && z1>z0)) return null;
+    return {y:0, contains:(x,z)=>x>=x0 && x<=x1 && z>=z0 && z<=z1};
+  }
+  x0 = z0 = Infinity; x1 = z1 = -Infinity;
+  for (const {a,b,c} of slab.faces) {
+    x0=Math.min(x0,a.x,b.x,c.x); x1=Math.max(x1,a.x,b.x,c.x);
+    z0=Math.min(z0,a.z,b.z,c.z); z1=Math.max(z1,a.z,b.z,c.z);
+  }
+  function side(a,b,x,z) {
+    return ((b.x-a.x)*(z-a.z)-(b.z-a.z)*(x-a.x))/Math.hypot(b.x-a.x,b.z-a.z);
+  }
+  return {y:slab.y, contains:(x,z)=>x>=x0 && x<=x1 && z>=z0 && z<=z1 && slab.faces.some(({a,b,c})=>{
+    const u=side(a,b,x,z), v=side(b,c,x,z), w=side(c,a,x,z);
+    // Cerrar sólo las juntas estrechas entre tablas.
+    return Math.min(u,v,w)>=-.012 || Math.max(u,v,w)<=.012;
+  })};
 }

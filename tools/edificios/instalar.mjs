@@ -1,0 +1,20 @@
+// Comprime e instala edificios: node tools/edificios/instalar.mjs <carpeta>. Las fichas (nombre, nota) van en FICHA.
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions'; import { dedup, quantize, reorder, weld } from '@gltf-transform/functions'; import { MeshoptEncoder } from 'meshoptimizer';
+import { readFile, writeFile, mkdir } from 'node:fs/promises'; import { createHash } from 'node:crypto';
+const FICHA = {
+  'conjunto-spa': ['Spa · conjunto de dos cuartos', 'Con andador, jardinera, macetas y letrero'], 'cuarto-cascaron-recepcion': ['Cuarto de cascarón · Recepción spa', '3.8 × 6.6 m · bóveda con punta trasera'],
+  'cuarto-cascaron': ['Cuarto de cascarón', '3.8 × 6.6 m · bóveda con punta trasera'], 'letrero-servicios-spa': ['Letrero colgante de servicios', 'Herrería con siete tablillas'],
+};
+await MeshoptEncoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
+const dir = process.argv[2], root = new URL('../../', import.meta.url).pathname, medidas = JSON.parse(await readFile(dir + '/ficha.json')), out = root + 'world/medialuna/procedural/edificios/'; await mkdir(out, { recursive: true });
+const c = root + 'world/medialuna/catalog-rancho.json'; let s = await readFile(c, 'utf8');
+for (const [id, m] of Object.entries(medidas)) {
+  if (!FICHA[id]) continue; const doc = await io.read(`${dir}/${id}.glb`);
+  // POSITION y TEXCOORD_1 sin cuantizar: el viento de las plantas mide la altura desde el origen de su nodo.
+  await doc.transform(weld(), dedup({ propertyTypes: ['Accessor', 'Material', 'Texture'] }), reorder({ encoder: MeshoptEncoder }), quantize({ quantizeNormal: 10, quantizeTexcoord: 12, pattern: /^(NORMAL|TEXCOORD_0|COLOR_0)$/ }));
+  doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+  const b = await io.writeBinary(doc); await writeFile(out + id + '.glb', b);
+  const e = { name: FICHA[id][0], category: 'buildings', layer: 'edificios', folder: 'Edificios del rancho', heightM: m.heightM, file: `procedural/edificios/${id}.glb`, variants: [{ node: 'variant-0' }], note: FICHA[id][1], bytes: b.length, sha256: createHash('sha256').update(b).digest('hex') };
+  s = s.replace(new RegExp(`\\n {4}"${id}": \\{[^\\n]*`), '').replace('"procedural": {', `"procedural": {\n    ${JSON.stringify(id)}: ${JSON.stringify(e)},`); console.log(id, (b.length / 1e6).toFixed(2), 'MB', e.sha256.slice(0, 12));
+}
+JSON.parse(s); await writeFile(c, s);

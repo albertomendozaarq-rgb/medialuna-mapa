@@ -2,6 +2,7 @@
 import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions'; import { dedup, quantize, reorder, weld } from '@gltf-transform/functions'; import { MeshoptEncoder } from 'meshoptimizer';
 import { readFile, writeFile, mkdir } from 'node:fs/promises'; import { createHash } from 'node:crypto';
 const FICHA = {
+  'cabanas-cisterna': ['Cabañas sobre la cisterna', '21 × 8 m · cinco accesos, galería, dos escaleras dobles y cisterna abajo'],
   'conjunto-spa': ['Spa · conjunto de dos cuartos', 'Con andador, jardinera, macetas y letrero'], 'cuarto-cascaron-recepcion': ['Cuarto de cascarón · Recepción spa', '3.8 × 6.6 m · bóveda con punta trasera'],
   'cuarto-cascaron': ['Cuarto de cascarón', '3.8 × 6.6 m · bóveda con punta trasera'], 'letrero-servicios-spa': ['Letrero colgante de servicios', 'Herrería con siete tablillas'],
 };

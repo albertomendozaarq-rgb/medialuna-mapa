@@ -10,14 +10,14 @@ def jpg(a, q=86): o = io.BytesIO(); Image.fromarray((np.clip(a, 0, 1) * 255 + .5
 def normal(h, f): gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / 2; return unit(np.stack([-gx * f, gy * f, np.ones_like(h)], -1)) * .5 + .5
 def rejilla(w, h): return np.meshgrid(np.arange(w) / w, np.arange(h) / h)
 def est(x): return (x - x.mean()) / (x.std() + 1e-6)
-def tabique(w=1024, h=820, nx=6, ny=16, seed=4):
+def tabique(w=1024, h=820, nx=6, ny=16, seed=4, pal=None, brillo=1.22):
     """Tabique recocido de colores mezclados con junta ancha. Cubre 1.60 × 1.28 m y se repite."""
     r = np.random.default_rng(seed); u, v = rejilla(w, h); g1, g2, g3 = est(pf(u, v, 8, 8, 5, 3)), est(pf(u, v, 60, 50, 3, 9)), est(pf(u, v, 24, 20, 3, 5))
     U, V = u + .0035 * g1 / nx * 2 + .0006 * g2, v + .0035 * est(pf(u, v, 10, 9, 4, 12)) / 2; f = np.floor(V * ny).astype(int) % ny; fx = U * nx + np.where(f % 2, .5, 0) + r.uniform(-.09, .09, ny)[f]; c = np.floor(fx).astype(int) % nx; dx, dy = np.abs(fx % 1 - .5) * 2, np.abs(V * ny % 1 - .5) * 2
     tam = r.uniform(-.03, .03, (ny, nx)); px, py = 1 / nx * 1.6, 1.28 / ny; d = np.minimum((1 - dx) * px / 2 - .010 + tam[f, c] * .08, (1 - dy) * py / 2 - .0095 + r.uniform(-.002, .003, (ny, nx))[f, c]) + .0022 * g3; m = np.clip(d / .006, 0, 1); m = m * m * (3 - 2 * m)
-    P = np.array([[.58, .36, .29], [.52, .31, .26], [.64, .44, .35], [.45, .30, .27], [.64, .50, .41], [.40, .31, .29], [.57, .39, .32], [.51, .42, .37]]); col = P[r.choice(8, (ny, nx), p=[.2, .16, .15, .12, .11, .08, .1, .08])] * r.uniform(.82, 1.14, (ny, nx, 1)); b = col[f, c] * (1 + .10 * g1 + .07 * g2 + .05 * g3)[..., None]; manch = np.clip(est(pf(u, v, 30, 24, 4, 21)) - 1.0, 0, 1)[..., None]; b = b * (1 - .5 * manch) + np.array([.63, .58, .52]) * .5 * manch
+    P = np.array([[.58, .36, .29], [.52, .31, .26], [.64, .44, .35], [.45, .30, .27], [.64, .50, .41], [.40, .31, .29], [.57, .39, .32], [.51, .42, .37]]); col = P[r.choice(8, (ny, nx), p=[.2, .16, .15, .12, .11, .08, .1, .08])] * r.uniform(.82, 1.14, (ny, nx, 1)) if pal is None else np.array(pal)[r.integers(len(pal), size=(ny, nx))] * r.uniform(.82, 1.14, (ny, nx, 1)); b = col[f, c] * (1 + .10 * g1 + .07 * g2 + .05 * g3)[..., None]; manch = np.clip(est(pf(u, v, 30, 24, 4, 21)) - 1.0, 0, 1)[..., None]; b = b * (1 - .5 * manch) + np.array([.63, .58, .52]) * .5 * manch
     j = np.array([.60, .56, .50]) * (1 + .07 * g2 + .05 * g1)[..., None]; a = j * (1 - m[..., None]) + b * m[..., None]; a *= (1 - .22 * np.exp(-(d / .0045) ** 2))[..., None]
-    return jpg(a * 1.22, 86), jpg(normal(m * 3.2 + .35 * g2 * m + .35 * g3 + .3 * g1, 1.15), 84)
+    return jpg(a * brillo, 86), jpg(normal(m * 3.2 + .35 * g2 * m + .35 * g3 + .3 * g1, 1.15), 84)
 def cascaron(w=1024, h=1024):
     """Pintura roja asoleada, con zonas deslavadas y descarapeladas. Cubre 2.4 m."""
     u, v = rejilla(w, h); a, b, c = est(pf(u, v, 4, 4, 6, 2)), est(pf(u, v, 22, 22, 4, 8)), est(pf(u, v, 70, 70, 3, 11)); esc = np.array([.54, .275, .285]) * (1 + .08 * a + .035 * b + .03 * c)[..., None]
@@ -28,6 +28,16 @@ def tablon(w=512, h=1024, color=(.050, .034, .026), seed=6, contraste=1.):
     u, v = rejilla(w, h); o = est(pf(u, v, 3, 2, 4, seed)); veta = est(pf(u + .006 * o, v, 46, 2, 4, seed + 3)); fina = est(pf(u, v, 120, 5, 3, seed + 5)); k = 1 + contraste * (.26 * veta + .13 * fina + .10 * o); return jpg(np.array(color) ** (1 / 2.2) * k[..., None], 84), jpg(normal(veta * .7 + fina * .4, 1.1), 82)
 def concreto(w=1024, h=1024):
     u, v = rejilla(w, h); a, b, c = est(pf(u, v, 3, 3, 6, 5)), est(pf(u, v, 28, 28, 4, 7)), est(pf(u, v, 120, 120, 2, 13)); r = np.array([.66, .62, .56]) * (1 + .07 * a + .035 * b + .04 * c)[..., None]; g = np.clip(1 - np.abs(est(pf(u, v, 5, 5, 5, 44))) * 26, 0, 1); return jpg(r * (1 - .22 * g)[..., None], 84), jpg(normal(a * .3 + b * .25 + c * .22 - g * .7, .8), 82)
+def estuco(color, w=512, h=512, seed=3):
+    """Aplanado rugoso de color. Cubre 1.6 m."""
+    u, v = rejilla(w, h); a, b, c = est(pf(u, v, 3, 3, 5, seed)), est(pf(u, v, 34, 34, 4, seed + 4)), est(pf(u, v, 90, 90, 2, seed + 9)); return jpg(np.array(color) * (1 + .05 * a + .045 * b + .04 * c)[..., None], 84), jpg(normal(b * .55 + c * .35, 1.5), 84)
+def ripio(w=1024, h=820, n=620, seed=5):
+    """Recubrimiento de trozos de piedra rojiza sin junta. Cubre 1.60 × 1.28 m y se repite."""
+    from scipy.spatial import cKDTree
+    r = np.random.default_rng(seed); p = r.uniform(0, 1, (n, 2)) * [1.6, 1.28]; g = np.array([(i * 1.6, j * 1.28) for i in (-1, 0, 1) for j in (-1, 0, 1)]); ang = r.uniform(-.5, .5, n); q = (p[None] + g[:, None]).reshape(-1, 2); ide = np.tile(np.arange(n), 9)
+    u, v = rejilla(w, h); x, y = u * 1.6 + .006 * est(pf(u, v, 20, 16, 4, 8)), v * 1.28 + .005 * est(pf(u, v, 20, 16, 4, 9)); d, i = cKDTree(q * [1, 1.55]).query(np.stack([x, y * 1.55], -1).reshape(-1, 2), k=2); e = (d[:, 1] - d[:, 0]).reshape(h, w); k = ide[i[:, 0]].reshape(h, w)
+    P = np.array([[.50, .27, .19], [.42, .22, .16], [.58, .34, .24], [.36, .20, .16], [.54, .30, .20], [.46, .29, .22]]); col = (P[r.integers(6, size=n)] * r.uniform(.78, 1.18, (n, 1)))[k]; f = est(pf(u, v, 70, 56, 3, 4)); m = np.clip(e / .016, 0, 1); tilt = (r.normal(size=n)[k] * (x - p[k, 0]) * 8 + r.normal(size=n)[k] * (y - p[k, 1]) * 8); tilt = np.clip(tilt, -1, 1)
+    return jpg(col * (1 + .09 * f)[..., None] * (.16 + .84 * m)[..., None] * 1.12, 86), jpg(normal(m * 4.2 + tilt * .6 + .3 * f, 1.2), 84)
 class Edificio(Mueble):
     """Mueble con superficies por malla paramétrica y muros con vanos."""
     def malla(s, mat, F, nu, nv, uv=None, color=1., inv=False, us=None, vs=None):

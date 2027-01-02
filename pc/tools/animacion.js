@@ -53,6 +53,7 @@ export default {
       fields.play.removeAttribute('aria-busy');
       player?.reset();
       player = null;
+      previewTraffic?.reset(); // cierra los portones
       previewTraffic = null;
       if (previewEntity) previewEntity.destroy();
       if (originalEntity) originalEntity.enabled = wasEnabled;

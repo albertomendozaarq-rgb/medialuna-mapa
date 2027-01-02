@@ -26,7 +26,8 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const braking = agent => Math.max(2.5, agent.cruise * .9);
 
 // obstacles: objetos sin ruta ({fixed, body, agent}) que los vehículos esquivan.
-export function createTraffic(agents, obstacles = []) {
+// gates: portones automáticos (gates.js) que abren al acercarse y detienen mientras tanto.
+export function createTraffic(agents, obstacles = [], gates = []) {
   obstacles.forEach((obstacle, i) => { obstacle.index = agents.length + i; });
   const pairs = new Map(), ignored = new Set();
   const begin = (agent, index) => {
@@ -259,6 +260,16 @@ export function createTraffic(agents, obstacles = []) {
         if (!ignored.has(key)) avoid(s, obstacle);
       }
     }
+    // Ante un portón sin abrir se espera; a nadie se le culpa del alto.
+    for (const gate of gates) {
+      gate.sense(agents);
+      for (const s of active) {
+        const gap = stopped(s) ? Infinity : gate.room(s.agent);
+        if (gap === Infinity) continue;
+        restrain(s, null, gap);
+        s.stop = Math.min(s.stop, gap);
+      }
+    }
     // No entrar a un cruce si más adelante hay que ceder el paso y se quedaría
     // estorbando en medio: cede también aquí. Uno por vez, para no alternar.
     for (const s of active) if (!stopped(s)) chooseShift(s);
@@ -283,6 +294,7 @@ export function createTraffic(agents, obstacles = []) {
       if (!(dt > 0)) return;
       pending += dt;
       if (pending >= TICK) { decide(pending); pending = 0; }
+      for (const gate of gates) gate.step(dt);
       for (const s of state) {
         const { agent } = s;
         if (stopped(s)) { agent.speed = agent.drift = s.slide = 0; agent.braking = false; continue; }
@@ -313,11 +325,14 @@ export function createTraffic(agents, obstacles = []) {
     // Todos desde el principio de su ruta.
     reset() {
       pairs.clear(); ignored.clear();
+      for (const gate of gates) gate.reset();
       agents.forEach((agent, i) => { state[i] = begin(agent, i); });
       pending = TICK;
     },
     resting: agent => state.some(s => s.agent === agent && s.resting),
     get waiting() { return state.filter(s => s.stuck > 0).length; },
+    // Un portón sigue en marcha aunque ya nadie se mueva.
+    get moving() { return gates.some(gate => gate.moving || gate.lit); },
     get forced() { return forced; },
   };
 }

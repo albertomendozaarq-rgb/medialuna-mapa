@@ -1448,6 +1448,7 @@
       "sha256": "e611d53113daccc03d52bd36cd8fce8305cef8c84984b6bfe6392ef6faeefefe",
       "layer": "fauna"
     },
+    "porton-electrico-corredizo": {"name": "Portón eléctrico corredizo", "category": "ranch", "folder": "Cercas, bardas y accesos", "file": "procedural/rancho/porton-electrico-corredizo.glb", "heightM": 2.67, "variants": [{"node": "variant-0"}], "bytes": 856296, "sha256": "30907097c246ce63d9ec7ed9cb4c98af2e49ed5619a3e5f7d9b9593674caa45a", "layer": "rancho", "note": "Abre solo cuando la ruta de un vehículo lo cruza", "gate": {"width": 6, "line": -0.66, "travel": 6.45, "sensor": 12, "speed": 1.5}},
     "porton-madera-vehicular": {
       "name": "Portón vehicular de madera",
       "category": "ranch",

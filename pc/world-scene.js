@@ -12,7 +12,8 @@ import { mountCharacter, characterMotion, flightAltitude, isFlying } from './ani
 //    (el editor «levanta» los objetos seleccionados para moverlos).
 import { replaceOldPlants, swayMaterial } from './flora.js?v=20270101-2';
 import { createRoutePlayer, defaultHeading, footprint, motionKind, trafficKind } from './motion-route.js?v=20270101-9';
-import { createTraffic } from './traffic.js?v=20270101-6';
+import { createTraffic } from './traffic.js?v=20270101-9';
+import { createGate, slideGate } from './gates.js?v=20270101-1';
 import { createWind, windPart } from './wind.js?v=20270101-2';
 import { applySurfaces } from './surfaces.js?v=20270101-8';
 import { createReliefLibrary } from './relief-textures.js?v=20261230-7';
@@ -387,7 +388,8 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     const previous = styled.get(o.id);
     const parkedVehicle = catalog.procedural[o.type]?.category === 'vehicles' &&
       !(animateRoutes && o.motionRoute?.points?.length >= 2);
-    if (lifted.has(o.id) || (!parkedVehicle && !Object.keys(o.surfaces || {}).length)) {
+    const gate = !!catalog.procedural[o.type]?.gate; // su hoja se mueve aparte
+    if (lifted.has(o.id) || (!parkedVehicle && !gate && !Object.keys(o.surfaces || {}).length)) {
       previous?.destroy();
       styled.delete(o.id);
       return;
@@ -548,11 +550,26 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       if(animated) requestWindFrame?.();
     });
   }
+  // Portones automáticos colocados en el mapa.
+  function gatesInScene() {
+    const gates = [];
+    for (const o of records.values()) {
+      const settings = catalog.procedural[o.type]?.gate;
+      if (!settings || !batches.has(keyOf(o))) continue;
+      const axis = new pc.Quat(...o.rotation.quaternion).transformVector(new pc.Vec3(1, 0, 0));
+      const size = Math.hypot(axis.x, axis.z) || 1;
+      gates.push(createGate(settings, { x: o.position[0], z: o.position[2], dx: axis.x / size, dz: axis.z / size, scale: o.scale[0] }, {
+        present: () => isLayerVisible(o.layer), show: (distance, moving) => slideGate(styled.get(o.id), distance, moving),
+      }));
+    }
+    return gates;
+  }
   function trafficFor(players) {
+    const gates = gatesInScene();
     const agents = players.filter(player => !player.flying).map(player => player.agent);
     const moving = new Set(players.map(player => player.record.id));
     const obstacles = [];
-    if (!agents.some(a => a.kind === 'vehicle')) return createTraffic(agents);
+    if (!agents.some(a => a.kind === 'vehicle')) return createTraffic(agents, [], gates);
     for (const o of records.values()) {
       if (moving.has(o.id) || isFlying(o.type)) continue;
       const kind = trafficKind(o, motionKind(o, catalog));
@@ -572,7 +589,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
         agent: { kind, half, speed: 0, get present() { return isLayerVisible(o.layer); } },
       });
     }
-    return createTraffic(agents, obstacles);
+    return createTraffic(agents, obstacles, gates);
   }
   const traffic = trafficFor(routePlayers);
   if (routePlayers.length) {
@@ -583,7 +600,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     let started = performance.now();
     app.on('update', dt => {
       if (document.hidden) return;
-      let moved = false;
+      let moved = traffic.moving;
       if (performance.now() - started >= ROUTES_RESTART_MS) {
         started = performance.now();
         traffic.reset();

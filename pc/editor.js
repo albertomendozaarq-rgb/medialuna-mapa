@@ -15,6 +15,7 @@ import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
+import { mountShareButton } from './share-link.js?v=20270101-1';
 import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20270101-20';
 import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20270101-20';
 import { mountMarkers, storyData } from './story.js?v=20270101-20';
@@ -780,6 +781,20 @@ const designButton = addButton('Modo diseño', authenticateDesign, 'Validar clav
 const saveButton = addButton('Guardar borrador', () => save(), 'Guarda el borrador en el equipo y lo sincroniza cuando hay conexión', '⌘S');
 addButton('Publicar', () => publish(), 'Hace visible el borrador en el visualizador del cliente');
 addButton('Ver como cliente', () => openClientPreview(), 'Abre una vista previa de los cambios actuales sin publicar');
+mountShareButton(addButton('Compartir', () => {}, 'Copia el enlace del mapa publicado para enviarlo').dom, {
+  flash: (message, warn) => flash(message, warn),
+  status: async () => {
+    try {
+      const response = await fetch(API + '?doc=published', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+      if (response.status === 404) return { publishedAt: null };
+      if (!response.ok) throw Error(response.status);
+      const live = await response.json();
+      lastPublished = live.publishedAt || lastPublished;
+      updateStatus();
+      return { publishedAt: lastPublished, pending: unsaved || live.savedAt !== lastSaved };
+    } catch { return { publishedAt: lastPublished, error: true }; }
+  },
+});
 
 const catPanel = new Container();
 library.append(catPanel.dom);

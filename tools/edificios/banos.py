@@ -11,7 +11,7 @@ def lengua():
     u, v_ = rejilla(128, 512); b = est(pf(u, v_, 3, 26, 3, 81)); k = np.clip(.5 + .5 * b, 0, 1)[..., None]; c = np.array([.22, .33, .23]) * (1 - k) + np.array([.46, .55, .40]) * k; o = (np.abs(u - .5) > .41)[..., None]; return jpg(c * (1 - o) + np.array([.68, .66, .36]) * o, 86)
 def rotulos():
     im = Image.new('RGBA', (512, 256), (110, 73, 57, 255)); d = ImageDraw.Draw(im); F = 'liberation/LiberationSansNarrow-BoldItalic'; d.text((256, 42), 'DAMAS', font=fuente(F, 78), fill=(232, 228, 220), anchor='mm'); d.text((210, 128), 'FAMILIAR', font=fuente(F, 78), fill=(232, 228, 220), anchor='mm'); d.text((256, 214), 'CABALLEROS', font=fuente(F, 78), fill=(232, 228, 220), anchor='mm'); W = (232, 228, 220); d.ellipse((398, 92, 414, 108), fill=W); d.line([(406, 110), (408, 134), (428, 134), (436, 156)], fill=W, width=6); d.arc((386, 118, 426, 160), 30, 260, fill=W, width=5); return jpg(np.asarray(im.convert('RGB')) / 255., 90)
-MATS = {k: q for k, q in {**C.MATS, **MATS}.items() if k in ('Teja', 'Tablon viejo', 'Terracota', 'Suelto', 'Tierra', 'Herreria', 'Fondo', 'Concreto', 'Tabique grande')} | {'Muro cafe': dict(tex=barro(), rug=.85), 'Mural': dict(tex=(foto('mural-banos.jpg'), None), rug=.9), 'Cuadro damas': dict(tex=(foto('cuadro-damas.jpg'), None), rug=.7), 'Cuadro familiar': dict(tex=(foto('cuadro-familiar.jpg'), None), rug=.7), 'Letras': dict(tex=(rotulos(), None), rug=.85), 'Blanco barda': liso(srgb(.90, .89, .86), rug=.85), 'Foco ambar': dict(tex=(BLANCO, None), color=srgb(.80, .46, .14), rug=.4), 'Hoja lengua': dict(tex=(lengua(), None), rug=.55, dos=True), 'Soga': liso((1, 1, 1), rug=1)}
+MATS = {k: q for k, q in {**C.MATS, **MATS}.items() if k in ('Teja', 'Tablon viejo', 'Terracota', 'Suelto', 'Tierra', 'Herreria', 'Fondo', 'Concreto', 'Tabique grande')} | {'Muro cafe': dict(tex=barro(), rug=.85), 'Mural': dict(tex=(foto('mural-banos.jpg'), None), rug=.9), 'Cuadro damas': dict(tex=(foto('cuadro-damas.jpg'), None), rug=.7), 'Cuadro familiar': dict(tex=(foto('cuadro-familiar.jpg'), None), rug=.7), 'Letras': dict(tex=(rotulos(), None), rug=.85), 'Blanco barda': liso(srgb(.90, .89, .86), rug=.85), 'Foco ambar': dict(tex=(BLANCO, None), color=srgb(.80, .46, .14), rug=.4), 'Hoja lengua': dict(tex=(lengua(), None), rug=.55, dos=True), 'Soga': liso(srgb(.66, .55, .40), rug=1), 'Bolardo': dict(tex=tablon(color=(.060, .036, .028), seed=37, contraste=.7), rug=.8)}
 CREMA = [srgb(.66, .58, .48), srgb(.62, .53, .43), srgb(.70, .63, .53), srgb(.57, .48, .39)]; GUINDA = [srgb(.38, .185, .16), srgb(.345, .165, .145), srgb(.41, .21, .18)]; CAFE_ = srgb(.34, .225, .18)
 pend = lambda x: H_ + SUBE * (1 - np.abs(2 * np.asarray(x, float) / W_ - 1))
 def cuadro(M, mat, c, w, h, uv=((0, 0), (1, 1)), marco=True):
@@ -57,25 +57,27 @@ def techo(M):
     for i in range(n): M.tubo([(cx, y0 + H + .05, z[i] + .03), (cx, y0 + H + .05, z[i + 1])], [.14, .12], 10, 'Teja', np.array(CREMA[i % 4]) * M.r.uniform(.75, .95), tapas=True)
 def soga(M, a, b, cae=.16, r=.018):
     a, b = np.array(a, float), np.array(b, float); t = np.linspace(0, 1, 15); q = a + (b - a) * t[:, None]; q[:, 1] -= cae * 4 * t * (1 - t); L = np.linalg.norm(b - a); w = 2 * np.pi * L / .11; d = unit(np.cross(b - a, [0, 1, 0])); T = np.linspace(0, 1, int(L / .022) + 2)
-    for f in (0, np.pi): p = a + (b - a) * T[:, None]; p[:, 1] += -cae * 4 * T * (1 - T) + np.sin(T * w + f) * r * .55; p = p + d * (np.cos(T * w + f) * r * .55)[:, None]; M.tubo([tuple(x) for x in p], r * .75, 5, 'Soga', np.array(srgb(.66, .55, .40)) * M.r.uniform(.9, 1.1))
+    for f in (0, np.pi): p = a + (b - a) * T[:, None]; p[:, 1] += -cae * 4 * T * (1 - T) + np.sin(T * w + f) * r * .55; p = p + d * (np.cos(T * w + f) * r * .55)[:, None]; M.tubo([tuple(x) for x in p], r * .75, 5, 'Soga', U)
 def contexto(M):
     a = np.linspace(0, 1, 7); frente = [(W_ + .12 - (W_ + .24) * t, .10 + .62 * np.sin(np.pi * (.12 + .76 * t)) ** .6) for t in a]; jardinera(M, [*frente, (-.12, .06), (W_ + .12, .06)][::1], y=.34, seed=2)
-    M.losa('Concreto', [(-1.9, -L_ + .2), (-1.9, 1.0), (-.9, 2.25), (W_ + .9, 2.25), (W_ + 1.5, 1.0), (W_ + 1.5, -L_ + .2), (W_, -L_ + .2), (W_, 0), (0, 0), (0, -L_ + .2)], -.3, .05, 2., .85)
-    ps = [(-1.75, .55), (-.95, 2.05), (.95, 2.1), (2.85, 2.1), (W_ + .95, 2.05)]
-    for x, z in ps: v(M, (x, -.4, z), (x, 1.02, z), .19, .19, (.62, .44, .38)); M.tabla((x, .06, z), (.16, .012, .05), mat='Herreria', color=U)
-    for (x0, z0), (x1, z1) in zip(ps[:-1], ps[1:]):
-        for y in (.90, .60): soga(M, (x0, y, z0), (x1, y, z1))
     for x, n in ((.55, 60), (1.25, 70), (1.9, 55), (2.55, 70), (3.25, 60)): follaje(M, [(x, .46, .34), (x + .12, .60, .30), (x - .14, .55, .36)], n, .05, VERDE, .15, flor=((.62, .30, .30), .05))
-    jardinera(M, [(-1.55, -5.9), (-1.55, -6.9), (-.55, -6.9), (-.55, -5.9)][::-1], y=.34, seed=5)
-    for i in range(46):                                                              # lengua de suegra
-        r = M.r; x, z = -1.05 + r.uniform(-.34, .34), -6.4 + r.uniform(-.34, .34); h = r.uniform(.45, .95); w = r.uniform(.026, .04); a = r.uniform(0, 6.28); dx, dz = r.normal(size=2) * .07; t = r.uniform(-.5, .5)
-        def F(u, v__): b = a + t * v__; g = w * (1 - v__ ** 5) * (.75 + .5 * v__ * (1 - v__)); q = (u - .5) * 2; return np.stack([x + dx * v__ ** 2 + np.cos(b) * q * g - np.sin(b) * q * q * .01, .24 + h * v__, z + dz * v__ ** 2 + np.sin(b) * q * g + np.cos(b) * q * q * .01], 1)
-        M.malla('Hoja lengua', F, 4, 6, uv=lambda u, v__, P: np.stack([u, v__ * h * 1.2], 1), color=r.uniform(.8, 1.15))
-    for x, z in ((-.35, -1.25), (W_ + .45, -.9)): M.suma(maceton(.24, .38), t=(x if x < 0 else x, .05, z))
+# --- Cerco de bolardos con mecate: piezas sueltas que siguen el terreno (color en el material, no por vértice)
+def bolardo(M, x, z=0., g=0.):
+    R = rot('y', g); K = Edificio(3); K.tabla((0, .31, 0), (.095, .71, .095), R, 1, 'Bolardo', color=U, b=.008); [K.tabla((0, .035, s * .12), (.13, .010, .035), mat='Herreria', color=U, b=.002) for s in (1, -1)]; M.suma(K, t=(x, 0, z))
+def mecates(M, a, b):
+    for y in (.90, .60): soga(M, (a[0], y, a[1]), (b[0], y, b[1]), .13 * min(1, np.hypot(b[0] - a[0], b[1] - a[1]) / 1.9))
+def cerco(ps):
+    def f():
+        E = Edificio(4); [bolardo(E, *p) for p in ps]; [mecates(E, a, b) for a, b in zip(ps[:-1], ps[1:])]; return E
+    return f
+CURVA = [(2.2 * np.sin(a), 2.2 * np.cos(a) - 2.2) for a in np.radians((-45, 0, 45))]
+TODO = {'cerco-mecate-2m': cerco([(-1, 0), (1, 0)]), 'cerco-mecate-curvo': cerco(CURVA), 'bolardo-madera': cerco([(0, 0)])}
 def banos():
     E = Edificio(6); cuerpo(E); techo(E); contexto(E); return Edificio(1).suma(E, t=(-W_ / 2, 0, L_ / 2))
 o = np.array([-W_ / 2, 0, L_ / 2])
-PLANTAS = {'banos-mural': [[e, k, x + o[0], y, z + o[2], s, g] for e, k, x, y, z, s, g in (('formio', 0, W_ + .45, .38, -.9, .45, 20), ('sabila', 0, -.35, .38, -1.25, .6, 40))]}
+PLANTAS = {}
 if __name__ == '__main__':
-    out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); k = 'banos-mural'; M = banos(); n = exportar(out / f'{k}.glb', M, {m: q for m, q in MATS.items() if m in M.g}); h = max(q[0][:, 1].max() for L in M.g.values() for q in L)
-    (out / 'ficha.json').write_text(json.dumps({k: dict(heightM=round(float(h), 3), personas=0, tris=n, plantas=PLANTAS[k])})); print(k, round(float(h), 2), n, 'triángulos', (out / f'{k}.glb').stat().st_size // 1024, 'K')
+    out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); ficha = {}
+    for k, f in {'banos-mural': banos, **TODO}.items():
+        M = f(); n = exportar(out / f'{k}.glb', M, {m: q for m, q in MATS.items() if m in M.g}); h = max(q[0][:, 1].max() for L in M.g.values() for q in L); ficha[k] = dict(heightM=round(float(h), 3), personas=0, tris=n, plantas=PLANTAS.get(k, [])); print(k, round(float(h), 2), n, 'triángulos', (out / f'{k}.glb').stat().st_size // 1024, 'K')
+    (out / 'ficha.json').write_text(json.dumps(ficha))

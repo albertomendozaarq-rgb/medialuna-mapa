@@ -23,3 +23,7 @@ La mampara «Spa» se retiró del conjunto el 1 ene 2027 a petición de Albert; 
 ## Repostería (`reposteria.py`) y baños (`banos.py`)
 - `reposteria`: 4.5 × 4 m, forro de retazos de lámina (`forro()`), enramada de varas, poste solar con señales. `carreta-con-capota` es la misma carreta de la azotea, suelta.
 - `banos-mural`: 3.8 × 7 m. El mural es la foto de Albert enderezada con `mural.py` (`fuentes/mural-banos.jpg`); `cuadro-*.jpg` salen de la misma foto. Supuestos: largo, costado derecho (una puerta de caballeros) y fachada posterior.
+- `cerco-mecate-2m`, `cerco-mecate-curvo`, `bolardo-madera` (en `banos.py`): cercos sueltos que siguen el terreno (`pc/fence-terrain.js`); el color va en el material porque ahí se pierde el color por vértice.
+
+## Café Petra (`petra.py`)
+`cafe-petra`: salón de 6.6 × 9.3 m con piso a 0.55 m y rampa de 4.6 m. Todo el interior está modelado (barra, máquina de espresso, vitrina, mesas). Sale de una sola foto: el fondo, el costado derecho por fuera y las medidas son deducidos. No incluye las calabazas ni los espantapájaros de temporada.

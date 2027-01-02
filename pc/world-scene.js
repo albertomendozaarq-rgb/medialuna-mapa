@@ -1,5 +1,5 @@
-import { fenceMesh, followsSlope } from './fence-terrain.js?v=20270101-24';
-import { foundation, levelRotation } from './foundations.js?v=20270102-3';
+import { fenceMesh, followsSlope } from './fence-terrain.js?v=20270102-4';
+import { foundation, levelRotation } from './foundations.js?v=20270102-4';
 import { createBridgeFloor } from './bridge-floor.js?v=20270101-22';
 import { vehicleWheels, groundVehicle } from './vehicle-ground.js?v=20270101-20';
 import { parkLights } from './vehicle-lights.js?v=20270101-22';

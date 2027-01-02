@@ -5,6 +5,7 @@ const sections = new Set([
   'cerca', 'cercaPalos', 'cercaAcero', 'postes-con-soga-3m', 'reja-forjada-3m',
   'barda-piedra-3m', 'murete-mixto-piedra-tabique', 'murete-tabique-3m',
   'muro-piedra-bajo-3m', 'pilar-piedra',
+  'cerco-mecate-2m', 'cerco-mecate-curvo', 'bolardo-madera',
 ]);
 export const followsSlope = type => sections.has(type);
 

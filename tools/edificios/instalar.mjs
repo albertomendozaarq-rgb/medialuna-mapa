@@ -1,7 +1,10 @@
 // Comprime e instala edificios: node tools/edificios/instalar.mjs <carpeta>. Las fichas (nombre, nota) van en FICHA.
 import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions'; import { dedup, quantize, reorder, weld } from '@gltf-transform/functions'; import { MeshoptEncoder } from 'meshoptimizer';
 import { readFile, writeFile, mkdir } from 'node:fs/promises'; import { createHash } from 'node:crypto';
+const CERCO = { category: 'ranch', layer: 'rancho', folder: 'Cercas, bardas y accesos' };
 const FICHA = {
+  'cerco-mecate-2m': ['Bolardos con mecate · 2 m', 'Une tramos haciendo coincidir los bolardos', CERCO], 'cerco-mecate-curvo': ['Bolardos con mecate · curva', 'Cuarto de vuelta, tres bolardos', CERCO], 'bolardo-madera': ['Bolardo de madera', 'Suelto · 1 m de alto', CERCO],
+  'cafe-petra': ['Café Petra', '7.8 × 9.9 m más rampa · elevado, semiabierto, con jardinera-barra y barra de café'],
   'reposteria': ['Repostería', '4.5 × 4 m · cocina de postres forrada de lámina, con enramada y carreta en la azotea'], 'banos-mural': ['Baños con mural', '3.8 × 7 m · dos aguas, entradas a ambos lados y mural en una cara'],
   'carreta-con-capota': ['Carreta con capota', 'La de la azotea de la repostería · 2.2 m de alto', { category: 'decorations', layer: 'decoracion', folder: 'Carretas' }],
   'arco-ojos-de-buho': ['Arco Ojos de búho', '6.9 m · piedra por piedra, con techito de teja, macetones, troncos y letreros'], 'poste-letreros-rancho': ['Poste de letreros del rancho', 'Siete letreros pintados · 3 m'],

@@ -13,3 +13,6 @@ La mampara «Spa» se retiró del conjunto el 1 ene 2027 a petición de Albert; 
 
 ## Cabañas sobre la cisterna (`cabanas.py`)
 `cabanas-cisterna`: 21.2 × 7.5 m, piso alto a 3.0 m, cumbrera 6.7 m. Medidas deducidas de fotos, video y dron (auto 4.45 m, puerta 2.1 m). Las constantes de arriba (`LARGO`, `FONDO`, `PISO`, `ALERO`, `CUMBRE`, `EJES`) mueven el edificio; las ventanas y puertas están en `vanos` dentro de `volumen()`. El vano bajo la ventanita blanca del cuarto de tabique y el costado derecho son supuestos: no se ven en las fotos.
+
+## Recepción de cabañas (`recepcion.py`)
+`recepcion-cabanas`: 11.5 × 6.2 m, piso alto a 2.85 m, cumbrera 6.6 m, torre de tinaco 9 m. Medidas deducidas de foto frontal y videos (no aparece en la toma de dron). Reutiliza piezas de `cabanas.py`; `faldon()` coloca teja sobre cualquier plano. Supuestos: fachada posterior, puertas laterales y tinaco dentro de la caja.

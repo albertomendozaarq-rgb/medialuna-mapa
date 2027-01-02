@@ -16,3 +16,6 @@ La mampara «Spa» se retiró del conjunto el 1 ene 2027 a petición de Albert; 
 
 ## Recepción de cabañas (`recepcion.py`)
 `recepcion-cabanas`: 11.5 × 6.2 m, piso alto a 2.85 m, cumbrera 6.6 m, torre de tinaco 9 m. Medidas deducidas de foto frontal y videos (no aparece en la toma de dron). Reutiliza piezas de `cabanas.py`; `faldon()` coloca teja sobre cualquier plano. Supuestos: fachada posterior, puertas laterales y tinaco dentro de la caja.
+
+## Arco Ojos de búho (`arco.py`)
+`arco-ojos-de-buho` y `poste-letreros-rancho`. Mampostería piedra por piedra con la clase `Piedras` (`hilada()` llena cualquier superficie). Cuerpo de 6.85 × 3.5 m; coincide con el modelo de SketchUp «PORTAL DOS CIRCULOS» (6.87 × 3.53). `pc/replacements.js` lo pone en lugar de las tres versiones anteriores, que quedan en `retired` de `catalog-rancho.json`.

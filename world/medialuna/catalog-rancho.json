@@ -1,5 +1,7 @@
 {
   "procedural": {
+    "poste-letreros-rancho": {"name":"Poste de letreros del rancho","category":"buildings","layer":"edificios","folder":"Edificios del rancho","heightM":3.152,"file":"procedural/edificios/poste-letreros-rancho.glb","variants":[{"node":"variant-0"}],"note":"Siete letreros pintados · 3 m","bytes":289088,"sha256":"e70c37c1bfd4e1e93e468dd393b1cd19c2b4907056931309705ee5788f9b71df"},
+    "arco-ojos-de-buho": {"name":"Arco Ojos de búho","category":"buildings","layer":"edificios","folder":"Edificios del rancho","heightM":3.583,"file":"procedural/edificios/arco-ojos-de-buho.glb","variants":[{"node":"variant-0"}],"note":"6.9 m · piedra por piedra, con techito de teja, macetones, troncos y letreros","bytes":3919516,"sha256":"e7bc9acaab1b877bb01ad612fb1fa996af06cd8d5eb6405f5fdca6c830caae92"},
     "recepcion-cabanas": {"name":"Recepción de cabañas","category":"buildings","layer":"edificios","folder":"Edificios del rancho","heightM":9.388,"file":"procedural/edificios/recepcion-cabanas.glb","variants":[{"node":"variant-0"}],"note":"11.5 × 6.2 m · dos cabañas sobre cisterna, bodega de lámina, dos escaleras y torre de tinaco","bytes":4210756,"sha256":"14fcc5f826b44774f6333d5c0fde730bab3f6634549d8f59279dbba520ca7f56"},
     "cabanas-cisterna": {"name":"Cabañas sobre la cisterna","category":"buildings","layer":"edificios","folder":"Edificios del rancho","heightM":6.863,"file":"procedural/edificios/cabanas-cisterna.glb","variants":[{"node":"variant-0"}],"note":"21 × 8 m · cinco accesos, galería, dos escaleras dobles y cisterna abajo","bytes":5396768,"sha256":"8f8b539adb01f73bca54e1ea0dc1a89ca7fe001fc15d9f358f8c0ee5c40edfcc"},
     "conjunto-spa": {"name":"Spa · conjunto de dos cuartos","category":"buildings","layer":"edificios","folder":"Edificios del rancho","heightM":3.295,"file":"procedural/edificios/conjunto-spa.glb","variants":[{"node":"variant-0"}],"note":"Con andador, jardinera, macetas y letrero","bytes":2842968,"sha256":"05f8d8ecfe500fd0589c0a965758ddc81db0f40c8de5dbfda44b11ec36fe3cb0"},
@@ -1716,6 +1718,9 @@
     "mod:3f49d14f2a363515d4dcaa6a": "Duplicado del maguey con variantes",
     "mod:96e5f541dec020ae7e85f9d0": "Duplicado de Piedra S",
     "mod:7cae822f270db480d379703c": "Duplicado de Piedra L",
-    "mod:1ff0c7adae95a98eaeb5ff21": "Versión anterior del acceso principal"
+    "mod:1ff0c7adae95a98eaeb5ff21": "Versión anterior del acceso principal",
+    "mod:022c14ececbd1a897ead3d81": "Sustituido por Arco Ojos de búho",
+    "mod:132297a9adfdf7f95970b06c": "Sustituido por Arco Ojos de búho",
+    "mod:14a919c076d2b03e0121a37d": "Sustituido por Arco Ojos de búho"
   }
 }

@@ -28,7 +28,7 @@ const braking = agent => Math.max(2.5, agent.cruise * .9);
 
 // obstacles: objetos sin ruta ({fixed, body, agent}) que los vehículos esquivan.
 // gates: portones automáticos (gates.js) que abren al acercarse y detienen mientras tanto.
-export function createTraffic(agents, obstacles = [], gates = []) {
+export function createTraffic(agents, obstacles = [], gates = [], bridges = null) {
   obstacles.forEach((obstacle, i) => { obstacle.index = agents.length + i; });
   const pairs = new Map(), ignored = new Set();
   const begin = (agent, index) => {
@@ -286,17 +286,118 @@ export function createTraffic(agents, obstacles = [], gates = []) {
     crossings.push({ pair, winner, exit, inside });
   }
 
+  // Una vía por puente. Detectar los accesos sobre el recorrido, no solo
+  // por proximidad: una calle paralela al río puede pasar junto al tablero.
+  function approach(s, lane) {
+    const { agent, body } = s;
+    const half = agent.half.l / .94;
+    const x = body.x - lane.x, z = body.z - lane.z;
+    const along = x * lane.dx + z * lane.dz;
+    const side = z * lane.dx - x * lane.dz;
+    const facing = body.dx * lane.dx + body.dz * lane.dz;
+    const extent = half * Math.abs(facing) + agent.half.w * Math.abs(body.dz * lane.dx - body.dx * lane.dz);
+    if (Math.abs(along) <= lane.length + extent && Math.abs(side) <= lane.width) {
+      return { s, inside: true, dir: Math.sign(facing), half, gap: 0 };
+    }
+    if (stopped(s) || Math.abs(along) > lane.length + half + s.reach) return;
+    const dir = along < 0 ? 1 : -1;
+    for (let i = 0; i < s.n; i++) {
+      const p = s.samples[i];
+      if (p.s < 0 || p.s > agent.left + half) continue;
+      const u = p.x - lane.x, v = p.z - lane.z;
+      const forward = dir * (p.dx * lane.dx + p.dz * lane.dz);
+      const remaining = -lane.length - dir * (u * lane.dx + v * lane.dz);
+      if (forward < .5 || remaining > 0 || remaining < -2 * lane.length ||
+          Math.abs(v * lane.dx - u * lane.dz) > lane.width) continue;
+      const gap = Math.max(0, p.s + remaining / forward - half);
+      return { s, dir, half, gap, eta: gap / Math.max(.1, agent.speed) };
+    }
+  }
+
+  const bridgePairs = new Set(), turnouts = new Map();
+  // Con rutas coincidentes, dejar al primero salir por el centro y pasar
+  // junto al segundo antes de que este regrese a su trayectoria.
+  function leaveExitFree(waiter, leader, key) {
+    const a = waiter.body, b = leader.body;
+    const dx = b.x - a.x, dz = b.z - a.z;
+    const gap = dx * a.dx + dz * a.dz;
+    const length = (waiter.agent.half.l + leader.agent.half.l) / .94;
+    if (gap < -length - .5 || a.dx * b.dx + a.dz * b.dz > -.5) return false;
+    const width = (waiter.agent.half.w + leader.agent.half.w) / .82;
+    const side = dz * a.dx - dx * a.dz;
+    const center = side + waiter.agent.lateral;
+    if (Math.abs(center) > width + .45) return false;
+    const target = center > .2 ? center - width - .45 : center + width + .45;
+    if (target > 0) waiter.min = Math.max(waiter.min, target);
+    else waiter.max = Math.min(waiter.max, target);
+    waiter.turnout = true;
+    if (Math.abs(side) < width + .15) {
+      const room = Math.max(0, gap - length - .55);
+      leader.priorityRoom = Math.min(leader.priorityRoom, room);
+      restrain(leader, null, room);
+    }
+    bridgePairs.add(key);
+    return true;
+  }
+  function bridgePriority(active) {
+    bridgePairs.clear();
+    if (!bridges) return;
+    const lanes = bridges.lanes();
+    for (const [key, { waiter, leader, lane }] of turnouts) {
+      if (!lanes.includes(lane) || !active.includes(waiter) || !active.includes(leader) ||
+          !leaveExitFree(waiter, leader, key)) {
+        turnouts.delete(key);
+        continue;
+      }
+      waiter.priorityRoom = waiter.limit = waiter.stop = 0;
+    }
+    for (const lane of lanes) {
+      const cars = [];
+      for (const s of active) {
+        if (s.agent.kind !== 'vehicle') continue;
+        const car = approach(s, lane);
+        if (car) cars.push(car);
+      }
+      if (!cars.length) continue;
+      // La ocupación real manda sobre la estimación de llegada. En empate
+      // antes de entrar se conserva el orden estable de la escena.
+      const first = cars.find(c => c.inside) || cars.reduce((a, b) => a.eta <= b.eta ? a : b);
+      for (const car of cars) {
+        if (car.inside || car.dir === first.dir) continue;
+        const s = car.s;
+        // Reservar espacio para que salga también la parte trasera del primero.
+        const room = Math.max(0, car.gap - 2 * first.half - 2);
+        restrain(s, null, room);
+        s.priorityRoom = Math.min(s.priorityRoom, room);
+        s.stop = Math.min(s.stop, room);
+        if (room < .3) s.limit = 0;
+        for (const other of cars) {
+          if (other.dir !== first.dir) continue;
+          const key = keyOf(s, other.s);
+          pairs.delete(key);
+          bridgePairs.add(key);
+          if (leaveExitFree(s, other.s, key) && other.inside && room < .3) {
+            turnouts.set(key, { waiter: s, leader: other.s, lane });
+          }
+        }
+      }
+    }
+  }
+
   function decide(dt) {
     const active = [];
     crossings = [];
     for (const s of state) {
+      s.turnout = false;
       s.priorityRoom = s.limit = s.stop = Infinity; s.blocker = null; s.min = s.max = 0; s.blocks.length = 0;
       if (s.agent.present === false) { s.stuck = 0; continue; }
       sample(s);
       active.push(s);
     }
+    bridgePriority(active);
     for (let i = 0; i < active.length; i++) for (let j = i + 1; j < active.length; j++) {
-      resolve(active[i], active[j], keyOf(active[i], active[j]), dt);
+      const key = keyOf(active[i], active[j]);
+      if (!bridgePairs.has(key)) resolve(active[i], active[j], key, dt);
     }
     // Los objetos fijos sólo importan a los vehículos que los tienen cerca.
     for (const s of active) {
@@ -369,7 +470,7 @@ export function createTraffic(agents, obstacles = [], gates = []) {
         // Se aparta mientras avanza, con arranque y final suaves. Parado no se
         // desliza, salvo que lleve un rato sin otra forma de salir.
         s.goalAge += dt;
-        const most = Math.max(Math.min(.9, (isCar(agent) ? .32 : .6) * agent.speed), isCar(agent) ? (s.stuck > 1 ? .35 : s.min || s.max ? .2 : 0) : .4);
+        const most = s.turnout ? .9 : Math.max(Math.min(.9, (isCar(agent) ? .32 : .6) * agent.speed), isCar(agent) ? (s.stuck > 1 ? .35 : s.min || s.max ? .2 : 0) : .4);
         const wanted = clamp((s.shift - agent.lateral) * 1.6, -most, most);
         s.slide = clamp(s.slide + clamp(wanted - s.slide, -1.4 * dt, 1.4 * dt), -most, most);
         agent.lateral += s.slide * dt;
@@ -379,7 +480,7 @@ export function createTraffic(agents, obstacles = [], gates = []) {
     },
     // Todos desde el principio de su ruta.
     reset() {
-      pairs.clear(); ignored.clear();
+      pairs.clear(); ignored.clear(); turnouts.clear();
       for (const gate of gates) gate.reset();
       agents.forEach((agent, i) => { state[i] = begin(agent, i); });
       pending = TICK;

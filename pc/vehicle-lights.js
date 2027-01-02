@@ -1,6 +1,29 @@
 import * as pc from 'playcanvas';
 
-export function createVehicleLights(entity, heading, stationary = false) {
+const frontLight = /head.?light|faro|front.?light/i;
+const rearLight = /tail.?light|brake.?light|calavera|pilotos/i;
+
+// El estado base de cada instancia es estacionado. No modificar las micas
+// compartidas con la vista previa ni crear focos sin un recorrido activo.
+export function parkLights(entity) {
+  const materials = new Map();
+  for (const render of entity.findComponents('render')) for (const instance of render.meshInstances) {
+    const source = instance.material, name = source.name || '';
+    if (!frontLight.test(name) && !rearLight.test(name) && !/^Stop$/i.test(name)) continue;
+    if (!materials.has(source)) {
+      const off = source.clone();
+      off.emissiveIntensity = 0;
+      off.update();
+      materials.set(source, off);
+    }
+    instance.material = materials.get(source);
+  }
+  entity.once('destroy', () => {
+    for (const material of materials.values()) material.destroy();
+  });
+}
+
+export function createVehicleLights(entity, heading) {
   const frame = new pc.Entity('Luces del vehículo', entity._app);
   entity.addChild(frame);
   frame.setLocalEulerAngles(0, -heading, 0);
@@ -31,8 +54,8 @@ export function createVehicleLights(entity, heading, stationary = false) {
   for (const render of entity.findComponents('render')) for (const instance of render.meshInstances) {
     const name = instance.material.name || '';
     const stopOnly = /^Stop$/i.test(name);
-    const rear = stopOnly || /tail.?light|brake.?light|calavera|pilotos/i.test(name);
-    if (!rear && !/head.?light|faro|front.?light/i.test(name)) continue;
+    const rear = stopOnly || rearLight.test(name);
+    if (!rear && !frontLight.test(name)) continue;
     // Mesh positions can be quantized integers. The render AABB already
     // accounts for decoding, unlike the raw vertex buffer.
     if (rear && !stopOnly) hasRear = true;
@@ -49,29 +72,24 @@ export function createVehicleLights(entity, heading, stationary = false) {
         lensPositions.set(side, new pc.Vec3(x, box.center.y, b.z));
       }
     }
-    if (stationary) continue;
     const original=instance.material, lens=original.clone();
     lens.emissive=rear ? new pc.Color(1,.025,.016) : new pc.Color(1,.91,.73);
     lens.emissiveIntensity=0;lens.update();instance.material=lens;
     integrated.push({instance,original,lens,rear,stopOnly});
   }
   for (const rear of [false,true]) {
-    if (stationary && rear) break;
-    let material;
-    if (!stationary) {
-      material = new pc.StandardMaterial();
-      material.emissive = rear ? new pc.Color(1,.025,.016) : new pc.Color(1,.95,.84);
-      material.emissiveIntensity = rear ? 2 : 8;
-      material.diffuse = new pc.Color(.15,.12,.10);
-      material.update();
-      materials.push(material);
-    }
+    const material = new pc.StandardMaterial();
+    material.emissive = rear ? new pc.Color(1,.025,.016) : new pc.Color(1,.95,.84);
+    material.emissiveIntensity = rear ? 2 : 8;
+    material.diffuse = new pc.Color(.15,.12,.10);
+    material.update();
+    materials.push(material);
     for (const side of [-1,1]) {
       const anchor = entity.findByName(`luz-${rear ? 'trasera' : 'delantera'}-${side < 0 ? 'izq' : 'der'}`);
       const integratedLamp = rear ? hasRear : lensPositions.has(side);
       const position = (!rear && lensPositions.get(side)) || (anchor ? inverse.transformPoint(anchor.getPosition()) :
         new pc.Vec3(center+side*width*.33,y,rear ? min.z-length*.006 : max.z+length*.006));
-      if (!integratedLamp && !stationary) {
+      if (!integratedLamp) {
         const lamp = new pc.Entity(rear ? 'Calavera' : 'Faro', entity._app);
         frame.addChild(lamp);
         lamp.setLocalPosition(position);
@@ -92,17 +110,14 @@ export function createVehicleLights(entity, heading, stationary = false) {
       });
     }
   }
-  if (stationary) return frame;
-  const parked = entity.findByName('Faros estacionados');
-  if (parked) parked.enabled = false;
   frame.enabled=false;
   return {
-    update(braking, finished = false) {
-      frame.enabled = !finished;
+    update(braking, engineOff = false) {
+      frame.enabled = !engineOff;
       // Mantener la luz de posición y sumar el stop en las dos calaveras.
-      const tail = finished ? 0 : braking ? 5 : .12;
+      const tail = engineOff ? 0 : braking ? 5 : .12;
       for (const { lens, rear, stopOnly } of integrated) {
-        const intensity = finished ? 0 : stopOnly ? (braking ? 6 : 0) : rear ? tail : 8;
+        const intensity = engineOff ? 0 : stopOnly ? (braking ? 6 : 0) : rear ? tail : 8;
         if (lens.emissiveIntensity === intensity) continue;
         lens.emissiveIntensity = intensity;
         lens.update();
@@ -114,7 +129,6 @@ export function createVehicleLights(entity, heading, stationary = false) {
       }
     },
     destroy() {
-      if (parked) parked.enabled = true;
       frame.destroy();
       for(const {instance,original,lens} of integrated){instance.material=original;lens.destroy();}
       for (const material of materials) material.destroy();

@@ -17,7 +17,14 @@ export function createBridgeFloor(visible) {
     const bounds = new pc.BoundingBox();
     bounds.setFromTransformedAabb(new pc.BoundingBox(
       new pc.Vec3(0, .41, 0), new pc.Vec3(2.071, .06, halfWidth + .001)), matrix);
-    bridges.set(record.id, { record, inverse, vertical, bounds });
+    // El eje longitudinal del tablero es X local, también al girar el puente.
+    const axis = matrix.transformVector(pc.Vec3.RIGHT);
+    const across = matrix.transformVector(new pc.Vec3(0, 0, 1));
+    const scale = Math.hypot(axis.x, axis.z);
+    const lane = { x: bounds.center.x, z: bounds.center.z,
+      dx: axis.x / scale, dz: axis.z / scale,
+      length: 2.07 * scale, width: halfWidth * Math.hypot(across.x, across.z) };
+    bridges.set(record.id, { record, inverse, vertical, bounds, lane });
   }
 
   // Intersección de una vertical del mundo con cada plano del tablero.
@@ -42,5 +49,12 @@ export function createBridgeFloor(visible) {
     }
     return top;
   }
-  return { set, remove: id => bridges.delete(id), at };
+  function lanes() {
+    const result = [];
+    for (const { record, lane } of bridges.values()) {
+      if (lane.length > 0 && visible(record.layer)) result.push(lane);
+    }
+    return result;
+  }
+  return { set, remove: id => bridges.delete(id), at, lanes };
 }

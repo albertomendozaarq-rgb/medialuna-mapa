@@ -1,6 +1,6 @@
-import { createBridgeFloor } from './bridge-floor.js?v=20270101-13';
+import { createBridgeFloor } from './bridge-floor.js?v=20270101-22';
 import { vehicleWheels, groundVehicle } from './vehicle-ground.js?v=20270101-20';
-import { createVehicleLights } from './vehicle-lights.js?v=20270101-9';
+import { parkLights } from './vehicle-lights.js?v=20270101-22';
 import { mountCharacter, characterMotion, flightAltitude, isFlying } from './animated-characters.js?v=20270101-20';
 // Media Luna · escena PlayCanvas a partir de Media Luna World Data
 // ------------------------------------------------------------------------
@@ -14,8 +14,8 @@ import { mountCharacter, characterMotion, flightAltitude, isFlying } from './ani
 //    (el editor «levanta» los objetos seleccionados para moverlos).
 import { replaceOldModels } from './replacements.js?v=20270101-2';
 import { replaceOldPlants, swayMaterial } from './flora.js?v=20270101-2';
-import { createRoutePlayer, defaultHeading, footprint, motionKind, trafficKind } from './motion-route.js?v=20270101-20';
-import { createTraffic } from './traffic.js?v=20270101-12';
+import { createRoutePlayer, defaultHeading, footprint, motionKind, trafficKind } from './motion-route.js?v=20270101-22';
+import { createTraffic } from './traffic.js?v=20270101-22';
 import { createGate, slideGate } from './gates.js?v=20270101-1';
 import { createWind, windPart } from './wind.js?v=20270101-2';
 import { applySurfaces } from './surfaces.js?v=20270101-20';
@@ -396,10 +396,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       }
     }
     applySurfaces(pivot, o.surfaces, textureFor);
-    if (catalog.procedural[o.type]?.category === 'vehicles') {
-      const beams = createVehicleLights(pivot, defaultHeading(o.type), true);
-      if (beams) beams.name = 'Faros estacionados';
-    }
+    if (trafficKind(o, motionKind(o, catalog)) === 'vehicle') parkLights(pivot);
     restOnSurface(pivot, o);
     return pivot;
   }
@@ -642,7 +639,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
         agent: { kind, half, speed: 0, get present() { return isLayerVisible(o.layer); } },
       });
     }
-    return createTraffic(agents, obstacles, gates);
+    return createTraffic(agents, obstacles, gates, bridges);
   }
   const traffic = trafficFor(routePlayers);
   if (routePlayers.length) {

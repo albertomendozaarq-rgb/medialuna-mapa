@@ -1,5 +1,37 @@
 {
   "procedural": {
+    "sequoia": {
+      "name": "Toyota Sequoia · Tres filas",
+      "category": "vehicles",
+      "layer": "vehiculos",
+      "folder": "Vehículos",
+      "heightM": 1.9,
+      "file": "procedural/rancho/sequoia.glb",
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "animated": true,
+      "bytes": 287836,
+      "sha256": "1813a621d34bc6851d1fc588bb24b6b20fff7fa87e91b1a10d21dd7ab6579d42"
+    },
+    "cx70": {
+      "name": "Mazda CX-70 · Dos filas",
+      "category": "vehicles",
+      "layer": "vehiculos",
+      "folder": "Vehículos",
+      "heightM": 1.735,
+      "file": "procedural/rancho/cx70.glb",
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "animated": true,
+      "bytes": 325800,
+      "sha256": "5b5937a8e8fcf66f83b9979552fe0a72eadb2fcc956552fb2fc3556e327f9046"
+    },
     "prius": {
       "name": "Toyota Prius · Híbrido",
       "category": "vehicles",

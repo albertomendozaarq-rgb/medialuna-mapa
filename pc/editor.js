@@ -10,6 +10,7 @@ import { readDraft, writeDraft, writePreview } from './local-draft.js?v=20270101
 // Guarda en el servidor como BORRADOR (api/world.php) y publica cuando tú
 // decides; el visualizador del cliente sólo muestra lo publicado.
 import * as pc from 'playcanvas';
+import { flightAltitude } from './animated-characters.js?v=20270101-20';
 import { Panel, Button, Label, LabelGroup, VectorInput, NumericInput, TextInput, BooleanInput, Container, SelectInput } from '@playcanvas/pcui';
 import { History } from '@playcanvas/observer';
 import './vendor/pcui-styles.mjs';
@@ -134,8 +135,12 @@ for (const g of Object.values(gizmos)) {
   // 'pointer:down' se emite en cualquier clic del lienzo; sólo un arrastre
   // sobre el gizmo empieza una transformación.
   g.on('transform:start', () => { gizmoBusy = true; controls.enabled = false; beginTransform(); });
-  g.on('transform:move', () => { dirty(); refreshInspector(); });
-  g.on('transform:end', () => { endTransform(); controls.enabled = true; setTimeout(() => { gizmoBusy = false; }, 50); });
+  g.on('transform:move', () => {
+    if (g === gizmos.move) previewGroundSnap();
+    dirty();
+    refreshInspector();
+  });
+  g.on('transform:end', () => { endTransform(g === gizmos.move); controls.enabled = true; setTimeout(() => { gizmoBusy = false; }, 50); });
 }
 if (gizmos.scale.uniform !== undefined) gizmos.scale.uniform = true;
 let tool = 'select';
@@ -383,7 +388,33 @@ function translateMotionRoute(record, previous) {
   if (Math.abs(dx)+Math.abs(dz)<.00001) return;
   record.motionRoute = {...record.motionRoute, points:points.map(([x,z])=>[+(x+dx).toFixed(4),+(z+dz).toFixed(4)])};
 }
-function endTransform() {
+// La malla dibujada puede diferir de la interpolación del mapa de alturas.
+// Un puente nunca debe tomar su propio tablero como apoyo.
+function restHeight(type, x, z, previous) {
+  const entry = catalog.procedural[type];
+  if (entry?.flying) {
+    const altitude = previous ? flightAltitude(previous, heightAt(previous.position[0], previous.position[2])) : entry.altitude;
+    return +(heightAt(x, z) + altitude).toFixed(4);
+  }
+  const floor = type === 'puente' ? W.terrainLayer.wheelHeightAt : W.wheelHeightAt;
+  return +(floor(x, z) + (entry?.altitude || 0)).toFixed(4);
+}
+
+function previewGroundSnap() {
+  for (const previous of transformBefore || []) {
+    const entity = selection.get(previous.id);
+    if (!entity) continue;
+    const { x, z } = entity.getLocalPosition();
+    const position = [x, restHeight(previous.type, x, z, previous), z];
+    const preview = { ...previous, position };
+    entity.setLocalPosition(...position);
+    entity.setLocalRotation(new pc.Quat(...previous.rotation.quaternion));
+    W.restOnSurface(entity, preview);
+    W.fitStructure(entity, preview);
+  }
+}
+
+function endTransform(moving) {
   const before = transformBefore;
   transformBefore = null;
   if (!before?.length) return;
@@ -394,7 +425,12 @@ function endTransform() {
     if (!e || !o) continue;
     const p = e.getLocalPosition(), q = e.getLocalRotation(), s = e.getLocalScale();
     o.position = changed(previous.position, [p.x, p.y, p.z], 4);
-    const quaternion = changed(previous.rotation.quaternion, [q.x, q.y, q.z, q.w], 7);
+    if (moving || o.position[0] !== previous.position[0] || o.position[2] !== previous.position[2]) {
+      o.position[1] = restHeight(o.type, o.position[0], o.position[2], previous);
+    }
+    // El cabeceo de la suspensión es visual, no un giro guardado por el usuario.
+    const quaternion = moving ? previous.rotation.quaternion :
+      changed(previous.rotation.quaternion, [q.x, q.y, q.z, q.w], 7);
     if (quaternion.some((value, index) => value !== previous.rotation.quaternion[index])) {
       o.rotation = { quaternion, euler: quatToEuler(quaternion).map(v => +v.toFixed(4)) };
     }
@@ -410,12 +446,19 @@ function setField(mutator, name) {
   const ids = [...selection.keys()];
   if (!ids.length) return;
   const before = snapshot(ids);
-  for (const previous of before) { const record=records.get(previous.id); mutator(record); translateMotionRoute(record,previous); applyRecord(record); }
+  for (const previous of before) {
+    const record = records.get(previous.id);
+    mutator(record);
+    const [x, , z] = record.position;
+    if (x !== previous.position[0] || z !== previous.position[2]) {
+      record.position[1] = restHeight(record.type, x, z, previous);
+    }
+    translateMotionRoute(record, previous);
+    applyRecord(record);
+  }
   commit(name, before, snapshot(ids));
 }
 
-// Las aves en vuelo se colocan a su altura; lo demás, sobre el suelo.
-const restHeight = (type, x, z) => +(heightAt(x, z) + (catalog.procedural[type]?.altitude || 0)).toFixed(4);
 function snapToTerrain() {
   setField(o => { o.position[1] = restHeight(o.type, o.position[0], o.position[2]); }, 'apoyar en terreno');
 }
@@ -435,7 +478,7 @@ function duplicateSelected() {
   const copies = snapshot(ids).map(o => {
     const legacyId = nextLegacyId++;
     const c = { ...o, id: `obj-${String(legacyId).padStart(6, '0')}`, legacyId, position: [o.position[0] + 2, o.position[1], o.position[2] + 2] };
-    c.position[1] = catalog.procedural[c.type]?.flying ? o.position[1] : restHeight(c.type, c.position[0], c.position[2]);
+    c.position[1] = restHeight(c.type, c.position[0], c.position[2], o);
     if (Array.isArray(c.motionRoute?.points)) {
       c.motionRoute = { ...c.motionRoute, points: c.motionRoute.points.map(([x,z]) => [x+2,z+2]) };
     }
@@ -498,7 +541,7 @@ async function placeAt(hit) {
     return {
       id: `obj-${String(legacyId).padStart(6, '0')}`, legacyId, type,
       layer, category: (entry || catalog.modules[type])?.category || 'otros',
-      position: [point.x, point.y + (entry?.altitude || 0), point.z].map(v => +v.toFixed(4)),
+      position: [point.x, restHeight(type, point.x, point.z), point.z].map(v => +v.toFixed(4)),
       rotation: { euler: [0, +yaw.toFixed(4), 0], quaternion: eulerToQuat([0, yaw, 0]).map(v => +v.toFixed(7)) },
       scale: [1, 1, 1], title: '', label: '', annotation: null, light: null,
       ...(entry ? { procedural: { seed: Math.floor(Math.random() * 99999), variant: Math.floor(Math.random() * entry.variants.length) } } : {}),

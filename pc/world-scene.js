@@ -12,6 +12,7 @@ import { mountCharacter, characterMotion, flightAltitude, isFlying } from './ani
 //  · Modelos GLB publicados: una entidad por ejemplar, en un lote estático.
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
+import { replaceOldModels } from './replacements.js?v=20270101-1';
 import { replaceOldPlants, swayMaterial } from './flora.js?v=20270101-2';
 import { createRoutePlayer, defaultHeading, footprint, motionKind, trafficKind } from './motion-route.js?v=20270101-13';
 import { createTraffic } from './traffic.js?v=20270101-12';
@@ -548,6 +549,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   }
 
   replaceOldPlants(objects);
+  replaceOldModels(objects, catalog);
   // Un ave en vuelo guardada a ras de suelo sube a su altura de vuelo.
   for (const o of objects) if (isFlying(o.type)) {
     const ground = heightAt(o.position[0], o.position[2]);

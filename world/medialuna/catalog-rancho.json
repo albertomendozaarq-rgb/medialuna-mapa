@@ -1,5 +1,6 @@
 {
   "procedural": {
+    "jetta-clasico": {"name": "Jetta clásico", "category": "vehicles", "layer": "vehiculos", "folder": "Vehículos", "heightM": 1.41, "file": "procedural/rancho/jetta-clasico.glb", "variants": [{"node": "variant-0"}], "animated": true, "bytes": 444052, "sha256": "d284ce4ba0f7695207e4d5390f4efdcbc152202b206fd84d606139b17c72c145"},
     "rav4": {
       "name": "Toyota RAV4 · Híbrida",
       "category": "vehicles",
@@ -1672,6 +1673,7 @@
   "retired": {
     "mod:e08eb2bcd21996658ac79688": "Recurso ausente en el servidor",
     "mod:298a80f647c2ab01d0306cbe": "Duplicado del Jetta en uso",
+    "mod:8483d2dc73446687032030a2": "Sustituido por Jetta clásico",
     "mod:3490ffc0f68c62bd83ea36df": "Sustituido por Ford F-150 2026",
     "mod:5feedec3b0350d925a1e6d73": "Sustituido por el acceso principal de Media Luna",
     "mod:7411fe1274ff9e368183365b": "Duplicado de Jacaranda joven, clasificado como edificio",

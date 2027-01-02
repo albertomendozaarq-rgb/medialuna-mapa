@@ -97,12 +97,12 @@ export function createVehicleLights(entity, heading, stationary = false) {
   if (parked) parked.enabled = false;
   frame.enabled=false;
   return {
-    update(braking) {
-      frame.enabled = true;
+    update(braking, finished = false) {
+      frame.enabled = !finished;
       // Mantener la luz de posición y sumar el stop en las dos calaveras.
-      const tail = braking ? 5 : .12;
+      const tail = finished ? 0 : braking ? 5 : .12;
       for (const { lens, rear, stopOnly } of integrated) {
-        const intensity = stopOnly ? (braking ? 6 : 0) : rear ? tail : 8;
+        const intensity = finished ? 0 : stopOnly ? (braking ? 6 : 0) : rear ? tail : 8;
         if (lens.emissiveIntensity === intensity) continue;
         lens.emissiveIntensity = intensity;
         lens.update();

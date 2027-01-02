@@ -1,6 +1,6 @@
 import { characterMotion, flightAltitude, isFlying } from './animated-characters.js?v=20270101-3';
 import * as pc from 'playcanvas';
-import { createVehicleLights } from './vehicle-lights.js?v=20270101-8';
+import { createVehicleLights } from './vehicle-lights.js?v=20270101-9';
 
 export const MAX_ROUTE_POINTS = 80;
 
@@ -270,7 +270,9 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
       if (lights) {
         // Frena por el tráfico (agent.braking) o por llegar a un estacionamiento.
         brakeHold = drive.braking ? .25 : Math.max(0, brakeHold - dt);
-        lights.update(parked || pace < .05 || !!agent.braking || brakeHold > 0);
+        // Una espera, incluso en el último nodo, no apaga el motor.
+        const braking = parked || pace < .05 || !!agent.braking || brakeHold > 0;
+        lights.update(braking, finished);
       }
       characterMotion(entity, !finished && distance - previous > dt * .08, pace, clock);
       const gait = finished || !limbs.length ? 0 : Math.sin(distance / strideScale * (kind === 'person' ? 11 : 8));

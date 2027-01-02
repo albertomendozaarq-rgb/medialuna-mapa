@@ -1,4 +1,4 @@
-import { createVehicleLights } from './vehicle-lights.js?v=20270101-8';
+import { createVehicleLights } from './vehicle-lights.js?v=20270101-9';
 import { mountCharacter, characterMotion, flightAltitude, isFlying } from './animated-characters.js?v=20270101-3';
 // Media Luna · escena PlayCanvas a partir de Media Luna World Data
 // ------------------------------------------------------------------------
@@ -11,7 +11,7 @@ import { mountCharacter, characterMotion, flightAltitude, isFlying } from './ani
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
 import { replaceOldPlants, swayMaterial } from './flora.js?v=20270101-2';
-import { createRoutePlayer, defaultHeading, footprint, motionKind, trafficKind } from './motion-route.js?v=20270101-8';
+import { createRoutePlayer, defaultHeading, footprint, motionKind, trafficKind } from './motion-route.js?v=20270101-9';
 import { createTraffic } from './traffic.js?v=20270101-6';
 import { createWind, windPart } from './wind.js?v=20270101-2';
 import { applySurfaces } from './surfaces.js?v=20270101-8';

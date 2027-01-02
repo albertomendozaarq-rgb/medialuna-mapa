@@ -113,7 +113,8 @@ export function mountCharacter(pivot, model, container, record, enabled) {
   const findClip = (name,pattern) => clips.get(name) || [...clips].find(([key])=>pattern.test(key))?.[1];
   const idle = findClip('Idle', /idle|stand|reposo/i) || clips.values().next().value;
   const walk = findClip('Walk', /walk|camina|trot/i) || findClip('Run',/run|gallop|corre/i) || idle;
-  const child = /(?:nino|nina)$/.test(record.type);
+  const seated = /^(?:persona-sentada|grupo)-/.test(record.type);
+  const child = !seated && /(?:nino|nina)$/.test(record.type);
   const states = { idle, walk, jump: findClip('Jump',/jump|salto/i), wave: findClip('Wave',/wave|salud/i) };
   const restPosition=model.getLocalPosition().clone();
   let state = '';
@@ -129,9 +130,9 @@ export function mountCharacter(pivot, model, container, record, enabled) {
   };
   choose('idle');
   const paso = farm[record.type]?.[3] * farm[record.type]?.[2] * pivot.getLocalScale().y;
-  // Cada animal de la parvada empieza en otro momento del reposo.
+  // Cada animal de la parvada, y cada persona sentada, empieza en otro momento del reposo.
   let seed = 0; for (const letter of String(record.id || '')) seed = (seed * 31 + letter.charCodeAt(0)) >>> 0;
-  if (paso && record.id && enabled) model.anim.baseLayer.activeStateCurrentTime = seed % 1000 / 1000 * idle.duration;
+  if ((paso || seated) && record.id && enabled) model.anim.baseLayer.activeStateCurrentTime = seed % 1000 / 1000 * idle.duration;
   if(!enabled){ model.anim.update(.08); model.anim.playing=false; }
   animations.set(pivot, { choose, child, states, model, restPosition, paso, flying: isFlying(record.type), get state() { return state; } });
 }

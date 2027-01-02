@@ -1,4 +1,4 @@
-import { moveStoryMarker, orderedMarkers } from '../story.js?v=20270101-3';
+import { moveStoryMarker, orderedMarkers } from '../story.js?v=20270101-20';
 
 export default {
   id: 'espacios',

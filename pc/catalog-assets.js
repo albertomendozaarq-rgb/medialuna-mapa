@@ -1,5 +1,5 @@
 import { upgradeFloraCatalog } from './flora.js?v=20270101-2';
-import { upgradeCharacterCatalog } from './animated-characters.js?v=20270101-3';
+import { upgradeCharacterCatalog } from './animated-characters.js?v=20270101-20';
 export function moduleUrl(type, entry, modbase) {
   return modbase && !entry.dynamic && !entry.bundled ? modbase + type.slice(4) + '.glb' : entry.server;
 }

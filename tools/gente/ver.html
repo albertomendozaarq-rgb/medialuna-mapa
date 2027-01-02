@@ -1,0 +1,12 @@
+<canvas id=c></canvas><script type=importmap>{"imports":{"playcanvas":"/pc/vendor/playcanvas.min.mjs"}}</script><script type=module>
+import * as pc from 'playcanvas'; import { finishRanchModel } from '/pc/ranch-finish.js'; import { createReliefLibrary } from '/pc/relief-textures.js'; import { MeshoptDecoder } from '/meshopt_decoder.module.js';
+const c=document.getElementById('c');c.width=innerWidth;c.height=innerHeight;document.body.style.margin=0;
+const app=new pc.Application(c,{graphicsDeviceOptions:{preserveDrawingBuffer:true,antialias:true}});pc.meshoptInitialize?.({decoder:MeshoptDecoder});app.setCanvasResolution(pc.RESOLUTION_FIXED,innerWidth,innerHeight);app.start();
+app.scene.ambientLight=new pc.Color(.50,.54,.60);
+const L=new pc.Entity();L.addComponent('light',{type:'directional',intensity:2.1,color:new pc.Color(1,.95,.86),castShadows:true,shadowDistance:20,shadowResolution:2048,shadowBias:.1,normalOffsetBias:.03});L.setEulerAngles(50,35,0);app.root.addChild(L);
+const C=new pc.Entity();C.addComponent('camera',{clearColor:new pc.Color(.60,.68,.76),fov:30,toneMapping:pc.TONEMAP_ACES,gammaCorrection:pc.GAMMA_SRGB});app.root.addChild(C);
+const P=new pc.Entity();P.addComponent('render',{type:'plane'});P.setLocalScale(40,1,40);const gm=new pc.StandardMaterial();gm.diffuse.set(.45,.40,.28);gm.update();P.render.meshInstances[0].material=gm;app.root.addChild(P);
+const rel=createReliefLibrary(app.graphicsDevice,'/world/medialuna/',[]);const tex=async k=>{try{return await rel(k)}catch(e){return null}};let M;
+window.abrir=async(url,alto,cat)=>{M?.destroy();const a=new pc.Asset('m','container',{url});await new Promise((o,f)=>{a.once('load',o);a.once('error',f);app.assets.add(a);app.assets.load(a)});M=new pc.Entity();const e=a.resource.instantiateRenderEntity({castShadows:true});await finishRanchModel(e,'x',app.graphicsDevice,tex,cat);if(a.resource.animations?.length){e.setLocalScale(alto,alto,alto)}M.addChild(e);app.root.addChild(M);if(a.resource.animations?.length){e.addComponent('anim',{activate:true});e.anim.assignAnimation('Idle',a.resource.animations[0].resource);M.an=e}return 1};
+window.foto=(yaw,el,d,y,t)=>{if(M.an){M.an.anim.baseLayer.activeStateCurrentTime=t;M.an.anim.update(0);M.an.anim.playing=false;M.an.anim.speed=0}const A=yaw*Math.PI/180,E=el*Math.PI/180;C.setPosition(d*Math.sin(A)*Math.cos(E),y+d*Math.sin(E),d*Math.cos(A)*Math.cos(E));C.lookAt(0,y,0)};window.listo=1;
+</script>

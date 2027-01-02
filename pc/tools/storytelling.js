@@ -1,4 +1,4 @@
-import { visitCategories, mascotUrl, orderedMarkers, storyPhotoUrl } from '../story.js?v=20270101-3';
+import { visitCategories, mascotUrl, orderedMarkers, storyPhotoUrl } from '../story.js?v=20270101-20';
 
 const maxPhotoEdge = 2048;
 const maxPhotoBytes = 1024 * 1024;

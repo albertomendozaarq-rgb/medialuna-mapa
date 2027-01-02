@@ -1,7 +1,7 @@
 import { createBridgeFloor } from './bridge-floor.js?v=20270101-13';
-import { vehicleWheels, groundVehicle } from './vehicle-ground.js?v=20270101-12';
+import { vehicleWheels, groundVehicle } from './vehicle-ground.js?v=20270101-20';
 import { createVehicleLights } from './vehicle-lights.js?v=20270101-9';
-import { mountCharacter, characterMotion, flightAltitude, isFlying } from './animated-characters.js?v=20270101-3';
+import { mountCharacter, characterMotion, flightAltitude, isFlying } from './animated-characters.js?v=20270101-20';
 // Media Luna · escena PlayCanvas a partir de Media Luna World Data
 // ------------------------------------------------------------------------
 // Compartido por el visualizador (pc/index.html) y el editor (pc/editor.html).
@@ -14,15 +14,15 @@ import { mountCharacter, characterMotion, flightAltitude, isFlying } from './ani
 //    (el editor «levanta» los objetos seleccionados para moverlos).
 import { replaceOldModels } from './replacements.js?v=20270101-2';
 import { replaceOldPlants, swayMaterial } from './flora.js?v=20270101-2';
-import { createRoutePlayer, defaultHeading, footprint, motionKind, trafficKind } from './motion-route.js?v=20270101-13';
+import { createRoutePlayer, defaultHeading, footprint, motionKind, trafficKind } from './motion-route.js?v=20270101-20';
 import { createTraffic } from './traffic.js?v=20270101-12';
 import { createGate, slideGate } from './gates.js?v=20270101-1';
 import { createWind, windPart } from './wind.js?v=20270101-2';
-import { applySurfaces } from './surfaces.js?v=20270101-8';
+import { applySurfaces } from './surfaces.js?v=20270101-20';
 import { createReliefLibrary } from './relief-textures.js?v=20261230-7';
-import { finishRanchModel, animateRanchWater } from './ranch-finish.js?v=20270101-8';
+import { finishRanchModel, animateRanchWater } from './ranch-finish.js?v=20270101-20';
 import * as pc from 'playcanvas';
-import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20270101-3';
+import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20270101-20';
 import { createTerrain } from './terrain-layer.js?v=20270101-12';
 
 export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';

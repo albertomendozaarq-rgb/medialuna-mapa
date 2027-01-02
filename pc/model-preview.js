@@ -1,10 +1,10 @@
 import { loadRanchEnvironment } from './lighting.js?v=20261230-7';
 import { finishVehicleSurface } from './vehicle-finish.js?v=20270101-8';
-import { mountCharacter } from './animated-characters.js?v=20270101-3';
+import { mountCharacter } from './animated-characters.js?v=20270101-20';
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { finishFlora } from './flora.js?v=20270101-2';
-import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20270101-3';
+import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20270101-20';
 
 const world = '../world/medialuna/';
 const params = new URLSearchParams(location.search);

@@ -117,7 +117,7 @@ export async function finishRanchModel(root, type, device, textureFor, category)
       } else if (isMetal || category==='lighting' && Math.max(color.r,color.g,color.b)<.28) {
         material.useMetalness=true;material.metalness=.72;material.gloss=.65;material.glossInvert=false;material.reflectivity=.75;
       } else if (person || animal) {
-        material.useMetalness=true;material.metalness=0;material.gloss=/eye/i.test(name)?.8:.22;material.glossInvert=false;material.reflectivity=.25;
+        material.useMetalness=true;material.metalness=0;material.gloss=/eye|loza|vaso/i.test(name)?.8:.22;material.glossInvert=false;material.reflectivity=.25;
       }
       // Add mineral texture and imperfections to legacy untextured exterior
       // surfaces while keeping the original ranch colours.

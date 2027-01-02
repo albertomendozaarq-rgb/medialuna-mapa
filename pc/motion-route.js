@@ -1,5 +1,5 @@
-import { vehicleWheels, groundVehicle } from './vehicle-ground.js?v=20270101-12';
-import { characterMotion, flightAltitude, isFlying } from './animated-characters.js?v=20270101-3';
+import { vehicleWheels, groundVehicle } from './vehicle-ground.js?v=20270101-20';
+import { characterMotion, flightAltitude, isFlying } from './animated-characters.js?v=20270101-20';
 import * as pc from 'playcanvas';
 import { createVehicleLights } from './vehicle-lights.js?v=20270101-9';
 
@@ -8,6 +8,7 @@ export const MAX_ROUTE_POINTS = 80;
 export function motionKind(record, catalog) {
   const entry = catalog.procedural[record?.type] || catalog.modules[record?.type];
   const category = entry?.category || record?.category;
+  if (entry?.seated) return null; // sentados: no llevan ruta
   if (category === 'vehicles') return 'vehicle';
   if (category === 'people' || category === 'life') return 'person';
   if (category === 'animals') return 'animal';

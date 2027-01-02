@@ -27,3 +27,6 @@ La mampara «Spa» se retiró del conjunto el 1 ene 2027 a petición de Albert; 
 
 ## Café Petra (`petra.py`)
 `cafe-petra`: salón de 6.6 × 9.3 m con piso a 0.55 m y rampa de 4.6 m. Todo el interior está modelado (barra, máquina de espresso, vitrina, mesas). Sale de una sola foto: el fondo, el costado derecho por fuera y las medidas son deducidos. No incluye las calabazas ni los espantapájaros de temporada.
+
+## Puestos y portal (`puestos.py`)
+`caseta-churros`, `caseta-artesanias` (misma `caseta()`, para repetir), `punto-matcha` y `portal-vid`. Las tapas van abiertas, en horario de venta. El producto de la caseta de artesanías y el interior del Matcha son supuestos.

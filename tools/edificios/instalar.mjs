@@ -4,6 +4,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises'; import { createHa
 const CERCO = { category: 'ranch', layer: 'rancho', folder: 'Cercas, bardas y accesos' };
 const FICHA = {
   'cerco-mecate-2m': ['Bolardos con mecate · 2 m', 'Une tramos haciendo coincidir los bolardos', CERCO], 'cerco-mecate-curvo': ['Bolardos con mecate · curva', 'Cuarto de vuelta, tres bolardos', CERCO], 'bolardo-madera': ['Bolardo de madera', 'Suelto · 1 m de alto', CERCO],
+  'caseta-churros': ['Caseta de churros', '3.6 × 1.8 m · abierta, con barra lateral y cazo'], 'caseta-artesanias': ['Caseta de artesanías', '2 × 1.8 m · modelo para repetir en fila'], 'punto-matcha': ['Punto Matcha', '3 × 2.5 m de cabina, 6.9 m con pérgolas'], 'portal-vid': ['Portal con vid', 'Acceso de 4.4 m de claro · seis postes rollizos y malla con vid'],
   'cafe-petra': ['Café Petra', '7.8 × 9.9 m más rampa · elevado, semiabierto, con jardinera-barra y barra de café'],
   'reposteria': ['Repostería', '4.5 × 4 m · cocina de postres forrada de lámina, con enramada y carreta en la azotea'], 'banos-mural': ['Baños con mural', '3.8 × 7 m · dos aguas, entradas a ambos lados y mural en una cara'],
   'carreta-con-capota': ['Carreta con capota', 'La de la azotea de la repostería · 2.2 m de alto', { category: 'decorations', layer: 'decoracion', folder: 'Carretas' }],

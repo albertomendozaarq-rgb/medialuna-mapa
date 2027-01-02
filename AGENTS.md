@@ -32,3 +32,8 @@
 * Ahorrar no permite omitir la prueba de que el editor abre ni la comprobación de un GLB.
 
 Herramientas del editor: `docs/editor-herramientas.md`. App: `tools/desktop/README.md`.
+
+## Publicar cambios de `pc/` en dos envíos
+El servidor recibe los archivos en orden alfabético y los navegadores guardan cada `archivo.js?v=` hasta 4 horas. Si `editor.js` pide `world-scene.js?v=NUEVO` antes de que llegue, queda guardada la versión vieja con el número nuevo. Por eso:
+1. Primer envío: modelos, catálogos y módulos ya modificados (incluidos los `?v=` dentro de `world-scene.js`).
+2. Cuando termine de publicarse, segundo envío: sólo los `?v=` de `app.js`, `editor.js`, `index.html` y `editor.html`.

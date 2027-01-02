@@ -17,7 +17,7 @@ import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
 import { mountShareButton } from './share-link.js?v=20270101-1';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20270102-5';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20270102-6';
 import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20270101-20';
 import { mountMarkers, storyData } from './story.js?v=20270101-20';
 import { MAX_WIND } from './wind.js';

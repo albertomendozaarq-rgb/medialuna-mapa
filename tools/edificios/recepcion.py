@@ -29,7 +29,7 @@ def atlas():
     d.ellipse((672, 388, 704, 420), fill=W); d.line([(690, 424), (696, 490), (756, 490), (778, 556)], fill=W, width=15, joint='curve'); d.line([(694, 452), (742, 452)], fill=W, width=12); d.arc((636, 446, 748, 560), 30, 250, fill=W, width=12); d.text((700, 592), 'USO EXCLUSIVO', font=fuente(A, 30), fill=W, anchor='mm')
     return jpg(np.asarray(im) / 255., 90)
 MATS = {k: q for k, q in C.MATS.items() if k not in ('Letrero', 'Tabique grande', 'Aplanado rojo', 'Ventana blanca', 'Lamina blanca')} | {'Aplanado blanco': dict(tex=estuco((.84, .83, .79), seed=8), rug=.95), 'Lamina oxidada': dict(tex=oxido((.36, .225, .155), blanco=.35), rug=.8, metal=.1, dos=True), 'Rotulo': dict(tex=(atlas(), None), rug=.7)}
-def faldon(M, O, u, s, L, S, dentro, A=.30, T=.37, R=(.128, .108), viejo=.0):
+def faldon(M, O, u, s, L, S, dentro, A=.30, T=.37, R=(.128, .108), viejo=.0, pal=None):
     """Hileras de teja de barro sobre un plano: O esquina baja, u a lo largo, s hacia arriba; dentro(c, t) recorta."""
     O, u, s = np.array(O, float), np.array(u, float), unit(np.array(s, float)); n = unit(np.cross(u, s)); n = n if n[1] > 0 else -n; r = M.r; nc = max(1, int(round(L / A))); paso = L / nc; seg = np.linspace(0, np.pi, 7); P, N, K, I = [], [], [], []
     for i in range(nc):
@@ -37,7 +37,7 @@ def faldon(M, O, u, s, L, S, dentro, A=.30, T=.37, R=(.128, .108), viejo=.0):
         for j in range(int(np.ceil(S / T))):
             t0, t1 = j * T - .05, min(j * T + T + .05, S + .02)
             if not dentro(c, min((t0 + t1) / 2, S)): continue
-            k = len(P); g = r.normal() * .008; f = r.random(); tono = np.array([.42, .135, .07] if f < .6 else [.47, .175, .10] if f < .84 else [.33, .10, .055] if f < .96 else [.45, .24, .15]) * r.uniform(.8, 1.14) * (1 - viejo * r.uniform(0, .6))
+            k = len(P); g = r.normal() * .008; f = r.random(); tono = np.array([.42, .135, .07] if f < .6 else [.47, .175, .10] if f < .84 else [.33, .10, .055] if f < .96 else [.45, .24, .15]) * r.uniform(.8, 1.14) * (1 - viejo * r.uniform(0, .6)); tono = tono if pal is None else np.array(pal[r.integers(len(pal))]) * r.uniform(.86, 1.1)
             for t, Q, al in ((t0, R[0], .032), (t1, R[1], .004)):
                 for a in seg: P.append(O + u * (c + desv + g + np.cos(a) * Q) + s * t + n * (np.sin(a) * Q * .9 + al)); N.append(u * np.cos(a) + n * np.sin(a))
             K += [tono * .9] * 7 + [tono] * 7; I += [x for a in range(6) for x in ((k + a, k + a + 7, k + a + 8), (k + a, k + a + 8, k + a + 1))]

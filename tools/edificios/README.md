@@ -19,3 +19,7 @@ La mampara «Spa» se retiró del conjunto el 1 ene 2027 a petición de Albert; 
 
 ## Arco Ojos de búho (`arco.py`)
 `arco-ojos-de-buho` y `poste-letreros-rancho`. Mampostería piedra por piedra con la clase `Piedras` (`hilada()` llena cualquier superficie). Cuerpo de 6.85 × 3.5 m; coincide con el modelo de SketchUp «PORTAL DOS CIRCULOS» (6.87 × 3.53). `pc/replacements.js` lo pone en lugar de las tres versiones anteriores, que quedan en `retired` de `catalog-rancho.json`.
+
+## Repostería (`reposteria.py`) y baños (`banos.py`)
+- `reposteria`: 4.5 × 4 m, forro de retazos de lámina (`forro()`), enramada de varas, poste solar con señales. `carreta-con-capota` es la misma carreta de la azotea, suelta.
+- `banos-mural`: 3.8 × 7 m. El mural es la foto de Albert enderezada con `mural.py` (`fuentes/mural-banos.jpg`); `cuadro-*.jpg` salen de la misma foto. Supuestos: largo, costado derecho (una puerta de caballeros) y fachada posterior.

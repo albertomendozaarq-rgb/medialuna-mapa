@@ -50,8 +50,10 @@ function baseEdges(part) {
 
 // Por lote se agrupan los tramos por acabado. Al editar un solo edificio
 // se generan en coordenadas del objeto para que lo acompañen al moverlo.
+// Plantas, macetas y piezas sueltas se apoyan, no llevan cimiento.
+const loose = / flora$|^(terracota|suelto|roca arco|bloque arco|gris viejo|hoja)/i;
 export function foundation(device, parts, transforms, heightAt, local = false) {
-  const bases = parts.filter(p => p.material.opacity >= .95 && !p.mesh.skin && !p.mesh.morph &&
+  const bases = parts.filter(p => p.material.opacity >= .95 && !loose.test(p.material.name) && !p.mesh.skin && !p.mesh.morph &&
     p.mesh.primitive[0]?.type === pc.PRIMITIVE_TRIANGLES);
   const bottom = bases.reduce((y, p) => Math.min(y, baseEdges(p).low), Infinity);
   const groups = new Map();

@@ -14,6 +14,7 @@ const scenes = {
   'cruce en ángulo recto': [go('vehicle', [[-30, 0], [30, 0]], 15), go('vehicle', [[0, -30], [0, 30]], 15)],
   'auto y persona en cruce': [go('vehicle', [[-30, 0], [30, 0]], 15), go('person', [[0, -9], [0, 9]], 4)],
   'auto y animal en cruce': [go('vehicle', [[-30, 0], [30, 0]], 18), { ...go('animal', [[0, -9], [0, 9]], 5.4), half: { l: 1.1, w: .4 } }],
+  'auto y animal de frente': [go('vehicle', [[-30, 0], [30, 0]], 12), { ...go('animal', [[15, 0], [-20, 0]], 4), half: { l: 1.1, w: .4 } }],
   'dos autos de frente': [go('vehicle', [[-40, 0], [40, 0]], 15), go('vehicle', [[40, 0], [-40, 0]], 15)],
   'dos personas de frente': [go('person', [[-8, 0], [8, 0]], 4), go('person', [[8, 0], [-8, 0]], 4)],
   'auto y persona de frente': [go('vehicle', [[-30, 0], [30, 0]], 12), go('person', [[15, 0], [-20, 0]], 4)],
@@ -80,8 +81,8 @@ function run(actors, useTraffic) {
 let failed = 0;
 for (const [name, actors] of Object.entries(scenes)) {
   const before = run(actors, false), after = run(actors, true);
-  const pedestrian = actors.some(a => a.kind === 'person') && actors.some(a => a.kind === 'vehicle');
-  const ok = after.done && (pedestrian ? after.touching === 0 : after.touching <= before.touching * .25);
+  const priority = actors.some(a => a.kind === 'person' || a.kind === 'animal') && actors.some(a => a.kind === 'vehicle');
+  const ok = after.done && (priority ? after.touching === 0 : after.touching <= before.touching * .25);
   if (!ok) failed++;
   console.log(`${ok ? 'bien ' : 'MAL  '} ${name}: traslape ${before.touching.toFixed(1)} s → ${after.touching.toFixed(1)} s · dura ${before.seconds.toFixed(0)} → ${after.seconds.toFixed(0)} s · espera máx ${after.longest.toFixed(1)} s · vaivenes lado/velocidad/giro ${after.swings.join('/')} · a la fuerza ${after.forced}${after.done ? '' : ' · NO TERMINA'} ${after.who}`);
 }

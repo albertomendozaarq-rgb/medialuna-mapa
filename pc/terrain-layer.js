@@ -250,6 +250,18 @@ export async function createTerrain(app, { worldBase, heightmap, masksUrls = nul
 
   // Malla
   const SX = (H.NX - 1) * 3 + 1, SZ = (H.NZ - 1) * 3 + 1;
+  // Para las llantas importa la cara dibujada, no la superficie bilineal
+  // entre las cuatro esquinas de la celda.
+  function wheelHeightAt(x, z) {
+    const u = pc.math.clamp((x - x0) / W, 0, 1) * (SX - 1);
+    const v = pc.math.clamp((z - z0) / D, 0, 1) * (SZ - 1);
+    const i = Math.min(SX - 2, Math.floor(u)), j = Math.min(SZ - 2, Math.floor(v));
+    const a = 3 * (j * SX + i) + 1, b = a + 3, c = a + 3 * SX, d = c + 3;
+    const tx = u - i, tz = v - j;
+    return tx + tz <= 1
+      ? positions[a] * (1 - tx - tz) + positions[b] * tx + positions[c] * tz
+      : positions[d] * (tx + tz - 1) + positions[b] * (1 - tz) + positions[c] * (1 - tx);
+  }
   const positions = [], indices = [];
   for (let j = 0; j < SZ; j++) for (let i = 0; i < SX; i++) {
     const x = x0 + i / (SX - 1) * W, z = z0 + j / (SZ - 1) * D;
@@ -489,5 +501,5 @@ export async function createTerrain(app, { worldBase, heightmap, masksUrls = nul
     return best;
   }
 
-  return { entity, heightAt, surfaceAt, soils: soilDefinitions.map((soil, i) => ({ ...soil, preview: photoTypes[i] ? `materials/photographic/${photoTypes[i]}_diff.jpg` : `terrain/${soil.tile}` })), paint, snapshot, restore, region, setBrush, serialize, masks, worldBase };
+  return { entity, heightAt, wheelHeightAt, surfaceAt, soils: soilDefinitions.map((soil, i) => ({ ...soil, preview: photoTypes[i] ? `materials/photographic/${photoTypes[i]}_diff.jpg` : `terrain/${soil.tile}` })), paint, snapshot, restore, region, setBrush, serialize, masks, worldBase };
 }

@@ -1,3 +1,4 @@
+import { vehicleWheels, groundVehicle } from './vehicle-ground.js?v=20270101-12';
 import { characterMotion, flightAltitude, isFlying } from './animated-characters.js?v=20270101-3';
 import * as pc from 'playcanvas';
 import { createVehicleLights } from './vehicle-lights.js?v=20270101-9';
@@ -205,7 +206,7 @@ export function pathAhead(path, traveled, ahead, out) {
 }
 
 export function createRoutePlayer(entity, record, kind, heightAt, {
-  isOnTerrain = () => true, isLayerVisible = () => true,
+  isOnTerrain = () => true, isLayerVisible = () => true, wheelHeightAt = heightAt,
 } = {}) {
   const route = record.motionRoute, path = buildMotionPath(route);
   if (!path || !entity) return null;
@@ -228,14 +229,7 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
     axis: node.name.startsWith('gait-x-') ? pc.Vec3.RIGHT : pc.Vec3.FORWARD,
     sign: node.name.includes('-positive') ? 1 : -1,
   }));
-  const useFordWheels = record.type === 'mod:26e79df4e52292d819e689c2';
-  const wheels = entity.find(node => (useFordWheels && /^Wheel_[FR][LR]$/.test(node.name)) || /^wheel-n?[xz]-[0-9]+(?:\.[0-9]+)?(?:-\d+)?$/.test(node.name)).map(node => {
-    const [, axle = 'x', radius = '0.405'] = node.name.split('-');
-    const scale = node.getWorldTransform().getScale().y;
-    const axis = axle.endsWith('x') ? new pc.Vec3(1, 0, 0) : new pc.Vec3(0, 0, 1);
-    if (axle.startsWith('n')) axis.mulScalar(-1);
-    return { node, axis, radius: Math.max(.01, Number(radius) * scale), rest: node.getLocalRotation().clone() };
-  });
+  const wheels = vehicleWheels(entity, record.type);
   const strideScale = Math.max(.05, entity.getWorldTransform().getScale().y);
   const joint = new pc.Quat();
   const mover = trafficKind(record, kind);
@@ -311,6 +305,7 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
         joint.setFromAxisAngle(limb.axis, gait * limb.sign * amplitude);
         limb.node.setLocalRotation(joint.mul2(limb.rest, joint));
       }
+      if (schedule) groundVehicle(entity, wheels, wheelHeightAt);
       for (const wheel of wheels) {
         const angle = (rolling / wheel.radius * pc.math.RAD_TO_DEG) % 360;
         joint.setFromAxisAngle(wheel.axis, angle);
@@ -333,6 +328,7 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
       entity.setLocalPosition(...record.position);
       entity.setLocalRotation(new pc.Quat(...record.rotation.quaternion));
       for (const joint of [...limbs, ...wheels]) joint.node.setLocalRotation(joint.rest);
+      if (schedule) groundVehicle(entity, wheels, wheelHeightAt);
     },
   };
 }

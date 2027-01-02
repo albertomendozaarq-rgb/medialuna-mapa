@@ -1,3 +1,4 @@
+import { vehicleWheels, groundVehicle } from './vehicle-ground.js?v=20270101-12';
 import { createVehicleLights } from './vehicle-lights.js?v=20270101-9';
 import { mountCharacter, characterMotion, flightAltitude, isFlying } from './animated-characters.js?v=20270101-3';
 // Media Luna · escena PlayCanvas a partir de Media Luna World Data
@@ -11,8 +12,8 @@ import { mountCharacter, characterMotion, flightAltitude, isFlying } from './ani
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
 import { replaceOldPlants, swayMaterial } from './flora.js?v=20270101-2';
-import { createRoutePlayer, defaultHeading, footprint, motionKind, trafficKind } from './motion-route.js?v=20270101-9';
-import { createTraffic } from './traffic.js?v=20270101-11';
+import { createRoutePlayer, defaultHeading, footprint, motionKind, trafficKind } from './motion-route.js?v=20270101-12';
+import { createTraffic } from './traffic.js?v=20270101-12';
 import { createGate, slideGate } from './gates.js?v=20270101-1';
 import { createWind, windPart } from './wind.js?v=20270101-2';
 import { applySurfaces } from './surfaces.js?v=20270101-8';
@@ -20,7 +21,7 @@ import { createReliefLibrary } from './relief-textures.js?v=20261230-7';
 import { finishRanchModel, animateRanchWater } from './ranch-finish.js?v=20270101-8';
 import * as pc from 'playcanvas';
 import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20270101-3';
-import { createTerrain } from './terrain-layer.js?v=20261231-1';
+import { createTerrain } from './terrain-layer.js?v=20270101-12';
 
 export const SERVER = 'https://mapamedialuna.albertovelasco.com.mx';
 
@@ -138,6 +139,11 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   // 12 suelos pintables con textura real (ver terrain-layer.js).
   const terrainLayer = await createTerrain(app, { worldBase, heightmap: H, masksUrls, localMasks });
   const terrain = terrainLayer.entity;
+  const { wheelHeightAt } = terrainLayer;
+  function parkVehicle(entity, record) {
+    if (trafficKind(record, motionKind(record, catalog)) !== 'vehicle') return;
+    groundVehicle(entity, vehicleWheels(entity, record.type), wheelHeightAt);
+  }
   const getRelief = createReliefLibrary(device, worldBase, terrainLayer.soils);
   const textureFor = key => getRelief(key)?.then(maps => {
     app.renderNextFrame = true;
@@ -166,7 +172,8 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   const objectMatrix = o => new pc.Mat4().setTRS(new pc.Vec3(...o.position), new pc.Quat(...o.rotation.quaternion), new pc.Vec3(...o.scale));
 
   async function loadProceduralType(type, entry) {
-    if (entry.animated) {
+    // Conservar los pivotes de las ruedas también al estacionar.
+    if (entry.animated || entry.category === 'vehicles') {
       if (!characterContainers.has(entry.file)) characterContainers.set(entry.file, load(worldBase + entry.file, 'container').then(async container => {
         const model = container.instantiateRenderEntity();
         await finishRanchModel(model, type, device, textureFor, entry.category);
@@ -343,8 +350,11 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     if (characters.has(o.type)) {
       const container = characters.get(o.type), entry = catalog.procedural[o.type];
       const model = container.instantiateRenderEntity({ castShadows: true, receiveShadows: true });
-      model.setLocalScale(model.getLocalScale().clone().mulScalar(entry.heightM));
-      model.setLocalPosition(model.getLocalPosition().clone().mulScalar(entry.heightM));
+      // Los modelos articulados antiguos ya usan metros.
+      if (entry.animated) {
+        model.setLocalScale(model.getLocalScale().clone().mulScalar(entry.heightM));
+        model.setLocalPosition(model.getLocalPosition().clone().mulScalar(entry.heightM));
+      }
       pivot.addChild(model);
       mountCharacter(pivot, model, container, o, animateRoutes);
     } else if (articulated) {
@@ -381,6 +391,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       const beams = createVehicleLights(pivot, defaultHeading(o.type), true);
       if (beams) beams.name = 'Faros estacionados';
     }
+    parkVehicle(pivot, o);
     return pivot;
   }
 
@@ -457,6 +468,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       const e = moduleEntities.get(o.id);
       e.setLocalPosition(...o.position); e.setLocalRotation(new pc.Quat(...o.rotation.quaternion)); e.setLocalScale(...o.scale);
       applySurfaces(e, o.surfaces, textureFor);
+      parkVehicle(e, o);
     } else if (!lifted.has(o.id)) { refreshStyled(o); rebuild(keyOf(o)); }
   }
 
@@ -467,7 +479,10 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       if (!record) continue;
       record.scale = [...scale];
       const module = moduleEntities.get(id) || styled.get(id);
-      if (module) module.setLocalScale(...scale);
+      if (module) {
+        module.setLocalScale(...scale);
+        parkVehicle(module, record);
+      }
       else if (!lifted.has(id)) changed.add(keyOf(record));
     }
     changed.forEach(rebuild);
@@ -525,7 +540,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       const custom = models[index] ? null : styled.get(o.id);
       const entity = isModule ? moduleEntities.get(o.id) : custom || standaloneEntity(o, models[index]);
       if (!isModule && !custom) holder.addChild(entity);
-      const player = createRoutePlayer(entity, o, kind, heightAt, { isOnTerrain, isLayerVisible });
+      const player = createRoutePlayer(entity, o, kind, heightAt, { isOnTerrain, isLayerVisible, wheelHeightAt });
       if (!player) { if (!isModule && !custom) entity.destroy(); continue; }
       if (!isModule) {
         lifted.add(o.id);
@@ -620,7 +635,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   if (modulesBatch) app.batcher.generate();
 
   return {
-    catalog, env, wind, routePlayers, traffic, trafficFor, heightAt, isOnTerrain, isLayerVisible, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord, updateScales,
+    catalog, env, wind, routePlayers, traffic, trafficFor, heightAt, wheelHeightAt, isOnTerrain, isLayerVisible, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord, updateScales,
     lift, drop, setLayerVisible, pickSphere, keyOf, holder, loadType, inspectModel, changeRecords,
     moduleEntityOf: id => moduleEntities.get(id), prepareMotion,
     applyMaterialEdits: (entity, overrides) => applySurfaces(entity, overrides, textureFor),

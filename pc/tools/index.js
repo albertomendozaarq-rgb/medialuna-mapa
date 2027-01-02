@@ -6,7 +6,7 @@
 // Ver docs/editor-herramientas.md.
 export default [
   './modelos.js',
-  './animacion.js?v=20270101-5',
+  './animacion.js?v=20270101-12',
   './numerales.js?v=20270101-3',
   './storytelling.js?v=20270101-3',
   './espacios.js?v=20270101-3',

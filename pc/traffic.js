@@ -18,6 +18,7 @@
 // la derecha de su ruta), drift (grados que gira al apartarse) y braking (frena o
 // espera: luces de alto).
 const TICK = .05;
+const hasPriority = agent => agent.kind === 'person' || agent.kind === 'animal';
 const isCar = agent => agent.kind === 'vehicle' || agent.half.l > 1; // o algo de ese tamaño
 const standoff = (a, b) => isCar(a) && isCar(b) ? 1.6 : isCar(a) || isCar(b) ? 1.4 : .5;
 const sideGap = (a, b) => isCar(a) && isCar(b) ? .25 : isCar(a) || isCar(b) ? .25 : .08;
@@ -128,36 +129,36 @@ export function createTraffic(agents, obstacles = [], gates = []) {
     s.blocks.push({ side, radius, gap: along - body - .1, other });
   }
 
-  // Las personas nunca entran al arbitraje ni al desbloqueo por tiempo.
-  function yieldToPerson(car, person) {
-    const v = car.agent, p = person.agent;
+  // Peatones y animales nunca entran al arbitraje ni al desbloqueo por tiempo.
+  function yieldToPriority(car, other) {
+    const v = car.agent, p = other.agent;
     const front = v.half.l / .94;
     const radius = v.half.w / .82 + Math.hypot(p.half.l, p.half.w) + .25;
-    const reach = front + car.reach + radius + (person.reach || 0);
-    if (Math.hypot(car.body.x - person.body.x, car.body.z - person.body.z) > reach) return;
+    const reach = front + car.reach + radius + (other.reach || 0);
+    if (Math.hypot(car.body.x - other.body.x, car.body.z - other.body.z) > reach) return;
 
-    // Si comparten la misma senda de frente, la persona rodea el auto parado.
-    const facing = car.body.dx * person.body.dx + car.body.dz * person.body.dz;
-    if (!stopped(person) && (stopped(car) || (facing < -.7 && v.speed < .05))) {
-      avoid(person, car);
-      // No arrancar a mitad del rodeo: se perdería el desvío del peatón.
-      const dx = person.body.x - car.body.x, dz = person.body.z - car.body.z;
+    // Si comparten la misma senda de frente, quien tiene preferencia rodea el auto parado.
+    const facing = car.body.dx * other.body.dx + car.body.dz * other.body.dz;
+    if (!stopped(other) && (stopped(car) || (facing < -.7 && v.speed < .05))) {
+      avoid(other, car);
+      // No arrancar a mitad del rodeo: se perdería el desvío del paso.
+      const dx = other.body.x - car.body.x, dz = other.body.z - car.body.z;
       if (facing < -.7 && Math.abs(dx * car.body.dx + dz * car.body.dz) < front + 1 &&
           Math.abs(dx * car.body.dz - dz * car.body.dx) < radius + .6) {
-        car.limit = car.stop = car.personRoom = 0;
+        car.limit = car.stop = car.priorityRoom = 0;
         return;
       }
     }
     if (stopped(car)) return;
-    const fixed = stopped(person);
+    const fixed = stopped(other);
     const horizon = Math.max(2, v.speed / braking(v) + .8);
     const look = fixed ? 0 : Math.min(p.left ?? Infinity, p.speed * horizon);
     for (let i = 0; i < car.n; i++) {
       const a = car.samples[i];
       if (a.s < 0) continue;
       if (a.s > (v.left ?? Infinity) + front) break;
-      for (let j = -1; j < (fixed ? 0 : person.n); j++) {
-        const b = j < 0 ? person.body : person.samples[j];
+      for (let j = -1; j < (fixed ? 0 : other.n); j++) {
+        const b = j < 0 ? other.body : other.samples[j];
         if (j >= 0 && b.s < 0) continue;
         if (j >= 0 && b.s > look) break;
         const dx = (j < 0 ? b.x : b.ax) - a.ax;
@@ -165,7 +166,7 @@ export function createTraffic(agents, obstacles = [], gates = []) {
         if (dx * dx + dz * dz > radius * radius) continue;
         const gap = a.s - front - .35;
         car.stop = Math.min(car.stop, gap);
-        car.personRoom = Math.min(car.personRoom, Math.max(0, gap));
+        car.priorityRoom = Math.min(car.priorityRoom, Math.max(0, gap));
         restrain(car, null, gap);
         if (gap <= 1.5 + v.cruise ** 2 / (2 * braking(v))) car.limit = 0;
         return;
@@ -174,8 +175,8 @@ export function createTraffic(agents, obstacles = [], gates = []) {
   }
 
   function resolve(a, b, key, dt) {
-    if (a.agent.kind === 'vehicle' && b.agent.kind === 'person') return yieldToPerson(a, b);
-    if (b.agent.kind === 'vehicle' && a.agent.kind === 'person') return yieldToPerson(b, a);
+    if (a.agent.kind === 'vehicle' && hasPriority(b.agent)) return yieldToPriority(a, b);
+    if (b.agent.kind === 'vehicle' && hasPriority(a.agent)) return yieldToPriority(b, a);
     const A = a.agent, B = b.agent;
     const radius = A.half.w + B.half.w + sideGap(A, B);
     // Peatones: reconocerse un poco antes y reservar margen en veredas curvas.
@@ -235,7 +236,7 @@ export function createTraffic(agents, obstacles = [], gates = []) {
     if (pair.type === 'frente') {
       const [p, q] = faceA ? [faceA, faceB] : [hitA, hitB];
       if (!pair.first) {
-        // Cede la persona o el animal ante un vehículo; entre iguales, el más lento.
+        // Entre los demás participantes, cede el más lento si son de tamaño similar.
         pair.first = isCar(A) !== isCar(B) ? (isCar(A) ? 1 : 2) : A.cruise >= B.cruise ? 1 : 2;
         pair.side = !walkers && project(a, q.x, q.z).side > radius * .6 ? -1 : 1;
       }
@@ -268,7 +269,7 @@ export function createTraffic(agents, obstacles = [], gates = []) {
 
     if (aInB !== bInA) pair.first = aInB ? 1 : 2;
     else if (!pair.first) {
-      // El vehículo cede al animal si todavía alcanza a frenar.
+      // Desempate por tamaño para los cruces sin prioridad explícita.
       const room = isCar(A) ? firstA - A.half.l - .2 : firstB - B.half.l - .2, car = isCar(A) ? A : B;
       const canStop = room > car.speed ** 2 / (2 * braking(car));
       pair.first = isCar(A) !== isCar(B) && canStop ? (isCar(A) ? 2 : 1) : (firstA - la) / va <= (firstB - lb) / vb ? 1 : 2;
@@ -289,7 +290,7 @@ export function createTraffic(agents, obstacles = [], gates = []) {
     const active = [];
     crossings = [];
     for (const s of state) {
-      s.personRoom = s.limit = s.stop = Infinity; s.blocker = null; s.min = s.max = 0; s.blocks.length = 0;
+      s.priorityRoom = s.limit = s.stop = Infinity; s.blocker = null; s.min = s.max = 0; s.blocks.length = 0;
       if (s.agent.present === false) { s.stuck = 0; continue; }
       sample(s);
       active.push(s);
@@ -304,7 +305,7 @@ export function createTraffic(agents, obstacles = [], gates = []) {
         const { body, agent } = obstacle, key = keyOf(s, obstacle);
         const reach = s.reach + s.agent.half.l + agent.half.l + agent.half.w + 3;
         if (Math.abs(body.x - s.center.x) > reach || Math.abs(body.z - s.center.z) > reach || !agent.present) { ignored.delete(key); continue; }
-        if (agent.kind === 'person') yieldToPerson(s, obstacle);
+        if (hasPriority(agent)) yieldToPriority(s, obstacle);
         else if (!ignored.has(key)) avoid(s, obstacle);
       }
     }
@@ -355,10 +356,10 @@ export function createTraffic(agents, obstacles = [], gates = []) {
         const rate = change > 0 ? Math.max(.8, agent.cruise * .3) : braking(agent) * (s.limit < .3 ? 2.5 : 1);
         agent.speed += clamp(change, -rate * dt, rate * dt);
         // No recorrer más espacio del libre entre dos decisiones, incluso
-        // si el peatón apareció demasiado cerca para el frenado normal.
-        if (Number.isFinite(s.personRoom)) {
-          agent.speed = Math.min(agent.speed, s.personRoom / dt);
-          s.personRoom = Math.max(0, s.personRoom - agent.speed * dt);
+        // si alguien apareció demasiado cerca para el frenado normal.
+        if (Number.isFinite(s.priorityRoom)) {
+          agent.speed = Math.min(agent.speed, s.priorityRoom / dt);
+          s.priorityRoom = Math.max(0, s.priorityRoom - agent.speed * dt);
         }
         if (change < -.15 || (agent.speed < .1 && s.allowed < .3)) s.brakeHold = .45;
         else s.brakeHold -= dt;

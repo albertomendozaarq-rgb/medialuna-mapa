@@ -1,5 +1,9 @@
 {
   "procedural": {
+    "puesto-plantas": {"name":"Puesto de plantas","category":"buildings","layer":"edificios","folder":"Edificios del rancho","heightM":3.278,"file":"procedural/edificios/puesto-plantas.glb","variants":[{"node":"variant-0"}],"note":"2.75 × 1.95 m · abierto por dos lados, con mercancía y banca","bytes":1773484,"sha256":"0c64aaacbe0488bd8781747c8322f02e3d957fb1b6be24f34a1f29813cda7bfb"},
+    "letrero-zona-abejas": {"name":"Letrero · Zona de abejas","category":"ranch","layer":"rancho","folder":"Cercas, bardas y accesos","heightM":1.051,"file":"procedural/edificios/letrero-zona-abejas.glb","variants":[{"node":"variant-0"}],"note":"Tabla pintada sobre estaca · 1 m","bytes":270480,"sha256":"3e606ab7dbfe1972a2b378d0356863240f95869f92a439db390fef9bbad3c37c"},
+    "puerta-jardin-lavandas": {"name":"Puerta del jardín de lavandas","category":"ranch","layer":"rancho","folder":"Cercas, bardas y accesos","heightM":2.63,"file":"procedural/edificios/puerta-jardin-lavandas.glb","variants":[{"node":"variant-0"}],"note":"Puerta suelta entreabierta con la frase de Marco Aurelio","bytes":514772,"sha256":"53c97d9bc141c6d86455444cf97c2c6469085804df8dcc0e9dc5ee5805881d0e"},
+    "acceso-principal": {"name":"Acceso principal de piedra","category":"buildings","layer":"edificios","folder":"Accesos","heightM":8.356,"file":"procedural/edificios/acceso-principal.glb","variants":[{"node":"variant-0"}],"note":"8.4 × 6 m · claro de 5.1 × 4.4 m, cúpula de piedra y rejas verdes","bytes":6205476,"sha256":"894642ed69b82afecb6aa131b436030fb38f64880803f3562b57f5a3bf91cad4"},
     "portal-vid": {"name":"Portal con vid","category":"buildings","layer":"edificios","folder":"Edificios del rancho","heightM":4.325,"file":"procedural/edificios/portal-vid.glb","variants":[{"node":"variant-0"}],"note":"Acceso de 4.4 m de claro · seis postes rollizos y malla con vid","bytes":1716048,"sha256":"61e2b5c1d81978b0163756e0d133a80de98dee76c99a7d7a95e50bf7d43cf2ac"},
     "punto-matcha": {"name":"Punto Matcha","category":"buildings","layer":"edificios","folder":"Edificios del rancho","heightM":3.037,"file":"procedural/edificios/punto-matcha.glb","variants":[{"node":"variant-0"}],"note":"3 × 2.5 m de cabina, 6.9 m con pérgolas","bytes":951040,"sha256":"05d3bb55d381a1afe46b69558ea7c44cd800c186ff5109b10418eea82f1b9730"},
     "caseta-artesanias": {"name":"Caseta de artesanías","category":"buildings","layer":"edificios","folder":"Edificios del rancho","heightM":3.279,"file":"procedural/edificios/caseta-artesanias.glb","variants":[{"node":"variant-0"}],"note":"2 × 1.8 m · modelo para repetir en fila","bytes":1555072,"sha256":"b0641840c3ef7d29a32bb3423595da3d6b96858de4964ffc5151543635764706"},
@@ -1729,7 +1733,8 @@
     "mod:3f49d14f2a363515d4dcaa6a": "Duplicado del maguey con variantes",
     "mod:96e5f541dec020ae7e85f9d0": "Duplicado de Piedra S",
     "mod:7cae822f270db480d379703c": "Duplicado de Piedra L",
-    "mod:1ff0c7adae95a98eaeb5ff21": "Versión anterior del acceso principal",
+    "mod:1ff0c7adae95a98eaeb5ff21": "Sustituido por Acceso principal de piedra",
+    "mod:7e742701e48ccf5b4e69cdd1": "Sustituido por Acceso principal de piedra",
     "mod:022c14ececbd1a897ead3d81": "Sustituido por Arco Ojos de búho",
     "mod:132297a9adfdf7f95970b06c": "Sustituido por Arco Ojos de búho",
     "mod:14a919c076d2b03e0121a37d": "Sustituido por Arco Ojos de búho"

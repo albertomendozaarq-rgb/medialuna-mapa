@@ -30,3 +30,6 @@ La mampara «Spa» se retiró del conjunto el 1 ene 2027 a petición de Albert; 
 
 ## Puestos y portal (`puestos.py`)
 `caseta-churros`, `caseta-artesanias` (misma `caseta()`, para repetir), `punto-matcha` y `portal-vid`. Las tapas van abiertas, en horario de venta. El producto de la caseta de artesanías y el interior del Matcha son supuestos.
+
+## Accesos y puesto de plantas (`accesos.py`)
+`acceso-principal` (cúpula de piedra; `hilera()` mezcla piedra bola, tabique y sardinel; sustituye al anterior desde `pc/replacements.js`), `puerta-jardin-lavandas`, `letrero-zona-abejas` y `puesto-plantas` (puesto en activo, abierto por dos lados). Fondo del acceso y claro libre son estimados.

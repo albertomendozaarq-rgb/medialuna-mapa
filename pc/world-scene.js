@@ -14,7 +14,7 @@ import { mountCharacter, characterMotion, flightAltitude, isFlying } from './ani
 //  · Modelos GLB publicados: una entidad por ejemplar, en un lote estático.
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
-import { replaceOldModels } from './replacements.js?v=20270102-1';
+import { replaceOldModels } from './replacements.js?v=20270102-5';
 import { replaceOldPlants, swayMaterial } from './flora.js?v=20270101-2';
 import { createRoutePlayer, defaultHeading, footprint, motionKind, trafficKind } from './motion-route.js?v=20270101-22';
 import { createTraffic } from './traffic.js?v=20270101-22';

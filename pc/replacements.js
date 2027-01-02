@@ -6,6 +6,9 @@ const replaced = {
   'mod:022c14ececbd1a897ead3d81': { type: 'arco-ojos-de-buho', turn: true },
   'mod:132297a9adfdf7f95970b06c': { type: 'arco-ojos-de-buho', turn: true },
   'mod:14a919c076d2b03e0121a37d': { type: 'arco-ojos-de-buho', turn: true },
+  // Acceso principal anterior: estaba hundido unos 25 cm.
+  'mod:1ff0c7adae95a98eaeb5ff21': { type: 'acceso-principal', lift: .25 },
+  'mod:7e742701e48ccf5b4e69cdd1': { type: 'acceso-principal' },
 };
 // Media vuelta sobre el eje vertical.
 function turnAround(rotation) {
@@ -20,6 +23,7 @@ export function replaceOldModels(objects, catalog) {
     if (entry) {
       object.type = type;
       if (change.turn) turnAround(object.rotation);
+      if (change.lift) object.position[1] += change.lift;
       object.scale = [1, 1, 1];
       object.layer ||= entry.layer; object.category = entry.category;
       object.procedural = { seed: object.legacyId ?? 1, variant: 0 };

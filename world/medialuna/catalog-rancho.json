@@ -1,5 +1,37 @@
 {
   "procedural": {
+    "tacoma": {
+      "name": "Toyota Tacoma · Doble cabina",
+      "category": "vehicles",
+      "layer": "vehiculos",
+      "folder": "Vehículos",
+      "heightM": 1.89,
+      "file": "procedural/rancho/tacoma.glb",
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "animated": true,
+      "bytes": 339348,
+      "sha256": "c92e2591d1ec684358f78f00f5c548f5dc422203fe4288cc3fbeb898b2c76a47"
+    },
+    "l200": {
+      "name": "Mitsubishi L200 · Doble cabina",
+      "category": "vehicles",
+      "layer": "vehiculos",
+      "folder": "Vehículos",
+      "heightM": 1.815,
+      "file": "procedural/rancho/l200.glb",
+      "variants": [
+        {
+          "node": "variant-0"
+        }
+      ],
+      "animated": true,
+      "bytes": 295448,
+      "sha256": "5f55eccad539be8e7cdcd6e590364b6d0d2747930c6f890c2998860ce81674e5"
+    },
     "sequoia": {
       "name": "Toyota Sequoia · Tres filas",
       "category": "vehicles",

@@ -207,6 +207,7 @@ export function pathAhead(path, traveled, ahead, out) {
 
 export function createRoutePlayer(entity, record, kind, heightAt, {
   isOnTerrain = () => true, isLayerVisible = () => true, wheelHeightAt = heightAt,
+  routeHeightAt = heightAt, restOnSurface,
 } = {}) {
   const route = record.motionRoute, path = buildMotionPath(route);
   if (!path || !entity) return null;
@@ -233,6 +234,7 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
   const strideScale = Math.max(.05, entity.getWorldTransform().getScale().y);
   const joint = new pc.Quat();
   const mover = trafficKind(record, kind);
+  const floorAt = !altitude && ['vehicle', 'person', 'animal'].includes(mover) ? routeHeightAt : heightAt;
   const schedule = mover === 'vehicle' ? vehicleSchedule(path, route, speed) : null;
   const lights = schedule ? createVehicleLights(entity, heading) : null;
   let distance = 0, elapsed = 0, clock = 0, rolling = 0, finished = false, parked = false, reversed = false, yaw;
@@ -290,7 +292,7 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
         pose.x -= Math.cos(facing) * agent.lateral;
         pose.z += Math.sin(facing) * agent.lateral;
       }
-      const ground = heightAt(pose.x, pose.z);
+      const ground = floorAt(pose.x, pose.z);
       if (altitude) {
         // Suaviza lomas y barrancos: no copia cada desnivel del suelo.
         airY = airY === undefined || !dt ? ground + altitude : Math.max(ground + 2, airY + (ground + altitude - airY) * Math.min(1, dt * .8));
@@ -328,7 +330,8 @@ export function createRoutePlayer(entity, record, kind, heightAt, {
       entity.setLocalPosition(...record.position);
       entity.setLocalRotation(new pc.Quat(...record.rotation.quaternion));
       for (const joint of [...limbs, ...wheels]) joint.node.setLocalRotation(joint.rest);
-      if (schedule) groundVehicle(entity, wheels, wheelHeightAt);
+      if (restOnSurface) restOnSurface(entity, record);
+      else if (schedule) groundVehicle(entity, wheels, wheelHeightAt);
     },
   };
 }

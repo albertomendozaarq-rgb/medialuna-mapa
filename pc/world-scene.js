@@ -1,3 +1,4 @@
+import { createBridgeFloor } from './bridge-floor.js?v=20270101-13';
 import { vehicleWheels, groundVehicle } from './vehicle-ground.js?v=20270101-12';
 import { createVehicleLights } from './vehicle-lights.js?v=20270101-9';
 import { mountCharacter, characterMotion, flightAltitude, isFlying } from './animated-characters.js?v=20270101-3';
@@ -12,7 +13,7 @@ import { mountCharacter, characterMotion, flightAltitude, isFlying } from './ani
 //  · Los lotes se reconstruyen en milisegundos cuando un objeto entra o sale
 //    (el editor «levanta» los objetos seleccionados para moverlos).
 import { replaceOldPlants, swayMaterial } from './flora.js?v=20270101-2';
-import { createRoutePlayer, defaultHeading, footprint, motionKind, trafficKind } from './motion-route.js?v=20270101-12';
+import { createRoutePlayer, defaultHeading, footprint, motionKind, trafficKind } from './motion-route.js?v=20270101-13';
 import { createTraffic } from './traffic.js?v=20270101-12';
 import { createGate, slideGate } from './gates.js?v=20270101-1';
 import { createWind, windPart } from './wind.js?v=20270101-2';
@@ -139,9 +140,16 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   // 12 suelos pintables con textura real (ver terrain-layer.js).
   const terrainLayer = await createTerrain(app, { worldBase, heightmap: H, masksUrls, localMasks });
   const terrain = terrainLayer.entity;
-  const { wheelHeightAt } = terrainLayer;
-  function parkVehicle(entity, record) {
-    if (trafficKind(record, motionKind(record, catalog)) !== 'vehicle') return;
+  const bridges = createBridgeFloor(isLayerVisible);
+  const routeHeightAt = (x, z) => bridges.at(x, z, heightAt(x, z));
+  const wheelHeightAt = (x, z) => bridges.at(x, z, terrainLayer.wheelHeightAt(x, z));
+  function restOnSurface(entity, record) {
+    const kind = trafficKind(record, motionKind(record, catalog));
+    if ((kind === 'person' || kind === 'animal') && !isFlying(record.type)) {
+      const [x, y, z] = record.position;
+      entity.setLocalPosition(x, bridges.at(x, z, y), z);
+    }
+    if (kind !== 'vehicle') return;
     groundVehicle(entity, vehicleWheels(entity, record.type), wheelHeightAt);
   }
   const getRelief = createReliefLibrary(device, worldBase, terrainLayer.soils);
@@ -391,7 +399,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       const beams = createVehicleLights(pivot, defaultHeading(o.type), true);
       if (beams) beams.name = 'Faros estacionados';
     }
-    parkVehicle(pivot, o);
+    restOnSurface(pivot, o);
     return pivot;
   }
 
@@ -418,6 +426,12 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     entity.enabled = !layerHidden.has(o.layer);
   }
 
+  function refreshDeckUsers() {
+    for (const [id, entity] of moduleEntities) {
+      if (!activeRoutes.has(id)) restOnSurface(entity, records.get(id));
+    }
+  }
+
   function addRecord(o, { rebuildNow = true } = {}) {
     records.set(o.id, o);
     if (o.type.startsWith('mod:') || characters.has(o.type)) {
@@ -430,6 +444,10 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       const b = batches.get(keyOf(o));
       if (!b) { stats.missing++; return; }
       b.members.add(o.id);
+      if (o.type === 'puente') {
+        bridges.set(o, objectMatrix(o));
+        if (rebuildNow) refreshDeckUsers();
+      }
       refreshStyled(o);
       if (rebuildNow) rebuild(keyOf(o));
     }
@@ -440,6 +458,10 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     const o = records.get(id);
     if (!o) return;
     records.delete(id);
+    if (o.type === 'puente') {
+      bridges.remove(id);
+      if (rebuildNow) refreshDeckUsers();
+    }
     lifted.delete(id);
     styled.get(id)?.destroy();
     styled.delete(id);
@@ -460,32 +482,43 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       else removeRecord(object.id, { rebuildNow: false });
     }
     new Set(items.map(keyOf)).forEach(rebuild);
+    if (items.some(o => o.type === 'puente')) refreshDeckUsers();
   }
 
   // Aplica a la escena el registro ya modificado (posición, rotación…).
   function updateRecord(o) {
+    if (o.type === 'puente') {
+      bridges.set(o, objectMatrix(o));
+      refreshDeckUsers();
+    }
     if (moduleEntities.has(o.id)) {
       const e = moduleEntities.get(o.id);
       e.setLocalPosition(...o.position); e.setLocalRotation(new pc.Quat(...o.rotation.quaternion)); e.setLocalScale(...o.scale);
       applySurfaces(e, o.surfaces, textureFor);
-      parkVehicle(e, o);
+      restOnSurface(e, o);
     } else if (!lifted.has(o.id)) { refreshStyled(o); rebuild(keyOf(o)); }
   }
 
   function updateScales(scales) {
     const changed = new Set();
+    let deckChanged = false;
     for (const [id, scale] of scales) {
       const record = records.get(id);
       if (!record) continue;
       record.scale = [...scale];
+      if (record.type === 'puente') {
+        bridges.set(record, objectMatrix(record));
+        deckChanged = true;
+      }
       const module = moduleEntities.get(id) || styled.get(id);
       if (module) {
         module.setLocalScale(...scale);
-        parkVehicle(module, record);
+        restOnSurface(module, record);
       }
       else if (!lifted.has(id)) changed.add(keyOf(record));
     }
     changed.forEach(rebuild);
+    if (deckChanged) refreshDeckUsers();
   }
 
   function lift(ids) {
@@ -504,6 +537,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     for (const [id, e] of moduleEntities) e.enabled = !layerHidden.has(records.get(id)?.layer);
     for (const [id, e] of styled) e.enabled = !layerHidden.has(records.get(id)?.layer);
     for (const key of batches.keys()) rebuild(key);
+    refreshDeckUsers();
   }
 
   // Radio aproximado para seleccionar con el puntero.
@@ -526,9 +560,11 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   let done = 0;
   jobs.forEach(j => j.then(() => onProgress(++done / jobs.length)));
   await Promise.all(jobs);
-  for (const o of objects) addRecord(o, { rebuildNow: false });
+
   const routePlayers = [];
   const activeRoutes = new Set();
+  for (const o of objects) if (o.type === 'puente') addRecord(o, { rebuildNow: false });
+  for (const o of objects) if (o.type !== 'puente') addRecord(o, { rebuildNow: false });
   if (animateRoutes) {
     const animated = objects.filter(o => o.motionRoute?.points?.length >= 2 &&
       motionKind(o, catalog));
@@ -540,7 +576,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       const custom = models[index] ? null : styled.get(o.id);
       const entity = isModule ? moduleEntities.get(o.id) : custom || standaloneEntity(o, models[index]);
       if (!isModule && !custom) holder.addChild(entity);
-      const player = createRoutePlayer(entity, o, kind, heightAt, { isOnTerrain, isLayerVisible, wheelHeightAt });
+      const player = createRoutePlayer(entity, o, kind, heightAt, { isOnTerrain, isLayerVisible, wheelHeightAt, routeHeightAt, restOnSurface });
       if (!player) { if (!isModule && !custom) entity.destroy(); continue; }
       if (!isModule) {
         lifted.add(o.id);
@@ -635,7 +671,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   if (modulesBatch) app.batcher.generate();
 
   return {
-    catalog, env, wind, routePlayers, traffic, trafficFor, heightAt, wheelHeightAt, isOnTerrain, isLayerVisible, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord, updateScales,
+    catalog, env, wind, routePlayers, traffic, trafficFor, heightAt, wheelHeightAt, routeHeightAt, restOnSurface, isOnTerrain, isLayerVisible, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord, updateScales,
     lift, drop, setLayerVisible, pickSphere, keyOf, holder, loadType, inspectModel, changeRecords,
     moduleEntityOf: id => moduleEntities.get(id), prepareMotion,
     applyMaterialEdits: (entity, overrides) => applySurfaces(entity, overrides, textureFor),

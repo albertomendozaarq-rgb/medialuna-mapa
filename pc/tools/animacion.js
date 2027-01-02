@@ -1,4 +1,4 @@
-import { buildMotionPath, createRoutePlayer, initialRoute, MAX_ROUTE_POINTS, motionKind } from '../motion-route.js?v=20270101-12';
+import { buildMotionPath, createRoutePlayer, initialRoute, MAX_ROUTE_POINTS, motionKind } from '../motion-route.js?v=20270101-13';
 
 export default {
   id: 'animacion',
@@ -228,7 +228,7 @@ export default {
     };
     fields.removeRoute.onclick = () => { adding = false; index = -1; write(null, 'Quitar ruta'); };
 
-    const position = (x, z) => new pc.Vec3(x, heightAt(x, z) + .23, z);
+    const position = (x, z) => new pc.Vec3(x, W.routeHeightAt(x, z) + .23, z);
     const project = (x,z) => camera.camera.worldToScreen(position(x,z));
     const screenPoints = () => (currentRoute()?.points || []).map(([x,z]) => project(x,z));
     function svgPath(points) {

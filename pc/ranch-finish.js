@@ -7,7 +7,7 @@ const woodTypes = new Set(['ruedaCarreta', 'barril', 'cerca', 'cercaPalos', 'cer
 const rocks = new Set(['piedraS','piedraM','piedraL']);
 const projected = new WeakMap();
 
-function normalizedStream(mesh, semantic, values) {
+export function normalizedStream(mesh, semantic, values) {
   const element = mesh.vertexBuffer.format.elements.find(item => item.name === semantic);
   if (!element?.normalize) return;
   const limits = new Map([[pc.TYPE_INT8, 127], [pc.TYPE_UINT8, 255],

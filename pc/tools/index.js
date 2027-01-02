@@ -11,6 +11,6 @@ export default [
   './storytelling.js?v=20270101-3',
   './espacios.js?v=20270101-3',
   './suelos.js',
-  './materiales.js',
+  './materiales.js?v=20270101-23',
   './iluminacion.js?v=20270101-3',
 ];

@@ -1,3 +1,4 @@
+import { foundation, levelRotation } from './foundations.js?v=20270101-23';
 import { createBridgeFloor } from './bridge-floor.js?v=20270101-22';
 import { vehicleWheels, groundVehicle } from './vehicle-ground.js?v=20270101-20';
 import { parkLights } from './vehicle-lights.js?v=20270101-22';
@@ -18,9 +19,9 @@ import { createRoutePlayer, defaultHeading, footprint, motionKind, trafficKind }
 import { createTraffic } from './traffic.js?v=20270101-22';
 import { createGate, slideGate } from './gates.js?v=20270101-1';
 import { createWind, windPart } from './wind.js?v=20270101-2';
-import { applySurfaces } from './surfaces.js?v=20270101-20';
+import { applySurfaces } from './surfaces.js?v=20270101-23';
 import { createReliefLibrary } from './relief-textures.js?v=20261230-7';
-import { finishRanchModel, animateRanchWater } from './ranch-finish.js?v=20270101-20';
+import { finishRanchModel, animateRanchWater } from './ranch-finish.js?v=20270101-23';
 import * as pc from 'playcanvas';
 import { loadCatalog, modelBounds, moduleUrl } from './catalog-assets.js?v=20270101-20';
 import { createTerrain } from './terrain-layer.js?v=20270101-12';
@@ -178,7 +179,31 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
   const stats = { batches: 0, objects: 0, missing: 0 };
 
   const keyOf = o => `${o.type}|${(o.procedural?.variant ?? 0) % (catalog.procedural[o.type]?.variants?.length || 1)}`;
-  const objectMatrix = o => new pc.Mat4().setTRS(new pc.Vec3(...o.position), new pc.Quat(...o.rotation.quaternion), new pc.Vec3(...o.scale));
+  function isBuilding(o) {
+    if (o.type === 'letrero-servicios-spa') return false;
+    const entry = catalog.procedural[o.type] || catalog.modules[o.type];
+    return o.type === 'banos' || entry?.category === 'buildings' || o.category === 'buildings' ||
+      o.layer === 'edificios' || o.layer === 'edificios-contexto';
+  }
+  function objectMatrix(o) {
+    const rotation = new pc.Quat(...o.rotation.quaternion);
+    return new pc.Mat4().setTRS(new pc.Vec3(...o.position),
+      isBuilding(o) ? levelRotation(rotation) : rotation, new pc.Vec3(...o.scale));
+  }
+  const footings = new WeakMap();
+  function supportBuilding(entity, record) {
+    footings.get(entity)?.destroy();
+    footings.delete(entity);
+    if (!isBuilding(record)) return;
+    entity.setLocalRotation(levelRotation(entity.getLocalRotation()));
+    const matrix = entity.getWorldTransform(), inv = matrix.clone().invert();
+    const parts = entity.findComponents('render').flatMap(render => render.meshInstances.map(mi => ({
+      mesh: mi.mesh, material: mi.material, local: new pc.Mat4().mul2(inv, mi.node.getWorldTransform()),
+    })));
+    const base = foundation(device, parts, [matrix], terrainLayer.wheelHeightAt, true);
+    if (base) { entity.addChild(base); footings.set(entity, base); }
+  }
+
 
   async function loadProceduralType(type, entry) {
     // Conservar los pivotes de las ruedas también al estacionar.
@@ -296,6 +321,11 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       b.entities.push(e);
       if (part.lod !== undefined) detail.levels[part.lod].push({ inst, entity: e, buffer: vb, data, rest });
     }
+    const buildings = mats.filter((_,i) => isBuilding(list[i]));
+    if (buildings.length) {
+      const base = foundation(device, b.parts, buildings, terrainLayer.wheelHeightAt);
+      if (base) { holder.addChild(base); b.entities.push(base); }
+    }
     b.lod = detail;
     if (detail) updateDetail(b, true);
   }
@@ -398,6 +428,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     applySurfaces(pivot, o.surfaces, textureFor);
     if (trafficKind(o, motionKind(o, catalog)) === 'vehicle') parkLights(pivot);
     restOnSurface(pivot, o);
+    supportBuilding(pivot, o);
     return pivot;
   }
 
@@ -420,6 +451,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       entity.setLocalRotation(new pc.Quat(...o.rotation.quaternion));
       entity.setLocalScale(...o.scale);
       applySurfaces(entity, o.surfaces, textureFor);
+      supportBuilding(entity, o);
     }
     entity.enabled = !layerHidden.has(o.layer);
   }
@@ -494,6 +526,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       e.setLocalPosition(...o.position); e.setLocalRotation(new pc.Quat(...o.rotation.quaternion)); e.setLocalScale(...o.scale);
       applySurfaces(e, o.surfaces, textureFor);
       restOnSurface(e, o);
+      supportBuilding(e, o);
     } else if (!lifted.has(o.id)) { refreshStyled(o); rebuild(keyOf(o)); }
   }
 
@@ -512,6 +545,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
       if (module) {
         module.setLocalScale(...scale);
         restOnSurface(module, record);
+        supportBuilding(module, record);
       }
       else if (!lifted.has(id)) changed.add(keyOf(record));
     }
@@ -673,6 +707,7 @@ export async function createWorld(app, { worldBase, objects, modbase = null, mas
     catalog, env, wind, routePlayers, traffic, trafficFor, heightAt, wheelHeightAt, routeHeightAt, restOnSurface, isOnTerrain, isLayerVisible, terrain, terrainLayer, records, batches, stats, standaloneEntity, addRecord, removeRecord, updateRecord, updateScales,
     lift, drop, setLayerVisible, pickSphere, keyOf, holder, loadType, inspectModel, changeRecords,
     moduleEntityOf: id => moduleEntities.get(id), prepareMotion,
+    supportBuilding,
     applyMaterialEdits: (entity, overrides) => applySurfaces(entity, overrides, textureFor),
     regenerateModules: () => modulesBatch && app.batcher.generate(),
   };

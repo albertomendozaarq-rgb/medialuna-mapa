@@ -16,7 +16,7 @@ import './vendor/pcui-styles.mjs';
 import { MeshoptDecoder } from '../meshopt_decoder.module.js';
 import { CameraControls } from './vendor/camera-controls.mjs';
 import { mountShareButton } from './share-link.js?v=20270101-1';
-import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20270101-22';
+import { createWorld, loadObjects, masksFor, eulerToQuat, quatToEuler } from './world-scene.js?v=20270101-23';
 import { modelBounds, moduleEntry, thumbnailFile } from './catalog-assets.js?v=20270101-20';
 import { mountMarkers, storyData } from './story.js?v=20270101-20';
 import { MAX_WIND } from './wind.js';
@@ -24,7 +24,7 @@ import { inspectGLB } from '../module-format.js';
 import { createContextToggle, RURAL_CONTEXT_LAYER } from './rural-context.js';
 import { mountRain } from './rain.js?v=20261206-3';
 import { createLighting } from './lighting.js?v=20261230-7';
-import TOOL_FILES from './tools/index.js?v=20270101-22';
+import TOOL_FILES from './tools/index.js?v=20270101-23';
 
 const WORLD = '../world/medialuna/';
 const API = '../api/world.php';
@@ -363,7 +363,10 @@ function applyRecord(o) {
   const ent = selection.get(o.id);
   if (ent) { ent.setLocalPosition(...cur.position); ent.setLocalRotation(new pc.Quat(...cur.rotation.quaternion)); ent.setLocalScale(...cur.scale); }
   W.updateRecord(cur);
-  if (ent && !moduleEntityOf(cur.id)) W.applyMaterialEdits(ent, cur.surfaces);
+  if (ent && !moduleEntityOf(cur.id)) {
+    W.applyMaterialEdits(ent, cur.surfaces);
+    W.supportBuilding(ent, cur);
+  }
 }
 function commit(name, before, after) {
   history.add({ name, undo: () => { before.forEach(applyRecord); after0(); }, redo: () => { after.forEach(applyRecord); after0(); } });

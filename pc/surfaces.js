@@ -1,10 +1,10 @@
 import * as pc from 'playcanvas';
-import { withSurfaceUV } from './ranch-finish.js?v=20270101-20';
+import { withSurfaceUV } from './ranch-finish.js?v=20270101-23';
 import { applyRelief } from './relief-textures.js?v=20261230-7';
 const originals = new WeakMap();
 
 export function namedSurfaces(entity) {
-  return entity?.findComponents('render').flatMap(render => render.meshInstances.map((mesh, index) => ({
+  return entity?.findComponents('render').filter(r => r.entity.name !== 'Cimentación').flatMap(render => render.meshInstances.map((mesh, index) => ({
     mesh, name: [render.entity.name,mesh.material.name].filter(name=>name && !/^untitled$/i.test(name)).filter((name,i,a)=>a.indexOf(name)===i).join(' · ') || `Superficie ${index + 1}`,
   }))) || [];
 }

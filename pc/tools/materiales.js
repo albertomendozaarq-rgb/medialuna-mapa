@@ -1,5 +1,5 @@
 import { isPhotoTexture, prepareSurfacePhoto, presetTextureUrl, ranchMaterials } from '../relief-textures.js?v=20261230-6';
-import { namedSurfaces } from '../surfaces.js?v=20270101-20';
+import { namedSurfaces } from '../surfaces.js?v=20270101-23';
 
 export default {
   id: 'materiales',
